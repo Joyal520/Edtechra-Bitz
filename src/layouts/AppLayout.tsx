@@ -2,10 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Home,
-  Compass,
-  LayoutGrid,
-  Search,
-  Menu,
   X,
   ShieldCheck,
   LogOut,
@@ -14,7 +10,8 @@ import {
   Settings,
   GraduationCap,
   Users,
-  BookOpen
+  BookOpen,
+  User as UserIcon
 } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { InstallAppModal } from '@/components/InstallAppModal';
@@ -26,11 +23,9 @@ import { getFirstName } from '@/utils/greeting';
 import { setPriorityBypass } from '@/utils/priorityApp';
 
 export const AppLayout: React.FC = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -38,6 +33,7 @@ export const AppLayout: React.FC = () => {
 
   const isHomePage = location.pathname === '/';
   const isClassesPage = location.pathname.startsWith('/classes');
+  const isLibraryPage = location.pathname.startsWith('/library');
   const isLiveQuizRoute = location.pathname.includes('/live-quiz/');
   const isLiveQuizLobby = location.pathname.includes('/live-quiz/lobby/');
   const isPresentationViewer = location.pathname.includes('/library/present');
@@ -54,10 +50,11 @@ export const AppLayout: React.FC = () => {
     location.pathname.includes('/library/controller') ||
     isLiveQuizRoute;
 
-  const { user, profile, isAdmin, isLoading, signOut, requireAuth } = useAuth();
+  const { user, profile, isAdmin, isLoading, signOut, openAuthModal } = useAuth();
 
   const {
     canInstall,
+    isInstalled,
     hasNativePrompt,
     isIOS,
     iosModalOpen,
@@ -103,26 +100,19 @@ export const AppLayout: React.FC = () => {
     };
   }, [navigate]);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      navigate(`/explore?search=${encodeURIComponent(searchQuery.trim())}`);
-      setSearchOpen(false);
-    }
-  };
-
   const handleLogout = async () => {
     setUserDropdownOpen(false);
-    setMobileMenuOpen(false);
+    setMobileProfileOpen(false);
     await signOut();
     navigate('/');
   };
 
-  // Intercept navigation for guests contextually using centralized requireAuth
-  const handleProtectedNav = (path: string, e: React.MouseEvent) => {
-    e.preventDefault();
-    setMobileMenuOpen(false);
-    requireAuth({ type: 'navigate', path });
+  const handleMobileProfileClick = () => {
+    if (!user) {
+      openAuthModal('login');
+      return;
+    }
+    setMobileProfileOpen((prev) => !prev);
   };
 
   const displayName = profile?.full_name?.trim() || profile?.name?.trim() || user?.user_metadata?.full_name?.trim() || user?.user_metadata?.name?.trim() || (user?.email ? user.email.split('@')[0] : 'User');
@@ -145,17 +135,6 @@ export const AppLayout: React.FC = () => {
               : 'bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs text-slate-900'
           }`}>
           
-          {/* Mobile Left: Hamburger */}
-          <div className="flex md:hidden items-center">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`p-1.5 -ml-1 rounded-xl transition-colors ${isHomePage || isClassesPage ? 'text-white hover:bg-white/10' : 'text-slate-700 hover:text-slate-900 hover:bg-slate-100'}`}
-              aria-label="Toggle Menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-
           {/* Official Logo Section */}
           <Link
             to="/"
@@ -179,10 +158,11 @@ export const AppLayout: React.FC = () => {
             </div>
           </Link>
 
-          {/* Desktop Center Navigation (Home | Explore | Dashboard) */}
+          {/* Desktop Center Navigation (Home | Classes | Library) */}
           <nav className="hidden md:flex items-center gap-6 lg:gap-8">
             <NavLink
               to="/"
+              end
               onClick={() => setPriorityBypass()}
               className={({ isActive }) =>
                 isHomePage
@@ -198,44 +178,6 @@ export const AppLayout: React.FC = () => {
             >
               <Home className="w-4 h-4" />
               <span>Home</span>
-            </NavLink>
-
-            <NavLink
-              to="/explore"
-              onClick={(e) => handleProtectedNav('/explore', e)}
-              className={({ isActive }) =>
-                isHomePage
-                  ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white/90 hover:text-white transition-all py-1'
-                  : isClassesPage
-                  ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
-                  : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
-                      isActive
-                        ? 'text-[#026fc3] after:absolute after:-bottom-2.5 after:left-0 after:right-0 after:h-0.5 after:bg-[#026fc3] after:rounded-full'
-                        : 'text-slate-500 hover:text-slate-900'
-                    }`
-              }
-            >
-              <Compass className="w-4 h-4" />
-              <span>Explore</span>
-            </NavLink>
-
-            <NavLink
-              to="/dashboard"
-              onClick={(e) => handleProtectedNav('/dashboard', e)}
-              className={({ isActive }) =>
-                isHomePage
-                  ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white/90 hover:text-white transition-all py-1'
-                  : isClassesPage
-                  ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
-                  : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
-                      isActive
-                        ? 'text-[#026fc3] after:absolute after:-bottom-2.5 after:left-0 after:right-0 after:h-0.5 after:bg-[#026fc3] after:rounded-full'
-                        : 'text-slate-500 hover:text-slate-900'
-                    }`
-              }
-            >
-              <LayoutGrid className="w-4 h-4" />
-              <span>Dashboard</span>
             </NavLink>
 
             <NavLink
@@ -314,21 +256,6 @@ export const AppLayout: React.FC = () => {
               </button>
             )}
 
-            {/* Search Button (Hidden on Homepage & Mobile Header) */}
-            {!isHomePage && (
-              <button
-                onClick={() => setSearchOpen(!searchOpen)}
-                className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full hidden sm:flex items-center justify-center transition-colors cursor-pointer ${
-                  isClassesPage
-                    ? 'bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-                aria-label="Search"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-            )}
-
             {/* Authenticated User Menu (If logged in) */}
             {!isLoading && user && (
               <div className="relative" ref={dropdownRef}>
@@ -388,15 +315,6 @@ export const AppLayout: React.FC = () => {
                     </div>
 
                     <div className="py-1">
-                      <Link
-                        to="/dashboard"
-                        onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-[#026fc3] transition-colors"
-                      >
-                        <LayoutGrid className="w-4 h-4 text-slate-400" />
-                        <span>Dashboard</span>
-                      </Link>
-
                       <button
                         type="button"
                         onClick={() => {
@@ -464,247 +382,131 @@ export const AppLayout: React.FC = () => {
 
         </div>
 
-        {/* Expandable Quick Search Bar (Hidden on Homepage) */}
-        {!isHomePage && searchOpen && (
-          <div className="max-w-xl mx-auto mt-2 px-2 animate-in slide-in-from-top-2 duration-200">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <input
-                type="text"
-                autoFocus
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics, vocabulary, or Shorts..."
-                className="w-full pl-10 pr-20 py-2.5 bg-white border border-slate-200 rounded-full text-xs font-semibold shadow-lg focus:outline-none focus:ring-2 focus:ring-[#026fc3]"
-              />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <button
-                type="submit"
-                className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1 bg-[#026fc3] text-white rounded-full text-[11px] font-bold"
-              >
-                Search
-              </button>
-            </form>
-          </div>
-        )}
         </header>
       )}
 
-      {/* Mobile Drawer Menu */}
-      {!isReaderPage && mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 md:hidden bg-slate-900/60 backdrop-blur-xs flex flex-col justify-start p-4 pt-20 animate-in fade-in duration-150">
-          <div className="bg-white text-slate-900 rounded-3xl p-5 shadow-2xl space-y-4 border border-slate-100">
-            
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2">
-                <img
-                  src="/logo.png"
-                  alt="EdTechra"
-                  className="w-7 h-7 rounded-full object-cover"
-                />
-                <span className="font-black text-[#0f233a] text-sm">Navigation</span>
-              </div>
-              <button
-                onClick={() => setMobileMenuOpen(false)}
-                className="p-1 rounded-lg bg-slate-100 text-slate-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Mobile User Profile (If logged in) */}
-            {user && (
-              <div className="p-3 bg-slate-50 border border-slate-100 rounded-2xl flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.4)] shrink-0 overflow-hidden">
-                    {avatarUrl ? (
-                      <img src={avatarUrl} alt={displayName} className="w-full h-full rounded-full object-cover bg-amber-100" />
-                    ) : (
-                      <div className="w-full h-full rounded-full bg-amber-100 text-slate-800 font-bold text-xs flex items-center justify-center">
-                        {initials}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <div className="font-extrabold text-xs text-slate-900">{displayName}</div>
-                    <div className="text-[10px] text-slate-400 font-mono truncate max-w-[150px]">{user.email}</div>
-                  </div>
+      {/* Mobile Profile Action Sheet (Triggered from Bottom Nav Profile Tab) */}
+      {!isReaderPage && mobileProfileOpen && user && (
+        <div
+          className="fixed inset-0 z-50 md:hidden bg-slate-950/60 backdrop-blur-xs flex flex-col justify-end p-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] animate-in fade-in duration-150"
+          onClick={() => setMobileProfileOpen(false)}
+        >
+          <div
+            className="w-full max-w-md mx-auto bg-[#071a2f] text-white rounded-3xl p-4 shadow-2xl border border-sky-400/25 space-y-3 animate-in slide-in-from-bottom-4 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.4)] shrink-0 overflow-hidden">
+                  {avatarUrl ? (
+                    <img src={avatarUrl} alt={displayName} className="w-full h-full rounded-full object-cover bg-amber-100" />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-amber-100 text-slate-800 font-bold text-xs flex items-center justify-center">
+                      {initials}
+                    </div>
+                  )}
                 </div>
+                <div className="min-w-0">
+                  <div className="font-extrabold text-sm text-white truncate">{displayName}</div>
+                  <div className="text-[11px] text-slate-400 font-mono truncate">{user.email}</div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
                 {isAdmin ? (
-                  <span className="px-2 py-0.5 bg-purple-100 text-purple-800 text-[10px] font-black rounded-md">
+                  <span className="px-2 py-0.5 bg-purple-500/20 text-purple-300 border border-purple-400/30 text-[10px] font-black rounded-md">
                     Admin
                   </span>
                 ) : profile?.role === 'teacher' ? (
-                  <span className="px-2 py-0.5 bg-purple-50 text-purple-700 text-[10px] font-black rounded-md border border-purple-200">
+                  <span className="px-2 py-0.5 bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-black rounded-md">
                     Teacher
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-md">
+                  <span className="px-2 py-0.5 bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-bold rounded-md">
                     Student
                   </span>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setMobileProfileOpen(false)}
+                  className="p-1.5 rounded-xl bg-white/10 text-slate-300 hover:text-white"
+                  aria-label="Close Profile Menu"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-            )}
+            </div>
 
-            <nav className="flex flex-col gap-2">
-              {/* Mobile Install App Button */}
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileProfileOpen(false);
+                  setSettingsOpen(true);
+                }}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-100 hover:bg-white/10 transition-colors text-left cursor-pointer"
+              >
+                <Settings className="w-4 h-4 text-sky-400" />
+                <span>Settings & Profile</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileProfileOpen(false);
+                  setAccountSwitcherOpen(true);
+                }}
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-slate-100 hover:bg-white/10 transition-colors text-left cursor-pointer"
+              >
+                <Users className="w-4 h-4 text-sky-400" />
+                <span>Switch Account</span>
+              </button>
+
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setMobileProfileOpen(false)}
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-purple-300 hover:bg-purple-500/15 transition-colors"
+                >
+                  <ShieldCheck className="w-4 h-4 text-purple-400" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
+
               {canInstall && (
                 <button
+                  type="button"
                   onClick={() => {
-                    setMobileMenuOpen(false);
+                    setMobileProfileOpen(false);
                     triggerInstall();
                   }}
-                  className="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-black bg-gradient-to-r from-brand-50 to-blue-50/70 border border-brand-200 text-[#026fc3] transition-all active:scale-98 cursor-pointer shadow-2xs mb-1"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-xs font-bold text-sky-300 hover:bg-sky-500/15 transition-colors text-left cursor-pointer"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-6 h-6 rounded-lg bg-[#026fc3] text-white flex items-center justify-center">
-                      <Download className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </div>
-                    <span>Install EdTechra-Bitz App</span>
-                  </div>
-                  <span className="text-[10px] uppercase tracking-wider font-extrabold bg-[#026fc3] text-white px-2 py-0.5 rounded-md">
-                    {isIOS ? 'iOS' : 'PWA'}
-                  </span>
+                  <Download className="w-4 h-4 text-sky-400" />
+                  <span>Install App</span>
                 </button>
               )}
 
-              <NavLink
-                to="/"
-                onClick={() => {
-                  setPriorityBypass();
-                  setMobileMenuOpen(false);
-                }}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                    isActive ? 'bg-brand-50 text-[#026fc3]' : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500/15 text-rose-300 border border-rose-500/25 text-xs font-bold mt-1 hover:bg-rose-500/25 transition-colors cursor-pointer"
               >
-                <Home className="w-4 h-4" />
-                <span>Home</span>
-              </NavLink>
-
-              <NavLink
-                to="/explore"
-                onClick={(e) => handleProtectedNav('/explore', e)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                    isActive ? 'bg-brand-50 text-[#026fc3]' : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
-              >
-                <Compass className="w-4 h-4" />
-                <span>Explore Shorts</span>
-              </NavLink>
-
-              <NavLink
-                to="/dashboard"
-                onClick={(e) => handleProtectedNav('/dashboard', e)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                    isActive ? 'bg-brand-50 text-[#026fc3]' : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
-              >
-                <LayoutGrid className="w-4 h-4" />
-                <span>Dashboard & Stats</span>
-              </NavLink>
-
-              <NavLink
-                to="/classes"
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                    isActive ? 'bg-brand-50 text-[#026fc3]' : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Classes</span>
-              </NavLink>
-
-              <NavLink
-                to="/library"
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                    isActive ? 'bg-brand-50 text-[#026fc3]' : 'text-slate-700 hover:bg-slate-50'
-                  }`
-                }
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Library</span>
-              </NavLink>
-
-              {/* Admin Link for Mobile */}
-              {isAdmin && (
-                <NavLink
-                  to="/admin"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold transition-all ${
-                      isActive ? 'bg-purple-100 text-purple-800' : 'text-purple-700 bg-purple-50/80 hover:bg-purple-100'
-                    }`
-                  }
-                >
-                  <ShieldCheck className="w-4 h-4" />
-                  <span>Admin Panel</span>
-                </NavLink>
-              )}
-
-              {/* Settings button on mobile */}
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setSettingsOpen(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all text-left cursor-pointer"
-                >
-                  <Settings className="w-4 h-4 text-slate-400" />
-                  <span>Settings & Profile</span>
-                </button>
-              )}
-
-              {/* Switch Account on mobile if logged in */}
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setAccountSwitcherOpen(true);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-xs font-bold text-slate-700 hover:bg-slate-50 transition-all text-left cursor-pointer"
-                >
-                  <Users className="w-4 h-4 text-slate-400" />
-                  <span>Switch Account</span>
-                </button>
-              )}
-
-              {/* Sign Out on mobile if logged in */}
-              {user && (
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold mt-2 hover:bg-rose-100 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  <span>Sign Out</span>
-                </button>
-              )}
-            </nav>
-
+                <LogOut className="w-4 h-4" />
+                <span>Log Out</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Main Page Body */}
-      <main className={`flex-1 w-full relative ${isHomePage || isPresentationViewer || isCourseStudioWorkspace ? 'h-full min-h-0 overflow-hidden flex flex-col' : ''}`}>
+      <main className={`flex-1 w-full relative ${isHomePage || isPresentationViewer || isCourseStudioWorkspace ? 'h-full min-h-0 overflow-hidden flex flex-col' : !isReaderPage ? 'pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] md:pb-0' : ''}`}>
         <Outlet />
       </main>
 
       {/* Footer (Rendered on all non-homepage & non-reader routes) */}
       {!isHomePage && !isReaderPage && (
-        <footer className="w-full border-t border-stone-200/70 bg-white/70 backdrop-blur-xs py-8 px-4 sm:px-6 mt-auto text-center space-y-3 shrink-0">
+        <footer className="w-full border-t border-stone-200/70 bg-white/70 backdrop-blur-xs pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+6rem)] md:pb-8 px-4 sm:px-6 mt-auto text-center space-y-3 shrink-0">
           <div className="flex items-center justify-center gap-2">
             <img
               src="/logo.png"
@@ -720,9 +522,104 @@ export const AppLayout: React.FC = () => {
             </span>
           </div>
           <p className="text-[11px] text-slate-400">
-            Transforming short-form educational content into interactive microlearning. Under parent brand <strong className="text-slate-600">EdTechra</strong>.
+            Focused digital classrooms and learning resources. Under parent brand <strong className="text-slate-600">EdTechra</strong>.
           </p>
         </footer>
+      )}
+
+      {/* ========================================================================= */}
+      {/* FIXED MOBILE BOTTOM NAVIGATION BAR (Home | Classes | Library | Profile)   */}
+      {/* ========================================================================= */}
+      {!isReaderPage && (
+        <nav
+          aria-label="Mobile Navigation"
+          className="fixed bottom-0 inset-x-0 z-40 md:hidden px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.65rem)] pointer-events-none"
+        >
+          <div className="pointer-events-auto max-w-md mx-auto rounded-[24px] bg-[#071a2f]/95 backdrop-blur-xl border border-sky-400/25 shadow-[0_10px_32px_rgba(2,8,19,0.55),0_0_20px_rgba(2,111,195,0.2)] px-2 py-1.5 grid grid-cols-4 gap-1">
+            {/* Home */}
+            <NavLink
+              to="/"
+              end
+              onClick={() => {
+                setPriorityBypass();
+                setMobileProfileOpen(false);
+              }}
+              className={({ isActive }) =>
+                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
+                  isActive && !mobileProfileOpen
+                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Home className={`w-5 h-5 transition-colors ${isActive && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
+                  <span className={`text-[11px] leading-tight tracking-tight ${isActive && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
+                    Home
+                  </span>
+                </>
+              )}
+            </NavLink>
+
+            {/* Classes */}
+            <NavLink
+              to="/classes"
+              onClick={() => setMobileProfileOpen(false)}
+              className={() =>
+                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
+                  isClassesPage && !mobileProfileOpen
+                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`
+              }
+            >
+              <>
+                <GraduationCap className={`w-5 h-5 transition-colors ${isClassesPage && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
+                <span className={`text-[11px] leading-tight tracking-tight ${isClassesPage && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
+                  Classes
+                </span>
+              </>
+            </NavLink>
+
+            {/* Library */}
+            <NavLink
+              to="/library"
+              onClick={() => setMobileProfileOpen(false)}
+              className={() =>
+                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
+                  isLibraryPage && !mobileProfileOpen
+                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                }`
+              }
+            >
+              <>
+                <BookOpen className={`w-5 h-5 transition-colors ${isLibraryPage && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
+                <span className={`text-[11px] leading-tight tracking-tight ${isLibraryPage && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
+                  Library
+                </span>
+              </>
+            </NavLink>
+
+            {/* Profile */}
+            <button
+              type="button"
+              onClick={handleMobileProfileClick}
+              className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 cursor-pointer ${
+                mobileProfileOpen || settingsOpen || accountSwitcherOpen
+                  ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+              aria-label="Profile"
+            >
+              <UserIcon className={`w-5 h-5 transition-colors ${mobileProfileOpen || settingsOpen || accountSwitcherOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
+              <span className={`text-[11px] leading-tight tracking-tight ${mobileProfileOpen || settingsOpen || accountSwitcherOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
+                Profile
+              </span>
+            </button>
+          </div>
+        </nav>
       )}
 
       {/* iOS / PWA Installation Modal */}
@@ -730,6 +627,7 @@ export const AppLayout: React.FC = () => {
         isOpen={iosModalOpen}
         onClose={() => setIosModalOpen(false)}
         isIOS={isIOS}
+        isInstalled={isInstalled}
         hasNativePrompt={hasNativePrompt}
         onNativeInstall={triggerInstall}
       />

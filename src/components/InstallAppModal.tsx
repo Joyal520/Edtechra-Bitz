@@ -5,6 +5,7 @@ interface InstallAppModalProps {
   isOpen: boolean;
   onClose: () => void;
   isIOS: boolean;
+  isInstalled?: boolean;
   onNativeInstall?: () => void;
   hasNativePrompt?: boolean;
 }
@@ -13,6 +14,7 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
   isOpen,
   onClose,
   isIOS,
+  isInstalled = false,
   onNativeInstall,
   hasNativePrompt
 }) => {
@@ -69,8 +71,26 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
           </div>
         </div>
 
-        {/* iOS Step-by-Step Instructions */}
-        {isIOS && !hasNativePrompt ? (
+        {/* Already Installed State */}
+        {isInstalled ? (
+          <div className="space-y-3 pt-1">
+            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="text-xs text-emerald-900 space-y-1">
+                <p className="font-extrabold">EdTechra Bitz is already installed!</p>
+                <p className="text-emerald-700 font-medium leading-relaxed">
+                  You are currently using the installed app experience on this device.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 bg-[#026fc3] hover:bg-[#025ea6] text-white text-xs font-extrabold rounded-2xl shadow-xs transition-all cursor-pointer"
+            >
+              Continue Learning
+            </button>
+          </div>
+        ) : isIOS && !hasNativePrompt ? (
           <div className="space-y-3">
             <div className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
               <Smartphone className="w-4 h-4 text-[#026fc3]" />
@@ -113,15 +133,15 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
               Got it!
             </button>
           </div>
-        ) : (
-          /* Android / Desktop Install Action */
+        ) : hasNativePrompt ? (
+          /* Android / Desktop Native Install Action */
           <div className="space-y-3 pt-1">
             <button
               onClick={() => {
                 if (onNativeInstall) onNativeInstall();
                 onClose();
               }}
-              className="w-full py-3 bg-[#026fc3] hover:bg-[#025ea6] text-white text-xs sm:text-sm font-extrabold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#026fc3] hover:bg-[#025ea6] text-white text-xs sm:text-sm font-extrabold rounded-2xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Download className="w-4 h-4" />
               <span>Install EdTechra-Bitz App</span>
@@ -129,9 +149,28 @@ export const InstallAppModal: React.FC<InstallAppModalProps> = ({
 
             <button
               onClick={onClose}
-              className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800"
+              className="w-full py-2 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
             >
               Maybe Later
+            </button>
+          </div>
+        ) : (
+          /* Fallback Instructions when browser does not expose native prompt */
+          <div className="space-y-3 pt-1">
+            <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl text-xs text-slate-700 space-y-2 leading-relaxed">
+              <p className="font-extrabold text-slate-900">How to install on your browser:</p>
+              <p>
+                Open your browser menu (⋮ or share icon) or look for the <strong>Install</strong> icon in the address bar, then select <strong>"Install app"</strong> or <strong>"Add to Home Screen"</strong>.
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Note: Direct installation is supported on Chrome, Edge, and Android browsers, or via Safari on iOS.
+              </p>
+            </div>
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 bg-[#026fc3] hover:bg-[#025ea6] text-white text-xs font-extrabold rounded-2xl shadow-xs transition-all cursor-pointer"
+            >
+              Got it!
             </button>
           </div>
         )}

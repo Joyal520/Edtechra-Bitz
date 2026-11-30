@@ -1,52 +1,31 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import {
   Compass,
-  Upload,
-  ChevronRight
+  Download,
+  ChevronRight,
+  CheckCircle2
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
-import { PostComposerModal } from '@/components/PostFeed/PostComposerModal';
-import { StudentPost } from '@/types/post';
+import { usePWAInstall } from '@/hooks/usePWAInstall';
+import { InstallAppModal } from '@/components/InstallAppModal';
 
 export const HomePage: React.FC = () => {
-  const [postComposerOpen, setPostComposerOpen] = useState(false);
-  const navigate = useNavigate();
-  const { requireAuth } = useAuth();
-
-  // Listen for custom event to open post composer modal after contextual authentication
-  useEffect(() => {
-    const handleOpenUploadEvent = () => {
-      setPostComposerOpen(true);
-    };
-    window.addEventListener('edtechra:open_upload_modal', handleOpenUploadEvent);
-    return () => {
-      window.removeEventListener('edtechra:open_upload_modal', handleOpenUploadEvent);
-    };
-  }, []);
-
-  const handleExploreClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    requireAuth({ type: 'navigate', path: '/explore' });
-  };
-
-  const handleOpenUpload = () => {
-    requireAuth({ type: 'action', action: 'upload' }, () => {
-      setPostComposerOpen(true);
-    });
-  };
-
-  const handlePostCreated = (_newPost: StudentPost) => {
-    navigate('/explore');
-  };
+  const {
+    isInstalled,
+    hasNativePrompt,
+    isIOS,
+    iosModalOpen,
+    setIosModalOpen,
+    triggerInstall
+  } = usePWAInstall();
 
   return (
-    <div className="relative w-full h-full flex-1 flex flex-col justify-center items-center px-3 sm:px-6 py-2 sm:py-4 overflow-hidden select-none bg-[#020813]">
+    <div className="relative w-full h-full flex-1 flex flex-col justify-center items-center px-3 sm:px-6 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] sm:py-4 overflow-hidden select-none bg-[#020813]">
       
       {/* ========================================================================= */}
       {/* FULL-SCREEN HERO PAPER-CUT CANVAS (1920x1080 Composition with Neon Aura) */}
       {/* ========================================================================= */}
-      <div className="relative w-full max-w-[1440px] h-[calc(100dvh-5.5rem)] sm:h-[calc(100vh-5.8rem)] max-h-[860px] rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-sky-400/80 shadow-[0_0_35px_rgba(56,189,248,0.45)] bg-[#fbfbf7] flex items-center justify-center">
+      <div className="relative w-full max-w-[1440px] h-[calc(100dvh-10.25rem)] sm:h-[calc(100vh-5.8rem)] max-h-[860px] rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-sky-400/80 shadow-[0_0_35px_rgba(56,189,248,0.45)] bg-[#fbfbf7] flex items-center justify-center">
         
         {/* Animated Background Layer: Animated WebP for Mobile, Looping Video for Desktop */}
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none animate-hero-bg">
@@ -113,13 +92,12 @@ export const HomePage: React.FC = () => {
             Short videos. Smart lessons.<br className="sm:hidden" /> Real progress.
           </p>
 
-          {/* 4. Dual Primary Action Buttons (Short, cute, centered on mobile; balanced on desktop) */}
+          {/* 4. Dual Primary Action Buttons (Explore -> Classes, Install App -> PWA) */}
           <div className="animate-hero-4 pt-1.5 sm:pt-3 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 w-full mx-auto">
             
-            {/* Explore CTA Button (Blue) - Contextually gated if guest */}
+            {/* Explore CTA Button (Blue) -> Direct to Classes/Classroom */}
             <Link
-              to="/explore"
-              onClick={handleExploreClick}
+              to="/classes"
               className="w-fit min-w-[150px] sm:min-w-[165px] min-h-[44px] py-2.5 sm:py-3 px-5 sm:px-6 bg-[#026fc3] hover:bg-[#025ea6] text-white rounded-full font-black text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-95 cta-btn-hover group cursor-pointer transition-all"
             >
               <Compass className="w-4 h-4 stroke-[2.5]" />
@@ -127,13 +105,18 @@ export const HomePage: React.FC = () => {
               <ChevronRight className="w-3.5 h-3.5 text-white/80 group-hover:translate-x-0.5 transition-transform" />
             </Link>
 
-            {/* Upload CTA Button (Green) - Contextually gated if guest */}
+            {/* Install App CTA Button (Green) -> Native PWA / Fallback Modal */}
             <button
-              onClick={handleOpenUpload}
+              type="button"
+              onClick={triggerInstall}
               className="w-fit min-w-[150px] sm:min-w-[165px] min-h-[44px] py-2.5 sm:py-3 px-5 sm:px-6 bg-[#16a34a] hover:bg-[#15803d] text-white rounded-full font-black text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-95 cta-btn-hover-green group cursor-pointer transition-all"
             >
-              <Upload className="w-4 h-4 stroke-[2.5]" />
-              <span className="tracking-wide">Upload</span>
+              {isInstalled ? (
+                <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+              ) : (
+                <Download className="w-4 h-4 stroke-[2.5]" />
+              )}
+              <span className="tracking-wide">Install App</span>
               <ChevronRight className="w-3.5 h-3.5 text-white/80 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
@@ -142,13 +125,14 @@ export const HomePage: React.FC = () => {
 
       </div>
 
-      {/* ========================================================================= */}
-      {/* STUDENT POST COMPOSER MODAL (1:1 Media, R2 Storage & Adaptive Optimizer)  */}
-      {/* ========================================================================= */}
-      <PostComposerModal
-        isOpen={postComposerOpen}
-        onClose={() => setPostComposerOpen(false)}
-        onPostCreated={handlePostCreated}
+      {/* PWA Installation Instructions / Fallback / Installed Modal */}
+      <InstallAppModal
+        isOpen={iosModalOpen}
+        onClose={() => setIosModalOpen(false)}
+        isIOS={isIOS}
+        isInstalled={isInstalled}
+        hasNativePrompt={hasNativePrompt}
+        onNativeInstall={triggerInstall}
       />
 
     </div>

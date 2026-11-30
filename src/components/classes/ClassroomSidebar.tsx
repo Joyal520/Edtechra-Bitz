@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Home,
-  LayoutGrid,
   Calendar,
   Mail,
   CheckSquare,
@@ -112,22 +111,6 @@ export const ClassroomSidebar: React.FC<ClassroomSidebarProps> = ({
             </div>
             <span>Digital Classroom</span>
           </Link>
-
-          {/* Dashboard */}
-          <NavLink
-            to="/dashboard"
-            onClick={onCloseMobile}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl font-bold text-xs transition-all ${
-                isActive
-                  ? 'bg-white/10 text-white font-extrabold'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            <LayoutGrid className="w-4 h-4 ml-1" />
-            <span>Dashboard</span>
-          </NavLink>
 
           {/* Calendar */}
           <button

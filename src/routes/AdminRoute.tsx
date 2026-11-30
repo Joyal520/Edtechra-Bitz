@@ -59,10 +59,10 @@ export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
               </button>
             ) : (
               <Link
-                to="/dashboard"
+                to="/classes"
                 className="w-full sm:w-auto px-5 py-2.5 bg-[#026fc3] hover:bg-[#025ea6] text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 shadow-xs transition-all"
               >
-                <span>Go to Student Dashboard</span>
+                <span>Go to Classes</span>
               </Link>
             )}
           </div>

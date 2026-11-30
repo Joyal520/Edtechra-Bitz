@@ -93,6 +93,10 @@ export function usePWAInstall() {
   }, []);
 
   const triggerInstall = useCallback(async () => {
+    if (isInstalled) {
+      setIosModalOpen(true);
+      return;
+    }
     if (deferredPrompt) {
       try {
         await deferredPrompt.prompt();
@@ -105,15 +109,17 @@ export function usePWAInstall() {
         }
       } catch (err) {
         console.error('[PWA] Install prompt error:', err);
+        setIosModalOpen(true);
       } finally {
         deferredPromptEvent = null;
         setDeferredPrompt(null);
         promptListeners.forEach((listener) => listener(null));
       }
-    } else if (isIOS && !isInstalled) {
+    } else {
+      // iOS Safari manual instructions or browser fallback instructions
       setIosModalOpen(true);
     }
-  }, [deferredPrompt, isIOS, isInstalled]);
+  }, [deferredPrompt, isInstalled]);
 
   // Can install if:
   // - Not already in standalone mode

@@ -12,7 +12,7 @@ export const AuthPage: React.FC = () => {
   useEffect(() => {
     if (isLoading) return;
     if (user) {
-      navigate('/dashboard', { replace: true });
+      navigate('/classes', { replace: true });
     } else {
       openAuthModal(mode);
     }

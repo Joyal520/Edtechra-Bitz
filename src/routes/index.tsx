@@ -2,8 +2,6 @@ import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { HomePage } from '@/pages/HomePage';
-import { ExplorePage } from '@/pages/ExplorePage';
-import { DashboardPage } from '@/pages/DashboardPage';
 import { ClassesPage } from '@/pages/classes/ClassesPage';
 import { ClassroomDetailPage } from '@/pages/classes/ClassroomDetailPage';
 import { AuthPage } from '@/pages/AuthPage';
@@ -11,7 +9,6 @@ import { AdminRoute } from '@/routes/AdminRoute';
 import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSkeleton';
 
 // Lazy-loaded feature bundles for fast initial page load & code splitting
-const BitzLessonPage = lazy(() => import('@/pages/BitzLessonPage').then(m => ({ default: m.BitzLessonPage })));
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })));
 const JoinClassroomPage = lazy(() => import('@/pages/classes/JoinClassroomPage').then(m => ({ default: m.JoinClassroomPage })));
 const CreateClassroomPage = lazy(() => import('@/pages/classes/CreateClassroomPage').then(m => ({ default: m.CreateClassroomPage })));
@@ -42,8 +39,6 @@ export const AppRoutes: React.FC = () => {
         <Route path="/champions/certificate" element={<SharedChampionsCertificatePage />} />
         <Route path="/" element={<AppLayout />}>
           <Route index element={<HomePage />} />
-          <Route path="explore" element={<ExplorePage />} />
-          <Route path="dashboard" element={<DashboardPage />} />
           <Route path="classes" element={<ClassesPage />} />
           <Route path="classes/create" element={<CreateClassroomPage />} />
           <Route path="classes/join" element={<JoinClassroomPage />} />
@@ -83,7 +78,6 @@ export const AppRoutes: React.FC = () => {
           <Route path="classes/:classroomId/courses/:courseId" element={<StudentCoursePlayerPage />} />
           <Route path="classes/:classroomId/courses/:courseId/learn" element={<StudentCoursePlayerPage />} />
 
-          <Route path="bitz/:id" element={<BitzLessonPage />} />
           <Route path="auth" element={<AuthPage />} />
           <Route path="login" element={<AuthPage />} />
           <Route path="signup" element={<AuthPage />} />
