@@ -3621,6 +3621,58 @@ textarea.classroom-announcement-textarea::selection,
   }
 }
 
+/* ============================================================================ */
+/* MOBILE LIQUID-GLASS BOTTOM NAVIGATION ANIMATIONS                             */
+/* ============================================================================ */
+
+@keyframes liquidBlobMorph {
+  0%, 100% {
+    border-radius: 52% 48% 46% 54% / 56% 44% 56% 44%;
+  }
+  33% {
+    border-radius: 46% 54% 52% 48% / 48% 54% 46% 52%;
+  }
+  66% {
+    border-radius: 54% 46% 48% 52% / 52% 46% 54% 48%;
+  }
+}
+
+@keyframes liquidWaveDrift {
+  0% {
+    transform: translate3d(0, 0, 0) scaleY(1);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(0, -1.5px, 0) scaleY(1.04);
+    opacity: 1;
+  }
+}
+
+.liquid-nav-slider {
+  transition: transform 340ms cubic-bezier(0.32, 1.24, 0.56, 1);
+  will-change: transform;
+}
+
+.liquid-nav-blob {
+  border-radius: 52% 48% 46% 54% / 56% 44% 56% 44%;
+  animation: liquidBlobMorph 7s ease-in-out infinite;
+}
+
+.liquid-nav-wave-back {
+  animation: liquidWaveDrift 6s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-nav-slider {
+    transition: transform 120ms ease-out;
+  }
+
+  .liquid-nav-blob,
+  .liquid-nav-wave-back {
+    animation: none !important;
+  }
+}
+
 
 
 

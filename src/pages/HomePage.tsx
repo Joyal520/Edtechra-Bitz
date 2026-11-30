@@ -20,12 +20,12 @@ export const HomePage: React.FC = () => {
   } = usePWAInstall();
 
   return (
-    <div className="relative w-full h-full flex-1 flex flex-col justify-center items-center px-3 sm:px-6 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] sm:py-4 overflow-hidden select-none bg-[#020813]">
+    <div className="relative w-full h-full flex-1 flex flex-col justify-center items-center px-3 sm:px-6 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+6.25rem)] md:py-4 overflow-hidden select-none bg-[#020813]">
       
       {/* ========================================================================= */}
       {/* FULL-SCREEN HERO PAPER-CUT CANVAS (1920x1080 Composition with Neon Aura) */}
       {/* ========================================================================= */}
-      <div className="relative w-full max-w-[1440px] h-[calc(100dvh-10.25rem)] sm:h-[calc(100vh-5.8rem)] max-h-[860px] rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-sky-400/80 shadow-[0_0_35px_rgba(56,189,248,0.45)] bg-[#fbfbf7] flex items-center justify-center">
+      <div className="relative w-full max-w-[1440px] h-[calc(100dvh-11.25rem)] md:h-[calc(100vh-5.8rem)] max-h-[860px] rounded-3xl sm:rounded-[36px] overflow-hidden border-2 border-sky-400/80 shadow-[0_0_35px_rgba(56,189,248,0.45)] bg-[#fbfbf7] flex items-center justify-center">
         
         {/* Animated Background Layer: Animated WebP for Mobile, Looping Video for Desktop */}
         <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none select-none animate-hero-bg">

@@ -10,11 +10,11 @@ import {
   Settings,
   GraduationCap,
   Users,
-  BookOpen,
-  User as UserIcon
+  BookOpen
 } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { InstallAppModal } from '@/components/InstallAppModal';
+import { MobileLiquidBottomNav } from '@/components/MobileLiquidBottomNav';
 import { AuthModal } from '@/components/AuthModal';
 import { UserSettingsModal } from '@/components/UserSettingsModal';
 import { AccountSwitcherModal } from '@/components/AccountSwitcherModal';
@@ -99,6 +99,11 @@ export const AppLayout: React.FC = () => {
       window.removeEventListener('edtechra:navigate', handleNavEvent);
     };
   }, [navigate]);
+
+  // Close mobile profile sheet on route transitions
+  useEffect(() => {
+    setMobileProfileOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     setUserDropdownOpen(false);
@@ -388,7 +393,7 @@ export const AppLayout: React.FC = () => {
       {/* Mobile Profile Action Sheet (Triggered from Bottom Nav Profile Tab) */}
       {!isReaderPage && mobileProfileOpen && user && (
         <div
-          className="fixed inset-0 z-50 md:hidden bg-slate-950/60 backdrop-blur-xs flex flex-col justify-end p-3 pb-[calc(env(safe-area-inset-bottom,0px)+5.25rem)] animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 md:hidden bg-slate-950/60 backdrop-blur-xs flex flex-col justify-end p-3 pb-[calc(env(safe-area-inset-bottom,0px)+6.25rem)] animate-in fade-in duration-150"
           onClick={() => setMobileProfileOpen(false)}
         >
           <div
@@ -500,13 +505,13 @@ export const AppLayout: React.FC = () => {
       )}
 
       {/* Main Page Body */}
-      <main className={`flex-1 w-full relative ${isHomePage || isPresentationViewer || isCourseStudioWorkspace ? 'h-full min-h-0 overflow-hidden flex flex-col' : !isReaderPage ? 'pb-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] md:pb-0' : ''}`}>
+      <main className={`flex-1 w-full relative ${isHomePage || isPresentationViewer || isCourseStudioWorkspace ? 'h-full min-h-0 overflow-hidden flex flex-col' : !isReaderPage ? 'pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] md:pb-0' : ''}`}>
         <Outlet />
       </main>
 
       {/* Footer (Rendered on all non-homepage & non-reader routes) */}
       {!isHomePage && !isReaderPage && (
-        <footer className="w-full border-t border-stone-200/70 bg-white/70 backdrop-blur-xs pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+6rem)] md:pb-8 px-4 sm:px-6 mt-auto text-center space-y-3 shrink-0">
+        <footer className="w-full border-t border-stone-200/70 bg-white/70 backdrop-blur-xs pt-8 pb-[calc(env(safe-area-inset-bottom,0px)+6.75rem)] md:pb-8 px-4 sm:px-6 mt-auto text-center space-y-3 shrink-0">
           <div className="flex items-center justify-center gap-2">
             <img
               src="/logo.png"
@@ -528,98 +533,21 @@ export const AppLayout: React.FC = () => {
       )}
 
       {/* ========================================================================= */}
-      {/* FIXED MOBILE BOTTOM NAVIGATION BAR (Home | Classes | Library | Profile)   */}
+      {/* FIXED MOBILE LIQUID-GLASS BOTTOM NAVIGATION (Home | Classes | Library | Profile) */}
       {/* ========================================================================= */}
       {!isReaderPage && (
-        <nav
-          aria-label="Mobile Navigation"
-          className="fixed bottom-0 inset-x-0 z-40 md:hidden px-3 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.65rem)] pointer-events-none"
-        >
-          <div className="pointer-events-auto max-w-md mx-auto rounded-[24px] bg-[#071a2f]/95 backdrop-blur-xl border border-sky-400/25 shadow-[0_10px_32px_rgba(2,8,19,0.55),0_0_20px_rgba(2,111,195,0.2)] px-2 py-1.5 grid grid-cols-4 gap-1">
-            {/* Home */}
-            <NavLink
-              to="/"
-              end
-              onClick={() => {
-                setPriorityBypass();
-                setMobileProfileOpen(false);
-              }}
-              className={({ isActive }) =>
-                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
-                  isActive && !mobileProfileOpen
-                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Home className={`w-5 h-5 transition-colors ${isActive && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
-                  <span className={`text-[11px] leading-tight tracking-tight ${isActive && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
-                    Home
-                  </span>
-                </>
-              )}
-            </NavLink>
-
-            {/* Classes */}
-            <NavLink
-              to="/classes"
-              onClick={() => setMobileProfileOpen(false)}
-              className={() =>
-                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
-                  isClassesPage && !mobileProfileOpen
-                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`
-              }
-            >
-              <>
-                <GraduationCap className={`w-5 h-5 transition-colors ${isClassesPage && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
-                <span className={`text-[11px] leading-tight tracking-tight ${isClassesPage && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
-                  Classes
-                </span>
-              </>
-            </NavLink>
-
-            {/* Library */}
-            <NavLink
-              to="/library"
-              onClick={() => setMobileProfileOpen(false)}
-              className={() =>
-                `min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 ${
-                  isLibraryPage && !mobileProfileOpen
-                    ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`
-              }
-            >
-              <>
-                <BookOpen className={`w-5 h-5 transition-colors ${isLibraryPage && !mobileProfileOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
-                <span className={`text-[11px] leading-tight tracking-tight ${isLibraryPage && !mobileProfileOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
-                  Library
-                </span>
-              </>
-            </NavLink>
-
-            {/* Profile */}
-            <button
-              type="button"
-              onClick={handleMobileProfileClick}
-              className={`min-h-[48px] rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 transition-all duration-200 active:scale-95 cursor-pointer ${
-                mobileProfileOpen || settingsOpen || accountSwitcherOpen
-                  ? 'bg-[#026fc3]/35 text-white border border-sky-400/45 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
-                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
-              }`}
-              aria-label="Profile"
-            >
-              <UserIcon className={`w-5 h-5 transition-colors ${mobileProfileOpen || settingsOpen || accountSwitcherOpen ? 'text-sky-300 stroke-[2.4]' : 'stroke-[2]'}`} />
-              <span className={`text-[11px] leading-tight tracking-tight ${mobileProfileOpen || settingsOpen || accountSwitcherOpen ? 'font-extrabold text-white' : 'font-semibold'}`}>
-                Profile
-              </span>
-            </button>
-          </div>
-        </nav>
+        <MobileLiquidBottomNav
+          isHomePage={isHomePage}
+          isClassesPage={isClassesPage}
+          isLibraryPage={isLibraryPage}
+          isProfileActive={mobileProfileOpen || settingsOpen || accountSwitcherOpen}
+          onHomeClick={() => {
+            setPriorityBypass();
+            setMobileProfileOpen(false);
+          }}
+          onNavItemClick={() => setMobileProfileOpen(false)}
+          onProfileClick={handleMobileProfileClick}
+        />
       )}
 
       {/* iOS / PWA Installation Modal */}

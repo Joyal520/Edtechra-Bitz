@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edtechra-bitz-v16';
+const CACHE_NAME = 'edtechra-bitz-v17';
 
 const STATIC_PRECACHE = [
   '/',
