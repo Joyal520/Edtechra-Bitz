@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { ACTIVITY_TYPE_LABELS, gameLibraryService, getGameCatalogItem } from '@/services/gameLibraryService';
 import { gameMusicService, type GameMusicSnapshot } from '@/services/gameMusicService';
+import { useAuth } from '@/context/AuthContext';
 import type {
   CampaignProgressState,
   CompletedLevelRecord,
@@ -27,8 +28,70 @@ import type {
   GameConfig,
   GameId,
   GameLevelDefinition,
-  GameSubmissionResponse
+  GameSubmissionResponse,
+  PreservedGameCompletion
 } from '@/types/gameLibrary';
+
+function generateAttemptId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function formatDurationMmSs(secondsInput: number): string {
+  const totalSec = Math.max(0, Math.round(Number(secondsInput) || 0));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function getPendingSubmissionStorageKey(
+  studentId: string | undefined,
+  classroomId: string,
+  assignmentId: string | undefined,
+  levelId: string | undefined
+): string | null {
+  if (!classroomId || !assignmentId) return null;
+  return `edtechra_pending_game_result_${studentId || 'guest'}_${classroomId}_${assignmentId}_${levelId || 'default'}`;
+}
+
+function loadPendingSubmission(storageKey: string | null): PreservedGameCompletion | null {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PreservedGameCompletion;
+    if (parsed && parsed.payload && typeof parsed.attemptId === 'string') {
+      return parsed;
+    }
+  } catch {
+    // Ignore corrupted storage entries
+  }
+  return null;
+}
+
+function savePendingSubmission(storageKey: string | null, record: PreservedGameCompletion): void {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(record));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function clearPendingSubmission(storageKey: string | null): void {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface GamePlayerModalProps {
   isOpen: boolean;
@@ -85,6 +148,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   onContinueToNextLevel,
   onSubmitted
 }) => {
+  const { user, profile } = useAuth();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const submittingRef = useRef(false);
   const hasSubmittedThisSessionRef = useRef(false);
@@ -93,11 +157,21 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   const [hasStarted, setHasStarted] = useState(isPreview);
   const [submitting, setSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState<GameSubmissionResponse | null>(null);
+  const [preservedCompletion, setPreservedCompletion] = useState<PreservedGameCompletion | null>(null);
   const [completedDetails, setCompletedDetails] = useState<Record<string, unknown> | null>(null);
   const [previewResult, setPreviewResult] = useState<{ score: number; max: number; time: number } | null>(null);
   const [musicSnap, setMusicSnap] = useState<GameMusicSnapshot>(() => gameMusicService.getSnapshot());
   const [campaignState, setCampaignState] = useState<CampaignProgressState | null>(null);
   const campaignStateRef = useRef<CampaignProgressState | null>(null);
+
+  const studentId = user?.id || '';
+  const studentDisplayName =
+    profile?.full_name?.trim() ||
+    profile?.name?.trim() ||
+    user?.user_metadata?.full_name?.trim() ||
+    user?.email ||
+    undefined;
+  const pendingStorageKey = getPendingSubmissionStorageKey(studentId, classroomId, assignmentId, levelId);
 
   const catalogItem = getGameCatalogItem(gameId);
   const isCampaign = Boolean(assignmentSettings?.is_campaign_game) || Boolean(catalogItem.isCampaignGame);
@@ -151,8 +225,8 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
         payload
       });
 
-      if ((result as any)?.details && typeof (result as any).details === 'object') {
-        setCompletedDetails((result as any).details);
+      if (result?.details && typeof result.details === 'object') {
+        setCompletedDetails(result.details);
       }
 
       submittingRef.current = false;
@@ -161,10 +235,11 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
       if (result.success) {
         hasSubmittedThisSessionRef.current = true;
+        clearPendingSubmission(pendingStorageKey);
         onSubmitted?.(result);
       }
     },
-    [assignmentId, classroomId, onSubmitted]
+    [assignmentId, classroomId, pendingStorageKey, onSubmitted]
   );
 
   useEffect(() => {
@@ -175,9 +250,27 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
     setHasStarted(isPreview);
     setSubmitting(false);
     setSubmissionResult(null);
+    setPreservedCompletion(null);
     setCompletedDetails(null);
     setPreviewResult(null);
-  }, [isOpen, isPreview, assignmentId, gameId, levelId]);
+
+    if (isOpen && !isPreview && assignmentId && !attemptsExhausted) {
+      const savedPending = loadPendingSubmission(pendingStorageKey);
+      if (savedPending && savedPending.gameId === gameId) {
+        lastPayloadRef.current = savedPending.payload;
+        setPreservedCompletion(savedPending);
+        setCompletedDetails(savedPending.payload.details || null);
+        setSubmissionResult({
+          success: false,
+          pointsAwarded: 0,
+          maxPoints: savedPending.maxPoints,
+          error: 'Your completed score is saved locally and ready to submit.'
+        });
+      }
+    } else if (isOpen && attemptsExhausted) {
+      clearPendingSubmission(pendingStorageKey);
+    }
+  }, [isOpen, isPreview, assignmentId, gameId, levelId, attemptsExhausted, pendingStorageKey]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -373,16 +466,70 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
       if (data.type === 'EDTECHRA_GAME_COMPLETE') {
         const raw = data.payload && typeof data.payload === 'object' ? data.payload : data;
         if (raw.gameId && String(raw.gameId) !== gameId) return;
+
+        const attemptId =
+          typeof raw.attemptId === 'string' && raw.attemptId.trim()
+            ? raw.attemptId.trim()
+            : generateAttemptId();
+        const completedAt = new Date().toISOString();
+        const rawDetails: Record<string, unknown> =
+          raw.details && typeof raw.details === 'object' ? { ...raw.details } : {};
+
+        const totalQ = Number(
+          rawDetails.totalQuestions ??
+            rawDetails.total ??
+            rawDetails.totalWords ??
+            rawDetails.totalPuzzles ??
+            rawDetails.pairs ??
+            questionCount ??
+            0
+        );
+        const qCompleted = Number(
+          rawDetails.questionsCompleted ?? rawDetails.questionsAnswered ?? totalQ
+        );
+        const correctAns = Number(
+          rawDetails.correctAnswers ??
+            rawDetails.solved ??
+            rawDetails.wordsSolved ??
+            rawDetails.puzzlesCompleted ??
+            rawDetails.pairs ??
+            qCompleted
+        );
+        const accuracyVal =
+          typeof rawDetails.accuracyPct === 'number'
+            ? rawDetails.accuracyPct
+            : totalQ > 0
+              ? Math.round((correctAns / totalQ) * 100)
+              : 100;
+        const hintsUsedVal = Number(rawDetails.hintsUsed ?? 0);
+        const timeSec = Math.max(0, Number(raw.timeTakenSeconds ?? 0));
+        const normalizedScoreEarned = supportsScoring ? Math.max(0, Number(raw.scoreEarned ?? 0)) : 0;
+        const normalizedMaxPoints = supportsScoring
+          ? Math.max(0, Number(raw.maxAvailablePoints ?? raw.maxPoints ?? maxPoints))
+          : 0;
+        const displayRawScore =
+          typeof rawDetails.rawScore === 'number' ? rawDetails.rawScore : normalizedScoreEarned;
+
+        const enrichedDetails: Record<string, unknown> = {
+          ...rawDetails,
+          attemptId,
+          completedAt,
+          ...(totalQ > 0 ? { totalQuestions: totalQ, questionsCompleted: qCompleted, correctAnswers: correctAns, accuracyPct: accuracyVal } : {}),
+          completionPct: 100
+        };
+
         const payload: GameCompletionPayload = {
           gameId,
           levelId,
-          scoreEarned: supportsScoring ? Math.max(0, Number(raw.scoreEarned ?? 0)) : 0,
-          maxPoints: supportsScoring ? Math.max(0, Number(raw.maxAvailablePoints ?? raw.maxPoints ?? maxPoints)) : 0,
+          attemptId,
+          completedAt,
+          scoreEarned: normalizedScoreEarned,
+          maxPoints: normalizedMaxPoints,
           completed: raw.completionStatus
             ? raw.completionStatus === 'completed'
             : Boolean(raw.completed ?? true),
-          timeTakenSeconds: Math.max(0, Number(raw.timeTakenSeconds ?? 0)),
-          details: raw.details && typeof raw.details === 'object' ? raw.details : undefined
+          timeTakenSeconds: timeSec,
+          details: enrichedDetails
         };
 
         if (isPreview || !assignmentId) {
@@ -394,20 +541,46 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
           return;
         }
 
+        const preservedRecord: PreservedGameCompletion = {
+          attemptId,
+          studentId,
+          studentName: studentDisplayName,
+          classroomId,
+          activityId: assignmentId,
+          activityName: title,
+          gameId,
+          levelId,
+          score: displayRawScore,
+          scoreEarned: payload.scoreEarned,
+          maxPoints: payload.maxPoints,
+          totalQuestions: totalQ,
+          correctAnswers: correctAns,
+          completionPercentage: 100,
+          timeTakenSeconds: timeSec,
+          hintsUsed: hintsUsedVal,
+          accuracy: accuracyVal,
+          completedAt,
+          payload
+        };
+
+        setPreservedCompletion(preservedRecord);
+        savePendingSubmission(pendingStorageKey, preservedRecord);
         await submitScorePayload(payload);
       }
     };
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [isOpen, isPreview, title, maxPoints, config, gameId, assignmentId, levelId, supportsScoring, submitScorePayload, onClose]);
+  }, [isOpen, isPreview, title, maxPoints, questionCount, config, gameId, classroomId, assignmentId, levelId, studentId, studentDisplayName, pendingStorageKey, supportsScoring, submitScorePayload, onClose]);
 
   const shouldPlayMusic =
     isOpen &&
     hasStarted &&
+    !preservedCompletion &&
+    !submissionResult?.success &&
     gameId !== 'box-breathing' &&
-    !( !isPreview && isUnavailable ) &&
-    !( !isPreview && attemptsExhausted && !submissionResult?.success );
+    !(!isPreview && isUnavailable) &&
+    !(!isPreview && attemptsExhausted);
 
   useEffect(() => {
     if (shouldPlayMusic) {
@@ -442,23 +615,50 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
     !effectiveUnavailable &&
     (attemptsExhausted || Boolean(submissionResult?.success));
 
+  const showCompletionScreen =
+    !isPreview &&
+    !effectiveUnavailable &&
+    (isLockedCompleted || Boolean(preservedCompletion));
+
+  const isPendingSubmission = Boolean(preservedCompletion) && !isLockedCompleted;
+
   const finalPointsAwarded =
     submissionResult?.success
       ? submissionResult.alreadySubmitted
         ? 0
         : submissionResult.pointsAwarded
-      : 0;
+      : preservedCompletion?.scoreEarned ?? 0;
   const finalScoreEarned =
     submissionResult?.success
       ? submissionResult.alreadySubmitted
         ? submissionResult.existingScore ?? alreadyCompletedScore ?? 0
         : submissionResult.pointsAwarded
-      : alreadyCompletedScore ?? 0;
+      : alreadyCompletedScore ?? preservedCompletion?.scoreEarned ?? 0;
 
   const activeDetails =
     completedDetails ||
+    preservedCompletion?.payload.details ||
     (alreadyCompletedRecord?.details as Record<string, unknown> | undefined) ||
     null;
+
+  const resolvedTimeSeconds = Number(
+    submissionResult?.timeTakenSeconds ??
+      preservedCompletion?.timeTakenSeconds ??
+      alreadyCompletedRecord?.timeTakenSeconds ??
+      0
+  );
+  const resolvedAccuracyPct =
+    typeof activeDetails?.accuracyPct === 'number'
+      ? Number(activeDetails.accuracyPct)
+      : preservedCompletion
+        ? preservedCompletion.accuracy
+        : null;
+  const resolvedHintsUsed =
+    typeof activeDetails?.hintsUsed === 'number'
+      ? Number(activeDetails.hintsUsed)
+      : preservedCompletion
+        ? preservedCompletion.hintsUsed
+        : null;
 
   const resolvedTotalQuestions = Number(
     activeDetails?.totalQuestions ??
@@ -600,28 +800,32 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
         </div>
       </header>
 
-      {/* Score Submission / Retry Banner */}
-      {submitting && (
+      {/* Score Submission / Retry Banner (shown only when completion screen is not active) */}
+      {submitting && !showCompletionScreen && (
         <div className="px-4 py-2 bg-sky-600 text-white text-xs font-semibold flex items-center justify-center gap-2 shrink-0">
           <Loader2 className="w-4 h-4 animate-spin" />
           Saving your score and updating the classroom leaderboard...
         </div>
       )}
 
-      {submissionResult && !submissionResult.success && (
+      {submissionResult && !submissionResult.success && !showCompletionScreen && (
         <div className="px-4 py-2.5 bg-rose-600/95 text-white text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{submissionResult.error || 'Could not save score. Your attempt is not locked yet.'}</span>
           </div>
-          {lastPayloadRef.current && (
+          {(preservedCompletion?.payload || lastPayloadRef.current) && (
             <button
               type="button"
-              onClick={() => lastPayloadRef.current && submitScorePayload(lastPayloadRef.current)}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/20 hover:bg-white/30 text-xs font-bold shrink-0"
+              disabled={submitting}
+              onClick={() => {
+                const retryPayload = preservedCompletion?.payload || lastPayloadRef.current;
+                if (retryPayload) void submitScorePayload(retryPayload);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/20 hover:bg-white/30 disabled:opacity-50 text-xs font-bold shrink-0 cursor-pointer"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Retry Submission
+              <RefreshCw className={`w-3.5 h-3.5 ${submitting ? 'animate-spin' : ''}`} />
+              {submitting ? 'Retrying...' : 'Retry Submission'}
             </button>
           )}
         </div>
@@ -671,22 +875,28 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
             </button>
           </div>
         </div>
-      ) : isLockedCompleted ? (
+      ) : showCompletionScreen ? (
         <div className="flex-1 w-full flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 overflow-y-auto">
           <div className="max-w-lg w-full rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 text-center space-y-5">
             <div
               className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-sm ${
                 !supportsScoring
                   ? 'bg-teal-100 text-teal-600'
-                  : 'bg-emerald-100 text-emerald-600'
+                  : isPendingSubmission
+                    ? 'bg-amber-100 text-amber-600'
+                    : 'bg-emerald-100 text-emerald-600'
               }`}
             >
               {!supportsScoring ? <CheckCircle2 className="w-8 h-8" /> : <Trophy className="w-8 h-8" />}
             </div>
 
             <div className="space-y-1">
-              <p className="text-xs font-black uppercase tracking-widest text-emerald-600">
-                {!supportsScoring ? 'SESSION COMPLETED' : 'CONGRATULATIONS!'}
+              <p
+                className={`text-xs font-black uppercase tracking-widest ${
+                  isPendingSubmission ? 'text-amber-600' : 'text-emerald-600'
+                }`}
+              >
+                {!supportsScoring ? 'SESSION COMPLETED' : '🎉 GAME COMPLETE!'}
               </p>
               <h3 className="text-2xl font-black text-slate-900">
                 {!supportsScoring
@@ -797,13 +1007,53 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-left">
-                {typeof activeDetails?.accuracyPct === 'number' && (
+                {typeof activeDetails?.rawScore === 'number' && (
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Final Score
+                    </p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5">
+                      {String(activeDetails.rawScore)}
+                    </p>
+                  </div>
+                )}
+                {resolvedTotalQuestions > 0 && (
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Questions Solved
+                    </p>
+                    <p className="text-lg font-black text-emerald-700 mt-0.5">
+                      {resolvedCorrectAnswers} / {resolvedTotalQuestions}
+                    </p>
+                  </div>
+                )}
+                {resolvedAccuracyPct !== null && (
                   <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       Accuracy
                     </p>
                     <p className="text-lg font-black text-indigo-700 mt-0.5">
-                      {String(activeDetails.accuracyPct)}%
+                      {String(resolvedAccuracyPct)}%
+                    </p>
+                  </div>
+                )}
+                {resolvedTimeSeconds > 0 && (
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Time
+                    </p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5 font-mono">
+                      {formatDurationMmSs(resolvedTimeSeconds)}
+                    </p>
+                  </div>
+                )}
+                {resolvedHintsUsed !== null && (
+                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Hints Used
+                    </p>
+                    <p className="text-lg font-black text-slate-900 mt-0.5">
+                      {String(resolvedHintsUsed)}
                     </p>
                   </div>
                 )}
@@ -847,26 +1097,6 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
                     </p>
                   </div>
                 )}
-                {resolvedTotalQuestions > 0 && (
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Correct Answers
-                    </p>
-                    <p className="text-lg font-black text-emerald-700 mt-0.5">
-                      {resolvedCorrectAnswers} / {resolvedTotalQuestions}
-                    </p>
-                  </div>
-                )}
-                {typeof activeDetails?.rawScore === 'number' && (
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-100">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Game Score
-                    </p>
-                    <p className="text-lg font-black text-slate-900 mt-0.5">
-                      {String(activeDetails.rawScore)}
-                    </p>
-                  </div>
-                )}
                 {typeof activeDetails?.xpEarned === 'number' && (
                   <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
@@ -890,9 +1120,13 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
                 {showScoresToStudents && (
                   <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                     <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Points Awarded
+                      {isPendingSubmission ? 'Leaderboard Points' : 'Points Awarded'}
                     </p>
-                    <p className="text-lg font-black text-emerald-600 flex items-center gap-1 mt-0.5">
+                    <p
+                      className={`text-lg font-black flex items-center gap-1 mt-0.5 ${
+                        isPendingSubmission ? 'text-amber-600' : 'text-emerald-600'
+                      }`}
+                    >
                       <Award className="w-4 h-4 shrink-0" />
                       +{submissionResult?.success && !submissionResult.alreadySubmitted ? finalPointsAwarded : finalScoreEarned}
                       <span className="text-xs font-bold text-slate-400"> / {maxPoints}</span>
@@ -902,16 +1136,53 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
               </div>
             )}
 
-            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-800 flex items-center justify-center gap-2 font-semibold">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-sky-600" />
-              <span>
-                {!supportsScoring
-                  ? 'Your mindfulness session completion and duration have been saved.'
-                  : alreadyCompletedScore !== null || submissionResult?.alreadySubmitted
-                    ? 'Activity completed — your results have been saved.'
-                    : 'Activity completed and recorded in your classroom progress.'}
-              </span>
-            </div>
+            {submitting ? (
+              <div className="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 text-xs text-sky-900 flex items-center justify-center gap-2.5 font-bold">
+                <Loader2 className="w-4 h-4 shrink-0 animate-spin text-sky-600" />
+                <span>Submitting your score to the classroom leaderboard...</span>
+              </div>
+            ) : isPendingSubmission ? (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertCircle className="w-5 h-5 shrink-0 text-amber-600 mt-0.5" />
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-xs sm:text-sm font-extrabold text-amber-950">
+                      Your game is complete! Your score hasn&apos;t been submitted yet.
+                    </p>
+                    {submissionResult?.error && (
+                      <p className="text-xs text-amber-800 leading-relaxed">
+                        {submissionResult.error}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    const retryPayload = preservedCompletion?.payload || lastPayloadRef.current;
+                    if (retryPayload) void submitScorePayload(retryPayload);
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-xs sm:text-sm font-extrabold shadow-sm transition cursor-pointer"
+                >
+                  <RefreshCw className={`w-4 h-4 ${submitting ? 'animate-spin' : ''}`} />
+                  <span>{submitting ? 'Retrying Submission...' : 'Retry Submission'}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center justify-center gap-2 font-bold">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                <span>
+                  {!supportsScoring
+                    ? 'Your mindfulness session completion and duration have been saved.'
+                    : submissionResult?.message
+                      ? submissionResult.message
+                      : alreadyCompletedScore !== null || submissionResult?.alreadySubmitted
+                        ? 'Score recorded on the classroom leaderboard.'
+                        : 'Score submitted to the classroom leaderboard!'}
+                </span>
+              </div>
+            )}
 
             {nextLevel && nextLevelStatus === 'locked' && nextLevelLockReason && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center justify-center gap-2 font-semibold text-left">

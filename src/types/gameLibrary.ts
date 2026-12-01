@@ -450,11 +450,35 @@ export interface CompletedLevelRecord {
 export interface GameCompletionPayload {
   gameId: GameId;
   levelId?: string;
+  attemptId?: string;
+  completedAt?: string;
   scoreEarned: number;
   maxPoints: number;
   completed: boolean;
   timeTakenSeconds: number;
   details?: Record<string, unknown>;
+}
+
+export interface PreservedGameCompletion {
+  attemptId: string;
+  studentId: string;
+  studentName?: string;
+  classroomId: string;
+  activityId: string;
+  activityName: string;
+  gameId: GameId;
+  levelId?: string;
+  score: number;
+  scoreEarned: number;
+  maxPoints: number;
+  totalQuestions: number;
+  correctAnswers: number;
+  completionPercentage: number;
+  timeTakenSeconds: number;
+  hintsUsed: number;
+  accuracy: number;
+  completedAt: string;
+  payload: GameCompletionPayload;
 }
 
 export interface GameSubmissionResponse {
@@ -470,6 +494,12 @@ export interface GameSubmissionResponse {
   completedLevelsCount?: number;
   totalLevels?: number;
   totalPointsEarned?: number;
+  details?: Record<string, unknown> | null;
+  data?: {
+    score: number;
+    rawScore?: number;
+    questionsCompleted?: number;
+  };
   message?: string;
   error?: string;
 }

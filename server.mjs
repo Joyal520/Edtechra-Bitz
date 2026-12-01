@@ -226,12 +226,58 @@ function cleanEnv(value) {
 // Initialize server-side Supabase client
 const supabaseUrl = cleanEnv(process.env.VITE_SUPABASE_URL) || cleanEnv(process.env.SUPABASE_URL) || cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const supabaseKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnv(process.env.SUPABASE_SERVICE_KEY) || cleanEnv(process.env.VITE_SUPABASE_ANON_KEY) || cleanEnv(process.env.SUPABASE_ANON_KEY);
+
+// Bounded resilient fetch wrapper for server-side Supabase calls so hung sockets or transient
+// 502/503/504 gateway stalls fail over quickly instead of hitting Vercel's 60s function kill.
+function createResilientSupabaseFetch(timeoutMs = 10000, maxAttempts = 2) {
+  return async function resilientSupabaseFetch(input, init = {}) {
+    let lastError = null;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(new Error(`Supabase request timed out after ${timeoutMs}ms`)), timeoutMs);
+      timer.unref?.();
+
+      if (init?.signal) {
+        if (init.signal.aborted) {
+          clearTimeout(timer);
+          controller.abort(init.signal.reason);
+        } else {
+          init.signal.addEventListener('abort', () => controller.abort(init.signal.reason), { once: true });
+        }
+      }
+
+      try {
+        const res = await fetch(input, { ...init, signal: controller.signal });
+        clearTimeout(timer);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, 300 * attempt));
+          continue;
+        }
+        return res;
+      } catch (err) {
+        clearTimeout(timer);
+        lastError = err;
+        if (attempt < maxAttempts && !init?.signal?.aborted) {
+          await new Promise((r) => setTimeout(r, 300 * attempt));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastError || new Error('Supabase upstream request failed');
+  };
+}
+
+// Initialize server-side Supabase client
 const serverSupabase = (supabaseUrl && supabaseKey)
   ? createClient(supabaseUrl, supabaseKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
         detectSessionInUrl: false
+      },
+      global: {
+        fetch: createResilientSupabaseFetch(10000, 2)
       }
     })
   : null;
@@ -11137,13 +11183,18 @@ async function runExpiredAnnouncementsCleanup(classroomId = null) {
   return { deletedCount };
 }
 
-// Schedule periodic server-side cleanup every 15 minutes + initial startup pass
-setTimeout(() => {
-  runExpiredAnnouncementsCleanup().catch(() => {});
-}, 5000);
-setInterval(() => {
-  runExpiredAnnouncementsCleanup().catch(() => {});
-}, 15 * 60 * 1000);
+// Schedule periodic server-side cleanup every 15 minutes + initial startup pass (long-running server only)
+if (process.env.VERCEL !== '1' && process.env.NODE_ENV !== 'test') {
+  const annInitTimer = setTimeout(() => {
+    runExpiredAnnouncementsCleanup().catch(() => {});
+  }, 5000);
+  annInitTimer.unref?.();
+
+  const annInterval = setInterval(() => {
+    runExpiredAnnouncementsCleanup().catch(() => {});
+  }, 15 * 60 * 1000);
+  annInterval.unref?.();
+}
 
 // POST /api/classes/:classroomId/announcements - Create teacher announcement with expiration rule
 app.post('/api/classes/:classroomId/announcements', async (req, res) => {
@@ -24372,12 +24423,113 @@ app.post('/api/games/jigsaw/submit-answer', async (req, res) => {
   }
 });
 
+function deterministicActivityLevelUuid(assignmentId, resolvedLevelId) {
+  if (UUID_REGEX.test(String(resolvedLevelId || ''))) {
+    return String(resolvedLevelId);
+  }
+  const hex = crypto
+    .createHash('sha256')
+    .update(`edtechra-game-level:${assignmentId}:${resolvedLevelId}`)
+    .digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+async function ensureActivityLeaderboardPoints({
+  classroomId,
+  studentId,
+  levelSourceId,
+  bestLevelScore,
+  reason
+}) {
+  if (!serverSupabase || bestLevelScore <= 0) {
+    return { ok: true, pointsAwardedDelta: 0 };
+  }
+
+  const { data: existingRows, error: selectErr } = await serverSupabase
+    .from('classroom_points')
+    .select('id, points')
+    .eq('classroom_id', classroomId)
+    .eq('student_id', studentId)
+    .eq('source_type', 'activity')
+    .eq('source_id', levelSourceId)
+    .order('created_at', { ascending: true });
+
+  if (selectErr) {
+    return { ok: false, error: selectErr };
+  }
+
+  const rows = Array.isArray(existingRows) ? existingRows : [];
+  if (rows.length === 0) {
+    const { error: ptsErr } = await serverSupabase
+      .from('classroom_points')
+      .insert({
+        classroom_id: classroomId,
+        student_id: studentId,
+        points: bestLevelScore,
+        source_type: 'activity',
+        source_id: levelSourceId,
+        reason,
+        awarded_by: studentId
+      });
+
+    if (ptsErr && ptsErr.code !== '23505') {
+      return { ok: false, error: ptsErr };
+    }
+    return { ok: true, pointsAwardedDelta: bestLevelScore };
+  }
+
+  const primaryRow = rows[0];
+  const prevRecorded = Math.max(0, Number(primaryRow.points || 0));
+  if (bestLevelScore > prevRecorded) {
+    const { error: updPtsErr } = await serverSupabase
+      .from('classroom_points')
+      .update({ points: bestLevelScore })
+      .eq('id', primaryRow.id);
+    if (updPtsErr) {
+      return { ok: false, error: updPtsErr };
+    }
+  }
+
+  // Clean up any accidental historical duplicate rows for the exact same activity source_id
+  if (rows.length > 1) {
+    const duplicateIds = rows.slice(1).map((r) => r.id).filter(Boolean);
+    if (duplicateIds.length > 0) {
+      await serverSupabase.from('classroom_points').delete().in('id', duplicateIds);
+    }
+  }
+
+  return { ok: true, pointsAwardedDelta: Math.max(0, bestLevelScore - prevRecorded) };
+}
+
 app.post('/api/games/submit-score', async (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
   try {
+    if (!serverSupabase) {
+      return res.status(503).json({
+        success: false,
+        message: 'Database service is unavailable. Please retry shortly.',
+        error: 'Database service unavailable'
+      });
+    }
+
     const auth = await verifyAuthUser(req);
     if (!auth?.user) {
-      return res.status(401).json({ success: false, error: 'Authentication required' });
+      const authErrText = String(req.authError || '');
+      const isAuthTimeout = /timeout|abort|gateway|fetch failed|econnreset|etimedout/i.test(authErrText);
+      if (isAuthTimeout) {
+        return res.status(503).json({
+          success: false,
+          message: 'Authentication service timed out while verifying your session. Please tap Retry Submission.',
+          error: authErrText || 'Authentication upstream timeout'
+        });
+      }
+      return res.status(401).json({
+        success: false,
+        message: 'Your session could not be verified. Please check your login and retry.',
+        error: 'Authentication required'
+      });
     }
+
     const studentId = auth.user.id;
     const {
       assignmentId,
@@ -24388,61 +24540,38 @@ app.post('/api/games/submit-score', async (req, res) => {
       maxPoints,
       completed,
       timeTakenSeconds,
+      attemptId,
+      completedAt,
       details
     } = req.body || {};
 
     if (!assignmentId || !classroomId || !gameId) {
-      return res.status(400).json({ success: false, error: 'assignmentId, classroomId, and gameId are required' });
-    }
-    if (!completed) {
-      return res.status(400).json({ success: false, error: 'Level must be completed before submitting score' });
-    }
-
-    // 1. Verify assignment exists and belongs to the classroom as a Game Library assignment
-    const { data: assignment, error: assignErr } = await serverSupabase
-      .from('assignments')
-      .select('id, classroom_id, title, points, status, is_deleted, settings')
-      .eq('id', assignmentId)
-      .single();
-
-    if (assignErr || !assignment || assignment.is_deleted) {
-      return res.status(404).json({ success: false, error: 'Game assignment not found' });
-    }
-    if (assignment.status !== 'published' || assignment.settings?.is_unpublished) {
-      return res.status(403).json({
+      return res.status(400).json({
         success: false,
-        code: 'ASSIGNMENT_UNPUBLISHED',
-        error: 'This game is currently unpublished and unavailable.'
+        message: 'Missing required activity identifiers (assignmentId, classroomId, or gameId).',
+        error: 'assignmentId, classroomId, and gameId are required'
       });
     }
-    if (assignment.classroom_id !== classroomId) {
-      return res.status(400).json({ success: false, error: 'Assignment does not belong to this classroom' });
-    }
-    if (!assignment.settings?.is_game_library) {
-      return res.status(400).json({ success: false, error: 'Assignment is not a Game Library activity' });
-    }
-    if (assignment.settings?.game_id && String(assignment.settings.game_id) !== String(gameId)) {
-      return res.status(400).json({ success: false, error: 'Activity gameId mismatch for this assignment' });
-    }
-    if (
-      Array.isArray(assignment.settings?.assigned_student_ids) &&
-      assignment.settings.assigned_student_ids.length > 0 &&
-      !assignment.settings.assigned_student_ids.includes(studentId)
-    ) {
-      return res.status(403).json({ success: false, error: 'You are not assigned to this activity.' });
-    }
-    if (assignment.settings?.start_date) {
-      const startMs = new Date(assignment.settings.start_date).getTime();
-      if (!isNaN(startMs) && Date.now() < startMs) {
-        return res.status(403).json({
-          success: false,
-          error: `This activity starts on ${new Date(startMs).toLocaleString()}.`
-        });
-      }
+    if (!completed) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please complete the activity before submitting your score.',
+        error: 'Level must be completed before submitting score'
+      });
     }
 
-    // 2. Verify classroom membership & fetch classroom timezone
-    const [{ data: membership }, { data: classroomRow }] = await Promise.all([
+    // 1. Fetch assignment, classroom membership, classroom timezone, and existing submission in parallel
+    const [
+      { data: assignment, error: assignErr },
+      { data: membership, error: memberErr },
+      { data: classroomRow },
+      { data: existingSubmission, error: existingSubErr }
+    ] = await Promise.all([
+      serverSupabase
+        .from('assignments')
+        .select('id, classroom_id, title, points, status, is_deleted, settings')
+        .eq('id', assignmentId)
+        .maybeSingle(),
       serverSupabase
         .from('classroom_members')
         .select('id, role, status')
@@ -24453,16 +24582,95 @@ app.post('/api/games/submit-score', async (req, res) => {
         .from('classrooms')
         .select('leaderboard_timezone')
         .eq('id', classroomId)
+        .maybeSingle(),
+      serverSupabase
+        .from('assignment_submissions')
+        .select('id, status, points_awarded, text_response, submitted_at, graded_at, teacher_feedback')
+        .eq('assignment_id', assignmentId)
+        .eq('student_id', studentId)
         .maybeSingle()
     ]);
 
+    if (assignErr || memberErr || existingSubErr) {
+      const dbReadErr = assignErr || memberErr || existingSubErr;
+      console.error('[games/submit-score] database read error:', dbReadErr);
+      return res.status(503).json({
+        success: false,
+        message: 'Failed to verify classroom activity details. Please tap Retry Submission.',
+        error: dbReadErr.message || 'Database read error'
+      });
+    }
+
+    if (!assignment || assignment.is_deleted) {
+      return res.status(404).json({
+        success: false,
+        message: 'Game assignment not found.',
+        error: 'Game assignment not found'
+      });
+    }
+    if (assignment.status !== 'published' || assignment.settings?.is_unpublished) {
+      return res.status(403).json({
+        success: false,
+        code: 'ASSIGNMENT_UNPUBLISHED',
+        message: 'This game is currently unpublished and unavailable.',
+        error: 'This game is currently unpublished and unavailable.'
+      });
+    }
+    if (assignment.classroom_id !== classroomId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Assignment does not belong to this classroom.',
+        error: 'Assignment does not belong to this classroom'
+      });
+    }
+    if (!assignment.settings?.is_game_library) {
+      return res.status(400).json({
+        success: false,
+        message: 'Assignment is not a Game Library activity.',
+        error: 'Assignment is not a Game Library activity'
+      });
+    }
+    if (assignment.settings?.game_id && String(assignment.settings.game_id) !== String(gameId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Activity identifier mismatch for this assignment.',
+        error: 'Activity gameId mismatch for this assignment'
+      });
+    }
+    if (
+      Array.isArray(assignment.settings?.assigned_student_ids) &&
+      assignment.settings.assigned_student_ids.length > 0 &&
+      !assignment.settings.assigned_student_ids.includes(studentId)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not assigned to this activity.',
+        error: 'You are not assigned to this activity.'
+      });
+    }
+    if (assignment.settings?.start_date) {
+      const startMs = new Date(assignment.settings.start_date).getTime();
+      if (!isNaN(startMs) && Date.now() < startMs) {
+        const msg = `This activity starts on ${new Date(startMs).toLocaleString()}.`;
+        return res.status(403).json({
+          success: false,
+          message: msg,
+          error: msg
+        });
+      }
+    }
+
     if (!membership || membership.status !== 'active') {
-      return res.status(403).json({ success: false, error: 'You are not an active member of this classroom' });
+      return res.status(403).json({
+        success: false,
+        message: 'You are not an active member of this classroom.',
+        error: 'You are not an active member of this classroom'
+      });
     }
 
     const classroomTz = classroomRow?.leaderboard_timezone || 'UTC';
 
-    // 3. Resolve target level
+    // 2. Resolve target level
     const rawLevels = Array.isArray(assignment.settings?.levels) && assignment.settings.levels.length > 0
       ? [...assignment.settings.levels].sort((a, b) => Number(a.levelNumber || 0) - Number(b.levelNumber || 0))
       : [{
@@ -24479,20 +24687,19 @@ app.post('/api/games/submit-score', async (req, res) => {
       : 0;
 
     if (targetIndex === -1) {
-      return res.status(400).json({ success: false, error: 'Invalid levelId for this game assignment' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid level identifier for this activity.',
+        error: 'Invalid levelId for this game assignment'
+      });
     }
 
     const targetLevel = rawLevels[targetIndex];
     const resolvedLevelId = String(targetLevel.id);
+    const levelSourceId = deterministicActivityLevelUuid(assignmentId, resolvedLevelId);
+    const leaderboardReason = `Game Library: ${assignment.title || assignment.settings?.game_name || gameId} (${targetLevel.title || `Level ${targetIndex + 1}`})`;
 
-    // 4. Load existing submission & per-level completion map
-    const { data: existingSubmission } = await serverSupabase
-      .from('assignment_submissions')
-      .select('id, status, points_awarded, text_response, submitted_at, graded_at, teacher_feedback')
-      .eq('assignment_id', assignmentId)
-      .eq('student_id', studentId)
-      .maybeSingle();
-
+    // 3. Parse existing per-level completion map
     let levelsCompleted = {};
     let levelsInProgress = {};
     if (existingSubmission?.text_response) {
@@ -24521,7 +24728,7 @@ app.post('/api/games/submit-score', async (req, res) => {
       }
     }
 
-    // 5. Attempt & duplicate submission check for THIS specific level
+    // 4. Attempt & idempotent duplicate submission check for THIS specific level
     const maxAttempts = assignment.settings?.max_attempts !== undefined && assignment.settings?.max_attempts !== null
       ? Number(assignment.settings.max_attempts)
       : 1;
@@ -24532,31 +24739,85 @@ app.post('/api/games/submit-score', async (req, res) => {
     const leaderboardEnabled =
       !isNonScoringActivity && assignment.settings?.leaderboard_enabled !== false;
 
-    if (existingRec && maxAttempts !== 0 && existingAttempts >= Math.max(1, maxAttempts)) {
+    const rawAttemptId = typeof attemptId === 'string' && attemptId.trim()
+      ? attemptId.trim().slice(0, 96)
+      : typeof details?.attemptId === 'string' && details.attemptId.trim()
+        ? details.attemptId.trim().slice(0, 96)
+        : null;
+
+    const isSameAttemptRetry = Boolean(
+      rawAttemptId &&
+      existingRec &&
+      (existingRec.lastAttemptId === rawAttemptId ||
+        (Array.isArray(existingRec.attemptIds) && existingRec.attemptIds.includes(rawAttemptId)))
+    );
+
+    const isMaxAttemptsReached = Boolean(
+      existingRec && maxAttempts !== 0 && existingAttempts >= Math.max(1, maxAttempts)
+    );
+
+    if (isSameAttemptRetry || isMaxAttemptsReached) {
+      const existingLevelScore = Math.max(0, Number(existingRec?.scoreEarned || 0));
+      // Reconcile classroom_points in case a prior request wrote assignment_submissions and timed out before step 9
+      if (leaderboardEnabled && existingLevelScore > 0) {
+        const reconcileRes = await ensureActivityLeaderboardPoints({
+          classroomId,
+          studentId,
+          levelSourceId,
+          bestLevelScore: existingLevelScore,
+          reason: leaderboardReason
+        });
+        if (!reconcileRes.ok) {
+          console.error('[games/submit-score] leaderboard reconciliation error:', reconcileRes.error);
+          return res.status(500).json({
+            success: false,
+            message: 'Failed to verify leaderboard score record. Please tap Retry Submission.',
+            error: 'Failed to update classroom leaderboard points. Please retry.'
+          });
+        }
+      }
+
       const completedCount = Object.keys(levelsCompleted).length;
       const totalEarned = Object.values(levelsCompleted).reduce((s, r) => s + Number(r?.scoreEarned || 0), 0);
       const resolvedMax = isNonScoringActivity ? 0 : Math.max(1, Number(targetLevel.points || 20));
-      return res.json({
+      const existingDetails = existingRec?.details || null;
+      const qCompleted = Number(
+        existingDetails?.questionsCompleted ??
+        existingDetails?.questionsAnswered ??
+        existingDetails?.total ??
+        0
+      );
+
+      return res.status(200).json({
         success: true,
-        alreadySubmitted: true,
-        pointsAwarded: 0,
-        existingScore: Number(existingRec.scoreEarned || 0),
+        alreadySubmitted: !isSameAttemptRetry,
+        pointsAwarded: isSameAttemptRetry ? existingLevelScore : 0,
+        existingScore: existingLevelScore,
         maxPoints: resolvedMax,
-        percentage: Number(existingRec.percentage ?? 100),
+        percentage: Number(existingRec?.percentage ?? 100),
+        timeTakenSeconds: Number(existingRec?.timeTakenSeconds ?? timeTakenSeconds ?? 0),
         submissionId: existingSubmission?.id || null,
         levelId: resolvedLevelId,
         completedLevelsCount: completedCount,
         totalLevels: rawLevels.length,
         totalPointsEarned: totalEarned,
-        details: existingRec.details || null,
-        message: 'You have already completed this level. Duplicate submissions do not award extra points.'
+        details: existingDetails,
+        data: {
+          score: existingLevelScore,
+          rawScore: Number(existingDetails?.rawScore ?? existingLevelScore),
+          questionsCompleted: qCompleted
+        },
+        message: isSameAttemptRetry
+          ? 'Score submitted successfully'
+          : 'You have already completed this level. Duplicate submissions do not award extra points.'
       });
     }
 
-    // 6. Backend Level Unlock Enforcement
+    // 5. Backend Level Unlock Enforcement
     if (targetLevel.isManuallyLocked) {
       return res.status(403).json({
         success: false,
+        message: 'Your teacher has locked this level.',
         error: 'Your teacher has locked this level.'
       });
     }
@@ -24568,9 +24829,11 @@ app.post('/api/games/submit-score', async (req, res) => {
       if (targetLevel.unlockAt) {
         const unlockMs = new Date(targetLevel.unlockAt).getTime();
         if (!isNaN(unlockMs) && Date.now() < unlockMs) {
+          const msg = `This level is scheduled to unlock on ${new Date(unlockMs).toLocaleDateString()}.`;
           return res.status(403).json({
             success: false,
-            error: `This level is scheduled to unlock on ${new Date(unlockMs).toLocaleDateString()}.`
+            message: msg,
+            error: msg
           });
         }
       }
@@ -24580,14 +24843,17 @@ app.post('/api/games/submit-score', async (req, res) => {
         (rec) => rec?.completedAt && getDateKeyInTz(rec.completedAt, classroomTz) === todayKey
       ).length;
       if (completedToday >= dailyLimit) {
+        const msg = `Daily limit reached (${dailyLimit} per day). Come back tomorrow to unlock the next level.`;
         return res.status(403).json({
           success: false,
-          error: `Daily limit reached (${dailyLimit} per day). Come back tomorrow to unlock the next level.`
+          message: msg,
+          error: msg
         });
       }
       if (targetIndex > 0 && !levelsCompleted[String(rawLevels[targetIndex - 1].id)]) {
         return res.status(403).json({
           success: false,
+          message: 'Complete the previous level to unlock this level.',
           error: 'Complete the previous level to unlock this level.'
         });
       }
@@ -24596,12 +24862,13 @@ app.post('/api/games/submit-score', async (req, res) => {
       if (targetIndex > 0 && !levelsCompleted[String(rawLevels[targetIndex - 1].id)]) {
         return res.status(403).json({
           success: false,
+          message: 'Complete the previous level to unlock this level.',
           error: 'Complete the previous level to unlock this level.'
         });
       }
     }
 
-    // 7. Sanitize details and compute bounded score (supports non-scoring mindfulness activities)
+    // 6. Sanitize details and compute bounded score (supports non-scoring mindfulness activities)
     const sanitizeActivityDetails = (rawObj) => {
       if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return null;
       const out = {};
@@ -24652,6 +24919,7 @@ app.post('/api/games/submit-score', async (req, res) => {
         if (!savedProgress || !savedProgress.puzzleCompleted) {
           return res.status(403).json({
             success: false,
+            message: 'Complete the Jigsaw puzzle before submitting questions.',
             error: 'Complete the Jigsaw puzzle before submitting questions.'
           });
         }
@@ -24660,9 +24928,11 @@ app.post('/api/games/submit-score', async (req, res) => {
           : {};
         const answeredCount = canonicalQuestions.filter((q) => Boolean(savedAnswers[String(q.id)])).length;
         if (answeredCount < canonicalQuestions.length) {
+          const msg = `Please answer all ${canonicalQuestions.length} interactive questions before finishing (${answeredCount}/${canonicalQuestions.length} completed).`;
           return res.status(400).json({
             success: false,
-            error: `Please answer all ${canonicalQuestions.length} interactive questions before finishing (${answeredCount}/${canonicalQuestions.length} completed).`
+            message: msg,
+            error: msg
           });
         }
         const correctCount = canonicalQuestions.filter(
@@ -24708,16 +24978,25 @@ app.post('/api/games/submit-score', async (req, res) => {
     }
 
     const safeTimeSeconds = Math.max(0, Math.round(Number(timeTakenSeconds || 0)));
-    const nowIso = new Date().toISOString();
+    const parsedCompletedAt = completedAt ? new Date(completedAt).getTime() : NaN;
+    const nowIso = !isNaN(parsedCompletedAt) && parsedCompletedAt <= Date.now() + 60000
+      ? new Date(parsedCompletedAt).toISOString()
+      : new Date().toISOString();
 
     const prevBestScore = existingRec ? Math.max(0, Number(existingRec.scoreEarned || 0)) : 0;
     const bestLevelScore = isNonScoringActivity ? 0 : Math.max(prevBestScore, pointsAwarded);
     const bestLevelPct = isNonScoringActivity
       ? 100
       : Math.max(existingRec ? Number(existingRec.percentage || 0) : 0, percentage);
-    const incrementalPoints = leaderboardEnabled
-      ? Math.max(0, bestLevelScore - prevBestScore)
-      : 0;
+
+    const prevAttemptIds = Array.isArray(existingRec?.attemptIds)
+      ? existingRec.attemptIds.filter((id) => typeof id === 'string')
+      : existingRec?.lastAttemptId
+        ? [existingRec.lastAttemptId]
+        : [];
+    const nextAttemptIds = rawAttemptId
+      ? Array.from(new Set([...prevAttemptIds, rawAttemptId])).slice(-20)
+      : prevAttemptIds;
 
     const updatedLevelsCompleted = {
       ...levelsCompleted,
@@ -24732,6 +25011,7 @@ app.post('/api/games/submit-score', async (req, res) => {
         completedAt: nowIso,
         attempts: existingAttempts + 1,
         supportsScoring: !isNonScoringActivity,
+        ...(rawAttemptId ? { lastAttemptId: rawAttemptId, attemptIds: nextAttemptIds } : {}),
         details: resolvedDetails
       }
     };
@@ -24770,7 +25050,7 @@ app.post('/api/games/submit-score', async (req, res) => {
       ? `${completedLevelsCount}/${rawLevels.length} ${rawLevels.length === 1 ? 'session' : 'sessions'} completed`
       : `${completedLevelsCount}/${rawLevels.length} levels completed (${totalPointsEarned}/${assignmentTotalMax} pts)`;
 
-    // 8. Save submission record (insert or update)
+    // 7. Save submission record (insert or update)
     let submissionId = existingSubmission?.id || null;
     if (existingSubmission) {
       const { error: updErr } = await serverSupabase
@@ -24807,6 +25087,7 @@ app.post('/api/games/submit-score', async (req, res) => {
         if (subErr.code === '23505') {
           return res.status(409).json({
             success: false,
+            message: 'Concurrent submission detected. Please tap Retry Submission.',
             error: 'Concurrent submission detected. Please retry.'
           });
         }
@@ -24815,58 +25096,40 @@ app.post('/api/games/submit-score', async (req, res) => {
       submissionId = insertedSub?.id || null;
     }
 
-    // 9. Award classroom leaderboard points idempotently per level (skip if non-scoring or leaderboard disabled)
-    const levelSourceId = UUID_REGEX.test(resolvedLevelId) ? resolvedLevelId : assignmentId;
-    if (leaderboardEnabled && incrementalPoints > 0) {
-      const { data: existingPts } = await serverSupabase
-        .from('classroom_points')
-        .select('id, points')
-        .eq('classroom_id', classroomId)
-        .eq('student_id', studentId)
-        .eq('source_type', 'activity')
-        .eq('source_id', levelSourceId)
-        .maybeSingle();
+    // 8. Award classroom leaderboard points idempotently per level (skip if non-scoring or leaderboard disabled)
+    let incrementalPoints = 0;
+    if (leaderboardEnabled && bestLevelScore > 0) {
+      const ptsRes = await ensureActivityLeaderboardPoints({
+        classroomId,
+        studentId,
+        levelSourceId,
+        bestLevelScore,
+        reason: leaderboardReason
+      });
 
-      if (!existingPts) {
-        const { error: ptsErr } = await serverSupabase
-          .from('classroom_points')
-          .insert({
-            classroom_id: classroomId,
-            student_id: studentId,
-            points: incrementalPoints,
-            source_type: 'activity',
-            source_id: levelSourceId,
-            reason: `Game Library: ${assignment.title || assignment.settings?.game_name || gameId} (${targetLevel.title || `Level ${targetIndex + 1}`})`,
-            awarded_by: studentId
-          });
-
-        if (ptsErr && ptsErr.code !== '23505') {
-          console.error('[games/submit-score] classroom_points insert error, rolling back:', ptsErr);
-          if (existingSubmission) {
-            await serverSupabase
-              .from('assignment_submissions')
-              .update({
-                status: existingSubmission.status,
-                graded_at: existingSubmission.graded_at,
-                text_response: existingSubmission.text_response,
-                points_awarded: existingSubmission.points_awarded,
-                teacher_feedback: existingSubmission.teacher_feedback
-              })
-              .eq('id', existingSubmission.id);
-          } else if (submissionId) {
-            await serverSupabase.from('assignment_submissions').delete().eq('id', submissionId);
-          }
-          return res.status(500).json({
-            success: false,
-            error: 'Failed to update classroom leaderboard points. Please retry.'
-          });
+      if (!ptsRes.ok) {
+        console.error('[games/submit-score] classroom_points error, rolling back:', ptsRes.error);
+        if (existingSubmission) {
+          await serverSupabase
+            .from('assignment_submissions')
+            .update({
+              status: existingSubmission.status,
+              graded_at: existingSubmission.graded_at,
+              text_response: existingSubmission.text_response,
+              points_awarded: existingSubmission.points_awarded,
+              teacher_feedback: existingSubmission.teacher_feedback
+            })
+            .eq('id', existingSubmission.id);
+        } else if (submissionId) {
+          await serverSupabase.from('assignment_submissions').delete().eq('id', submissionId);
         }
-      } else if (bestLevelScore > Number(existingPts.points || 0)) {
-        await serverSupabase
-          .from('classroom_points')
-          .update({ points: bestLevelScore })
-          .eq('id', existingPts.id);
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to submit leaderboard score. Please tap Retry Submission.',
+          error: 'Failed to update classroom leaderboard points. Please retry.'
+        });
       }
+      incrementalPoints = ptsRes.pointsAwardedDelta;
     }
 
     if (gameId === 'classroom-jigsaw' && resolvedDetails?.questionsEnabled) {
@@ -24888,7 +25151,14 @@ app.post('/api/games/submit-score', async (req, res) => {
       }
     }
 
-    return res.json({
+    const questionsCompletedCount = Number(
+      resolvedDetails?.questionsCompleted ??
+      resolvedDetails?.questionsAnswered ??
+      resolvedDetails?.total ??
+      0
+    );
+
+    return res.status(200).json({
       success: true,
       alreadySubmitted: false,
       pointsAwarded: bestLevelScore,
@@ -24901,6 +25171,11 @@ app.post('/api/games/submit-score', async (req, res) => {
       totalLevels: rawLevels.length,
       totalPointsEarned,
       details: resolvedDetails,
+      data: {
+        score: bestLevelScore,
+        rawScore: Number(resolvedDetails?.rawScore ?? rawScore),
+        questionsCompleted: questionsCompletedCount
+      },
       message: isNonScoringActivity
         ? `${targetLevel.title || 'Session'} completed and recorded!`
         : !leaderboardEnabled
@@ -24909,7 +25184,11 @@ app.post('/api/games/submit-score', async (req, res) => {
     });
   } catch (err) {
     console.error('[games/submit-score] error:', err);
-    return res.status(500).json({ success: false, error: err.message || 'Failed to submit game score' });
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to submit leaderboard score. Please tap Retry Submission.',
+      error: err?.message || 'Failed to submit game score'
+    });
   }
 });
 
@@ -25900,32 +26179,15 @@ app.post('/api/games/campaign/complete-level', async (req, res) => {
 
     const leaderboardEnabled = assignment.settings?.leaderboard_enabled !== false;
     if (leaderboardEnabled && nextProgress.totalScore > 0) {
-      const { data: existingPts } = await serverSupabase
-        .from('classroom_points')
-        .select('id, points')
-        .eq('classroom_id', classroomId)
-        .eq('student_id', studentId)
-        .eq('source_type', 'activity')
-        .eq('source_id', assignmentId)
-        .maybeSingle();
-
-      if (!existingPts) {
-        await serverSupabase
-          .from('classroom_points')
-          .insert({
-            classroom_id: classroomId,
-            student_id: studentId,
-            points: nextProgress.totalScore,
-            source_type: 'activity',
-            source_id: assignmentId,
-            reason: `Game Library: ${assignment.title || CAMPAIGN_GAMES_META[gameId]?.name || gameId}`,
-            awarded_by: studentId
-          });
-      } else if (nextProgress.totalScore > Number(existingPts.points || 0)) {
-        await serverSupabase
-          .from('classroom_points')
-          .update({ points: nextProgress.totalScore })
-          .eq('id', existingPts.id);
+      const ptsRes = await ensureActivityLeaderboardPoints({
+        classroomId,
+        studentId,
+        levelSourceId: assignmentId,
+        bestLevelScore: nextProgress.totalScore,
+        reason: `Game Library: ${assignment.title || CAMPAIGN_GAMES_META[gameId]?.name || gameId}`
+      });
+      if (!ptsRes.ok) {
+        console.error('[games/campaign/complete-level] classroom_points error:', ptsRes.error);
       }
     }
 

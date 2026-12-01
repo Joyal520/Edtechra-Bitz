@@ -208,10 +208,12 @@ $("verdict").onclick=()=>{const v=$("verdict");if(v.classList.contains("show")&&
 function finish(){clearInterval(S.tick);clearChips();hideVerdict();$("eN").textContent=`${S.solved}/${S.list.length}`;$("eS").textContent=S.score;$("eT").textContent=fmt(S.sec);$("eTb").classList.toggle("hidden",!S.timer);$("eH").textContent=S.hints;
   $("endMsg").textContent=S.solved===S.list.length?"Flawless flow! 🌟":S.solved>=S.list.length/2?"Great job!":"Nice effort — practice makes perfect!";$("end").classList.remove("hidden");for(let i=0;i<6;i++)setTimeout(()=>drops(innerWidth*(.15+Math.random()*.7),innerHeight*.5,22,COLORS[i%8]),i*140);A.win();
   if(edtechraBridge.active&&!edtechraBridge.reported){edtechraBridge.reported=true;
-    const maxRaw=Math.max(1,S.list.length*100);
+    const totalCount=Math.max(1,S.list.length);
+    const maxRaw=totalCount*100;
     const ratio=Math.max(0,Math.min(1,S.score/maxRaw));
     const earned=Math.round(ratio*edtechraBridge.maxPoints);
-    window.parent.postMessage({type:"EDTECHRA_GAME_COMPLETE",payload:{gameId:"liquid-sentences",scoreEarned:earned,maxAvailablePoints:edtechraBridge.maxPoints,completionStatus:"completed",timeTakenSeconds:S.sec,details:{solved:S.solved,total:S.list.length,questionsCompleted:S.list.length,correctAnswers:S.solved,rawScore:S.score,hintsUsed:S.hints}}},"*")}}
+    const accuracyPct=Math.round((S.solved/totalCount)*100);
+    window.parent.postMessage({type:"EDTECHRA_GAME_COMPLETE",payload:{gameId:"liquid-sentences",scoreEarned:earned,maxAvailablePoints:edtechraBridge.maxPoints,completionStatus:"completed",timeTakenSeconds:S.sec,details:{solved:S.solved,total:S.list.length,totalQuestions:S.list.length,questionsCompleted:S.list.length,correctAnswers:S.solved,accuracyPct,completionPct:100,rawScore:S.score,hintsUsed:S.hints}}},"*")}}
 $("bShuf").onclick=()=>{if(S.locked)return;S.pool=shuffle(S.pool);relayout();S.pool.forEach(c=>c.vy=-8);A.whoosh()};
 $("bClear").onclick=()=>{if(S.locked||!S.tray.length)return;S.pool.push(...S.tray);S.tray=[];relayout();S.pool.forEach(c=>c.vy=-6);A.whoosh()};
 $("bHintBtn").onclick=()=>{if(S.locked||S.drag)return;let k=0;while(k<S.tray.length&&S.tray[k].word===S.words[k])k++;if(k>=S.words.length)return;

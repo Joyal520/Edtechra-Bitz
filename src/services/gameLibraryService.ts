@@ -1195,6 +1195,100 @@ class GameLibraryService {
     }
   }
 
+  private async parseApiResponseSafe<T = any>(
+    res: Response,
+    fallbackMessage: string
+  ): Promise<{ ok: boolean; status: number; data: T | null; errorMessage: string }> {
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    let rawText = '';
+    try {
+      rawText = await res.text();
+    } catch (readErr: any) {
+      console.error('[GameLibraryService] Failed reading response body:', readErr);
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        errorMessage: fallbackMessage
+      };
+    }
+
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+      return {
+        ok: res.ok,
+        status: res.status,
+        data: null,
+        errorMessage: res.ok ? '' : `${fallbackMessage} (HTTP ${res.status})`
+      };
+    }
+
+    if (contentType.includes('application/json') || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed) as any;
+        const msg =
+          typeof parsed?.message === 'string' && parsed.message.trim()
+            ? parsed.message.trim()
+            : typeof parsed?.error === 'string' && parsed.error.trim()
+              ? parsed.error.trim()
+              : '';
+        return {
+          ok: res.ok && parsed?.success !== false,
+          status: res.status,
+          data: parsed as T,
+          errorMessage: msg || (res.ok ? '' : `${fallbackMessage} (HTTP ${res.status})`)
+        };
+      } catch (jsonErr) {
+        console.error('[GameLibraryService] Invalid JSON response:', {
+          status: res.status,
+          contentType,
+          snippet: trimmed.slice(0, 240),
+          error: jsonErr
+        });
+      }
+    } else {
+      console.error('[GameLibraryService] Non-JSON server response:', {
+        status: res.status,
+        contentType,
+        snippet: trimmed.slice(0, 240)
+      });
+    }
+
+    // Friendly translation for plain-text gateway/platform errors (e.g. Vercel 504/502/500)
+    if (
+      res.status === 504 ||
+      res.status === 502 ||
+      res.status === 503 ||
+      /function_invocation_timeout|timed out|gateway time-?out|an error occurred with your deployment/i.test(trimmed)
+    ) {
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        errorMessage: 'The server took too long to respond while saving your score. Please tap Retry Submission.'
+      };
+    }
+    if (res.status === 401) {
+      return {
+        ok: false,
+        status: res.status,
+        data: null,
+        errorMessage: 'Your login session could not be verified. Please check your connection and tap Retry Submission.'
+      };
+    }
+
+    const cleanPlain = trimmed.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return {
+      ok: false,
+      status: res.status,
+      data: null,
+      errorMessage:
+        cleanPlain && cleanPlain.length <= 160 && !/^an error occurred/i.test(cleanPlain)
+          ? cleanPlain
+          : `${fallbackMessage} (HTTP ${res.status})`
+    };
+  }
+
   async getJigsawState(assignmentId: string, levelId?: string): Promise<any> {
     try {
       const qs = new URLSearchParams({ assignmentId });
@@ -1202,7 +1296,8 @@ class GameLibraryService {
       const res = await authenticatedFetch(`/api/games/jigsaw/state?${qs.toString()}`, {
         method: 'GET'
       });
-      return await res.json();
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to load Jigsaw state.');
+      return parsed.data || { success: false, error: parsed.errorMessage };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to load Jigsaw state.' };
     }
@@ -1215,7 +1310,8 @@ class GameLibraryService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ assignmentId, levelId: levelId || null })
       });
-      return await res.json();
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to unlock Jigsaw questions.');
+      return parsed.data || { success: false, error: parsed.errorMessage };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to unlock Jigsaw questions.' };
     }
@@ -1238,7 +1334,8 @@ class GameLibraryService {
           submittedAnswer: params.submittedAnswer
         })
       });
-      return await res.json();
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to submit answer.');
+      return parsed.data || { success: false, error: parsed.errorMessage };
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to submit answer.' };
     }
@@ -1249,15 +1346,20 @@ class GameLibraryService {
     classroomId: string;
     payload: GameCompletionPayload;
   }): Promise<GameSubmissionResponse> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 35000);
     try {
       const res = await authenticatedFetch('/api/games/submit-score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           assignmentId: params.assignmentId,
           classroomId: params.classroomId,
           gameId: params.payload.gameId,
           levelId: params.payload.levelId || null,
+          attemptId: params.payload.attemptId || null,
+          completedAt: params.payload.completedAt || null,
           scoreEarned: params.payload.scoreEarned,
           maxPoints: params.payload.maxPoints,
           completed: params.payload.completed,
@@ -1266,23 +1368,44 @@ class GameLibraryService {
         })
       });
 
-      const data = (await res.json()) as GameSubmissionResponse;
-      if (!res.ok) {
+      const parsed = await this.parseApiResponseSafe<GameSubmissionResponse>(
+        res,
+        'Score submission failed'
+      );
+
+      if (!parsed.ok || !parsed.data || !parsed.data.success) {
+        const errText =
+          (parsed.data as any)?.message ||
+          parsed.data?.error ||
+          parsed.errorMessage ||
+          `Score submission failed (${res.status})`;
         return {
           success: false,
           pointsAwarded: 0,
           maxPoints: params.payload.maxPoints,
-          error: data.error || `Submission failed (${res.status})`
+          error: errText,
+          message: errText
         };
       }
-      return data;
+      return parsed.data;
     } catch (err: any) {
+      console.error('[GameLibraryService] submitGameCompletion network/abort error:', err);
+      const isAbort = err?.name === 'AbortError' || /abort|timed out/i.test(String(err?.message || ''));
+      const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      const friendlyMsg = isOffline
+        ? 'You appear to be offline. Reconnect to the internet and tap Retry Submission.'
+        : isAbort
+          ? 'Score submission timed out. Your completed result is saved — tap Retry Submission.'
+          : 'Network connection interrupted while submitting your score. Tap Retry Submission.';
       return {
         success: false,
         pointsAwarded: 0,
         maxPoints: params.payload.maxPoints,
-        error: err?.message || 'Network error while submitting game score.'
+        error: friendlyMsg,
+        message: friendlyMsg
       };
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
@@ -1296,9 +1419,10 @@ class GameLibraryService {
         method: 'GET',
         cache: 'no-store'
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        return { error: json?.error || `Failed to load dashboard (${res.status})` };
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to load teacher games dashboard.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || `Failed to load dashboard (${res.status})` };
       }
       return {
         data: {
@@ -1324,9 +1448,10 @@ class GameLibraryService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updates)
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        return { error: json?.error || 'Failed to update assignment details.' };
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to update assignment details.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || 'Failed to update assignment details.' };
       }
       return { assignment: json.assignment as Assignment };
     } catch (err: any) {
@@ -1344,9 +1469,10 @@ class GameLibraryService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ publish })
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        return { error: json?.error || 'Failed to update competition status.' };
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to update competition status.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || 'Failed to update competition status.' };
       }
       return { published: Boolean(json.published) };
     } catch (err: any) {
@@ -1360,9 +1486,10 @@ class GameLibraryService {
         method: 'GET',
         cache: 'no-store'
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        return { error: json?.error || 'Failed to load level progress.' };
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to load level progress.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || 'Failed to load level progress.' };
       }
       return { campaignState: json.campaignState as CampaignProgressState };
     } catch (err: any) {
@@ -1399,7 +1526,11 @@ class GameLibraryService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params)
       });
-      return await res.json();
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to save level completion.');
+      if (!parsed.ok || !parsed.data?.success) {
+        return { success: false, error: parsed.data?.error || parsed.errorMessage || 'Failed to save level completion.' };
+      }
+      return parsed.data;
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to save level completion.' };
     }
@@ -1426,7 +1557,11 @@ class GameLibraryService {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(params)
       });
-      return await res.json();
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to update released levels.');
+      if (!parsed.ok || !parsed.data?.success) {
+        return { success: false, error: parsed.data?.error || parsed.errorMessage || 'Failed to update released levels.' };
+      }
+      return parsed.data;
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to update released levels.' };
     }
@@ -1438,9 +1573,10 @@ class GameLibraryService {
         method: 'GET',
         cache: 'no-store'
       });
-      const json = await res.json();
-      if (!res.ok || !json?.success) {
-        return { error: json?.error || 'Failed to load campaign analytics.' };
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to load campaign analytics.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || 'Failed to load campaign analytics.' };
       }
       return { data: json as CampaignAnalyticsData };
     } catch (err: any) {

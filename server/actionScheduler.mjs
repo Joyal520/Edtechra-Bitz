@@ -27,11 +27,18 @@ class ActionScheduler {
       clearInterval(this.intervalHandle);
     }
 
+    // Do not start background polling timers inside ephemeral serverless invocations
+    if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'test') {
+      return;
+    }
+
     console.log(`[ActionScheduler] Initialized with poll interval ${this.pollIntervalMs}ms`);
     this.intervalHandle = setInterval(() => this.processDueActions(), this.pollIntervalMs);
+    this.intervalHandle.unref?.();
 
     // Run first tick after a short warm-up delay (5s)
-    setTimeout(() => this.processDueActions(), 5000);
+    const warmupTimer = setTimeout(() => this.processDueActions(), 5000);
+    warmupTimer.unref?.();
   }
 
   /**
