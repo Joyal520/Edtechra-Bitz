@@ -93,6 +93,64 @@ function clearPendingSubmission(storageKey: string | null): void {
   }
 }
 
+const GameMusicHeaderControl: React.FC = React.memo(() => {
+  const [musicSnap, setMusicSnap] = useState<GameMusicSnapshot>(() => gameMusicService.getSnapshot());
+
+  useEffect(() => {
+    return gameMusicService.subscribe(setMusicSnap);
+  }, []);
+
+  return (
+    <>
+      {musicSnap.status === 'blocked' && musicSnap.enabled && (
+        <button
+          type="button"
+          onClick={() => gameMusicService.unlockFromUserGesture()}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-[11px] font-bold animate-pulse cursor-pointer"
+          title="Browser blocked autoplay — tap to start 8D background music"
+        >
+          <Music className="w-3.5 h-3.5 shrink-0" />
+          <span className="hidden xs:inline sm:inline">Enable 8D Music</span>
+          <span className="sm:hidden">Play Music</span>
+        </button>
+      )}
+
+      {/* Shared 8D Background Music Control */}
+      <div
+        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/10 border border-white/15"
+        title="8D Background Music Control (independent of game SFX)"
+      >
+        <button
+          type="button"
+          onClick={() => gameMusicService.toggleEnabled()}
+          aria-label={musicSnap.enabled ? 'Turn off background music' : 'Turn on background music'}
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-white hover:text-amber-300 transition cursor-pointer"
+        >
+          {musicSnap.enabled ? (
+            <Volume2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+          ) : (
+            <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          )}
+          <span className="hidden md:inline">
+            {musicSnap.enabled ? '8D Music On' : 'Music Off'}
+          </span>
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          value={Math.round(musicSnap.volume * 100)}
+          onChange={(e) => gameMusicService.setVolume(Number(e.target.value) / 100)}
+          aria-label="8D Background music volume"
+          disabled={!musicSnap.enabled}
+          className="hidden sm:block w-14 md:w-16 h-1.5 accent-emerald-400 cursor-pointer disabled:opacity-40"
+        />
+      </div>
+    </>
+  );
+});
+GameMusicHeaderControl.displayName = 'GameMusicHeaderControl';
+
 interface GamePlayerModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -160,9 +218,22 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   const [preservedCompletion, setPreservedCompletion] = useState<PreservedGameCompletion | null>(null);
   const [completedDetails, setCompletedDetails] = useState<Record<string, unknown> | null>(null);
   const [previewResult, setPreviewResult] = useState<{ score: number; max: number; time: number } | null>(null);
-  const [musicSnap, setMusicSnap] = useState<GameMusicSnapshot>(() => gameMusicService.getSnapshot());
-  const [campaignState, setCampaignState] = useState<CampaignProgressState | null>(null);
   const campaignStateRef = useRef<CampaignProgressState | null>(null);
+  const onCloseRef = useRef(onClose);
+  const onSubmittedRef = useRef(onSubmitted);
+  const configRef = useRef(config);
+  const titleRef = useRef(title);
+  const levelTitleRef = useRef(levelTitle);
+  const levelNumberRef = useRef(levelNumber);
+  const assignmentSettingsRef = useRef(assignmentSettings);
+
+  onCloseRef.current = onClose;
+  onSubmittedRef.current = onSubmitted;
+  configRef.current = config;
+  titleRef.current = title;
+  levelTitleRef.current = levelTitle;
+  levelNumberRef.current = levelNumber;
+  assignmentSettingsRef.current = assignmentSettings;
 
   const studentId = user?.id || '';
   const studentDisplayName =
@@ -183,18 +254,13 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
     !isCampaign && alreadyCompletedScore !== null && maxAttempts !== 0 && usedAttempts >= Math.max(1, maxAttempts);
 
   useEffect(() => {
-    campaignStateRef.current = campaignState;
-  }, [campaignState]);
-
-  useEffect(() => {
     if (!isOpen || !isCampaign || isPreview || !assignmentId) {
-      setCampaignState(null);
+      campaignStateRef.current = null;
       return;
     }
     let cancelled = false;
     gameLibraryService.getCampaignState(assignmentId).then((res) => {
       if (!cancelled && res.campaignState) {
-        setCampaignState(res.campaignState);
         campaignStateRef.current = res.campaignState;
         iframeRef.current?.contentWindow?.postMessage(
           { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
@@ -206,10 +272,6 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
       cancelled = true;
     };
   }, [isOpen, isCampaign, isPreview, assignmentId]);
-
-  useEffect(() => {
-    return gameMusicService.subscribe(setMusicSnap);
-  }, []);
 
   const submitScorePayload = useCallback(
     async (payload: GameCompletionPayload) => {
@@ -236,10 +298,10 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
       if (result.success) {
         hasSubmittedThisSessionRef.current = true;
         clearPendingSubmission(pendingStorageKey);
-        onSubmitted?.(result);
+        onSubmittedRef.current?.(result);
       }
     },
-    [assignmentId, classroomId, pendingStorageKey, onSubmitted]
+    [assignmentId, classroomId, pendingStorageKey]
   );
 
   useEffect(() => {
@@ -285,20 +347,22 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
       if (data.type === 'EDTECHRA_GAME_READY') {
         if (data.gameId && String(data.gameId) !== gameId) return;
-        const fallbackLr = assignmentSettings?.level_release;
+        const curSettings = assignmentSettingsRef.current;
+        const curLevelNum = levelNumberRef.current;
+        const fallbackLr = curSettings?.level_release;
         const fallbackCampaignState = isCampaign
           ? campaignStateRef.current || {
               assignmentId: assignmentId || '',
               classroomId,
               gameId,
-              totalLevels: Number(fallbackLr?.total_levels || assignmentSettings?.total_levels || catalogItem.totalLevels || 1000),
+              totalLevels: Number(fallbackLr?.total_levels || curSettings?.total_levels || catalogItem.totalLevels || 1000),
               releasedStart: Number(fallbackLr?.released_start ?? 1),
               releasedEnd: Number(fallbackLr?.released_end ?? catalogItem.defaultInitialReleaseEnd ?? 10),
               releasedCount: 0,
               releaseHistory: [],
-              pointsPerLevel: Number(assignmentSettings?.points_per_level ?? 10),
-              highestUnlockedLevel: Number(levelNumber || fallbackLr?.released_start || 1),
-              currentLevel: Number(levelNumber || fallbackLr?.released_start || 1),
+              pointsPerLevel: Number(curSettings?.points_per_level ?? 10),
+              highestUnlockedLevel: Number(curLevelNum || fallbackLr?.released_start || 1),
+              currentLevel: Number(curLevelNum || fallbackLr?.released_start || 1),
               completedCount: 0,
               completedInReleased: 0,
               completedAllReleased: false,
@@ -310,14 +374,14 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
         const initPayload = {
           mode: isPreview ? 'preview' : 'student',
-          title,
-          levelNumber,
-          levelTitle,
+          title: titleRef.current,
+          levelNumber: curLevelNum,
+          levelTitle: levelTitleRef.current,
           maxPoints,
           assignmentId,
           classroomId,
           levelId,
-          config,
+          config: configRef.current,
           ...(fallbackCampaignState ? { campaignState: fallbackCampaignState } : {})
         };
         iframeRef.current.contentWindow?.postMessage(
@@ -348,13 +412,12 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
         });
 
         if (res.success && res.campaignState) {
-          setCampaignState(res.campaignState);
           campaignStateRef.current = res.campaignState;
           iframeRef.current?.contentWindow?.postMessage(
             { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
             targetOrigin
           );
-          onSubmitted?.({
+          onSubmittedRef.current?.({
             success: true,
             pointsAwarded: res.pointsAwarded ?? 0,
             maxPoints: Number(data.maxPoints ?? 10),
@@ -371,6 +434,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
       if (data.type === 'EDTECHRA_JIGSAW_FETCH_STATE') {
         const reqId = data.requestId;
+        const curConfig = configRef.current as any;
         if (isPreview || !assignmentId) {
           iframeRef.current.contentWindow?.postMessage(
             {
@@ -379,8 +443,8 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
               data: {
                 success: true,
                 alreadyCompleted: false,
-                questionsEnabled: Boolean((config as any)?.questionsEnabled),
-                questionCount: Array.isArray((config as any)?.questions) ? (config as any).questions.length : 0,
+                questionsEnabled: Boolean(curConfig?.questionsEnabled),
+                questionCount: Array.isArray(curConfig?.questions) ? curConfig.questions.length : 0,
                 inProgress: { puzzleCompleted: false, answers: {}, currentQuestionIndex: 0 },
                 unlockedQuestions: []
               }
@@ -399,8 +463,9 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
       if (data.type === 'EDTECHRA_JIGSAW_UNLOCK_QUESTIONS') {
         const reqId = data.requestId;
+        const curConfig = configRef.current as any;
         if (isPreview || !assignmentId) {
-          const qs = Array.isArray((config as any)?.questions) ? (config as any).questions : [];
+          const qs = Array.isArray(curConfig?.questions) ? curConfig.questions : [];
           iframeRef.current.contentWindow?.postMessage(
             {
               type: 'EDTECHRA_JIGSAW_RESPONSE',
@@ -408,7 +473,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
               data: {
                 success: true,
                 puzzleCompleted: true,
-                questionsEnabled: Boolean((config as any)?.questionsEnabled) && qs.length > 0,
+                questionsEnabled: Boolean(curConfig?.questionsEnabled) && qs.length > 0,
                 questionCount: qs.length,
                 questions: qs,
                 answers: {},
@@ -459,7 +524,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
       }
 
       if (data.type === 'EDTECHRA_GAME_EXIT') {
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -547,7 +612,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
           studentName: studentDisplayName,
           classroomId,
           activityId: assignmentId,
-          activityName: title,
+          activityName: titleRef.current,
           gameId,
           levelId,
           score: displayRawScore,
@@ -571,7 +636,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [isOpen, isPreview, title, maxPoints, questionCount, config, gameId, classroomId, assignmentId, levelId, studentId, studentDisplayName, pendingStorageKey, supportsScoring, submitScorePayload, onClose]);
+  }, [isOpen, isPreview, maxPoints, questionCount, gameId, classroomId, assignmentId, levelId, studentId, studentDisplayName, pendingStorageKey, supportsScoring, isCampaign, catalogItem.totalLevels, catalogItem.defaultInitialReleaseEnd, submitScorePayload]);
 
   const shouldPlayMusic =
     isOpen &&
@@ -702,7 +767,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   const displayLevelTitle = levelTitle || title;
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950/90 backdrop-blur-sm">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-950">
       {/* Compact Header Bar */}
       <header className="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-900/95 border-b border-white/10 text-white shrink-0">
         <div className="flex items-center gap-3 min-w-0">
@@ -737,50 +802,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {musicSnap.status === 'blocked' && musicSnap.enabled && (
-            <button
-              type="button"
-              onClick={() => gameMusicService.unlockFromUserGesture()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 text-[11px] font-bold animate-pulse cursor-pointer"
-              title="Browser blocked autoplay — tap to start 8D background music"
-            >
-              <Music className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden xs:inline sm:inline">Enable 8D Music</span>
-              <span className="sm:hidden">Play Music</span>
-            </button>
-          )}
-
-          {/* Shared 8D Background Music Control */}
-          <div
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white/10 border border-white/15"
-            title="8D Background Music Control (independent of game SFX)"
-          >
-            <button
-              type="button"
-              onClick={() => gameMusicService.toggleEnabled()}
-              aria-label={musicSnap.enabled ? 'Turn off background music' : 'Turn on background music'}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-white hover:text-amber-300 transition cursor-pointer"
-            >
-              {musicSnap.enabled ? (
-                <Volume2 className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              )}
-              <span className="hidden md:inline">
-                {musicSnap.enabled ? '8D Music On' : 'Music Off'}
-              </span>
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(musicSnap.volume * 100)}
-              onChange={(e) => gameMusicService.setVolume(Number(e.target.value) / 100)}
-              aria-label="8D Background music volume"
-              disabled={!musicSnap.enabled}
-              className="hidden sm:block w-14 md:w-16 h-1.5 accent-emerald-400 cursor-pointer disabled:opacity-40"
-            />
-          </div>
+          <GameMusicHeaderControl />
 
           {isLockedCompleted && (
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">

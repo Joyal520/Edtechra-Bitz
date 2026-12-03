@@ -1,0 +1,806 @@
+{
+  "version": "2.0.0",
+  "totalQuestions": 50,
+  "questions": [
+    {
+      "id": "bq-01",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Grammar",
+      "prompt": "The wildflowers in the sunny meadow ___ bright and fragrant.",
+      "options": [
+        "are",
+        "is",
+        "was",
+        "be"
+      ],
+      "answer": 0,
+      "explanation": "\"Wildflowers\" is plural, so we use the plural verb \"are\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-02",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Vocabulary",
+      "prompt": "Which word names an animal that barks and wags its tail?",
+      "options": [
+        "Pear",
+        "Desk",
+        "Lamp",
+        "Dog"
+      ],
+      "answer": 3,
+      "explanation": "A dog is a friendly pet known for barking and wagging its tail.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-03",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Story Comprehension",
+      "prompt": "Every morning before school, Maya packs a crisp red apple, a bottle of fresh water, and two cheese sandwiches into her blue backpack. What does Maya put inside her backpack?",
+      "options": [
+        "Three paintbrushes and a wet towel",
+        "A winter coat, boots, and an umbrella",
+        "A telescope, a lantern, and a guitar",
+        "An apple, water, and two cheese sandwiches"
+      ],
+      "answer": 3,
+      "explanation": "The short story states Maya packs an apple, water, and two cheese sandwiches.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-04",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Opposites",
+      "prompt": "Choose the opposite of the word \"EARLY\":",
+      "options": [
+        "Fast",
+        "Late",
+        "Warm",
+        "Tall"
+      ],
+      "answer": 1,
+      "explanation": "\"Late\" is the opposite of arriving or happening \"early\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-05",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Grammar",
+      "prompt": "My little brother ___ to read animal stories before bedtime.",
+      "options": [
+        "likes",
+        "like",
+        "liking",
+        "liked to"
+      ],
+      "answer": 0,
+      "explanation": "For a singular third-person subject (\"my little brother\"), add -s: \"likes\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-06",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Word Meaning",
+      "prompt": "When dark clouds cover the bright sky and drops fall onto the street, what is the weather like?",
+      "options": [
+        "Snowy",
+        "Sunny",
+        "Rainy",
+        "Windy"
+      ],
+      "answer": 2,
+      "explanation": "Water drops falling from dark clouds describe rainy weather.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-07",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Parts of Speech",
+      "prompt": "Which word in this sentence is a verb (action word)? \"Birds sing softly in the tall trees.\"",
+      "options": [
+        "tall",
+        "sing",
+        "trees",
+        "softly"
+      ],
+      "answer": 1,
+      "explanation": "\"Sing\" shows the action the birds are doing.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-08",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Everyday English",
+      "prompt": "During art class, Leo wanted to draw a neat map of his neighborhood, so he looked inside his pencil case for something to sketch on paper. Which tool does he need?",
+      "options": [
+        "A wooden pencil and an eraser",
+        "A metal soup spoon and a bowl",
+        "A garden hose and a bucket",
+        "A winter scarf and warm mittens"
+      ],
+      "answer": 0,
+      "explanation": "You use a pencil and an eraser to sketch and adjust drawings on paper.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-09",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Grammar",
+      "prompt": "Yesterday, our whole class ___ the science museum together.",
+      "options": [
+        "visits",
+        "visit",
+        "visiting",
+        "visited"
+      ],
+      "answer": 3,
+      "explanation": "\"Yesterday\" tells us the action happened in the past, so we use \"visited\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-10",
+      "cefr": "A1",
+      "tier": "Basic",
+      "category": "Synonyms",
+      "prompt": "Which word means almost the same as \"GLAD\"?",
+      "options": [
+        "Tired",
+        "Angry",
+        "Happy",
+        "Quiet"
+      ],
+      "answer": 2,
+      "explanation": "\"Glad\" and \"happy\" both describe feeling joyful and pleased.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-11",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Grammar",
+      "prompt": "The glowing mushrooms cast ___ golden light across the mossy stream.",
+      "options": [
+        "they're",
+        "there",
+        "their",
+        "theirs"
+      ],
+      "answer": 2,
+      "explanation": "\"Their\" is the possessive word showing the light belongs to the mushrooms.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-12",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Grammar",
+      "prompt": "Last night, we ___ the bright northern lights shimmer above the mountain lake.",
+      "options": [
+        "seeing",
+        "seen",
+        "see",
+        "saw"
+      ],
+      "answer": 3,
+      "explanation": "\"Saw\" is the correct simple past tense of \"see\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-13",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Word in Context",
+      "prompt": "After hiking up the steep trail for two hours, the campers reached the sunny ___ and saw the entire green valley stretching below them.",
+      "options": [
+        "buckle",
+        "cellar",
+        "anchor",
+        "summit"
+      ],
+      "answer": 3,
+      "explanation": "The \"summit\" is the highest point or top of a hill or mountain.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-14",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Adverbs",
+      "prompt": "Because the baby owl was sleeping nearby, the hikers spoke ___ along the path.",
+      "options": [
+        "quiet",
+        "quietly",
+        "loudly",
+        "heavy"
+      ],
+      "answer": 1,
+      "explanation": "\"Quietly\" is an adverb describing how the hikers spoke.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-15",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Reading Comprehension",
+      "prompt": "Before the storm arrived, Farmer Ben guided his sheep into the wooden barn, checked every latch on the big red gate, and stacked dry hay inside. Why did Farmer Ben move the sheep?",
+      "options": [
+        "Because he wanted to paint the barn roof blue",
+        "To keep them safe and dry before the storm arrived",
+        "To teach the sheep how to swim in the pond",
+        "Because the market was closed on Monday morning"
+      ],
+      "answer": 1,
+      "explanation": "Moving the sheep into the barn and latching the gate protected them from the coming storm.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-16",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Synonyms",
+      "prompt": "Which word is closest in meaning to \"EAGER\"?",
+      "options": [
+        "Slow and sleepy",
+        "Excited and ready",
+        "Cold and damp",
+        "Broken and old"
+      ],
+      "answer": 1,
+      "explanation": "Being \"eager\" means feeling excited and enthusiastic to do something.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-17",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Grammar",
+      "prompt": "She plays the wooden flute ___ than anyone else in the school orchestra.",
+      "options": [
+        "better",
+        "more good",
+        "best",
+        "goodly"
+      ],
+      "answer": 0,
+      "explanation": "When comparing two things with \"than\", the comparative form of \"good/well\" is \"better\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-18",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Vocabulary",
+      "prompt": "A small boat that you paddle across a calm river or lake is a ___.",
+      "options": [
+        "helmet",
+        "canoe",
+        "drawer",
+        "pillow"
+      ],
+      "answer": 1,
+      "explanation": "A canoe is a narrow boat moved forward through water with paddles.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-19",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Opposites",
+      "prompt": "What is the opposite of \"POLITE\"?",
+      "options": [
+        "Bright",
+        "Brave",
+        "Clean",
+        "Rude"
+      ],
+      "answer": 3,
+      "explanation": "\"Rude\" describes impolite behavior, the opposite of being polite.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-20",
+      "cefr": "A2",
+      "tier": "Elementary",
+      "category": "Story Detail",
+      "prompt": "Nora wanted to bake honey muffins for her neighbor, so she carefully measured flour, warm milk, two eggs, and sweet golden honey in a ceramic bowl. Which sweet ingredient did Nora add?",
+      "options": [
+        "Sour lemon juice",
+        "Golden honey",
+        "Crushed black pepper",
+        "Salty butter broth"
+      ],
+      "answer": 1,
+      "explanation": "The sentence explicitly mentions she measured \"sweet golden honey\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-21",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Vocabulary in Context",
+      "prompt": "When the museum guide noticed visitors looking puzzled by the ancient map, she paused to ___ how sailors used the stars to navigate across oceans.",
+      "options": [
+        "neglect",
+        "conceal",
+        "clarify",
+        "forbid"
+      ],
+      "answer": 2,
+      "explanation": "To \"clarify\" means to make an idea clearer and easier to understand.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-22",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Grammar",
+      "prompt": "Neither the coach nor the players ___ surprised by the sudden rainstorm.",
+      "options": [
+        "be",
+        "was",
+        "is",
+        "were"
+      ],
+      "answer": 3,
+      "explanation": "With \"neither...nor\", the verb agrees with the closer noun (\"players\"), which is plural: \"were\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-23",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Synonyms",
+      "prompt": "Choose the best synonym for \"FRAGILE\":",
+      "options": [
+        "Delicate",
+        "Sturdy",
+        "Ancient",
+        "Generous"
+      ],
+      "answer": 0,
+      "explanation": "Something \"fragile\" is delicate and can break easily if dropped.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-24",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Word Choice",
+      "prompt": "Even though the science project looked difficult at first, Sara refused to give up and kept testing new designs until her solar car worked. Which trait best describes Sara?",
+      "options": [
+        "Careless and hasty",
+        "Determined and patient",
+        "Timid and forgetful",
+        "Greedy and impatient"
+      ],
+      "answer": 1,
+      "explanation": "Continuing to test designs without giving up shows determination and patience.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-25",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Grammar",
+      "prompt": "If we ___ a little earlier tomorrow morning, we will catch the sunrise from the ridge.",
+      "options": [
+        "will depart",
+        "departed",
+        "depart",
+        "departing"
+      ],
+      "answer": 2,
+      "explanation": "First-conditional \"if\" clauses use the present simple tense (\"depart\") with \"will\" in the main clause.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-26",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Vocabulary",
+      "prompt": "A person who guides, advises, and supports a younger student or learner is a ___.",
+      "options": [
+        "mentor",
+        "rival",
+        "culprit",
+        "burglar"
+      ],
+      "answer": 0,
+      "explanation": "A mentor is an experienced and trusted adviser.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-27",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Adverbs",
+      "prompt": "The rescue team searched the foggy coastline ___ until every missing hiker was safely found.",
+      "options": [
+        "fragile",
+        "careful",
+        "carefully",
+        "narrow"
+      ],
+      "answer": 2,
+      "explanation": "\"Carefully\" is the adverb modifying the verb \"searched\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-28",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Context Clue",
+      "prompt": "Because our town wants to reduce plastic waste, the library launched a program encouraging families to ___ glass bottles and paper bags instead of throwing them away.",
+      "options": [
+        "hide and forget",
+        "destroy and scatter",
+        "ignore and abandon",
+        "conserve and reuse"
+      ],
+      "answer": 3,
+      "explanation": "Reducing waste happens when people conserve and reuse materials.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-29",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Opposites",
+      "prompt": "Which word means the opposite of \"SCARCE\"?",
+      "options": [
+        "Bitter",
+        "Empty",
+        "Plentiful",
+        "Shallow"
+      ],
+      "answer": 2,
+      "explanation": "\"Scarce\" means rare or in short supply, whereas \"plentiful\" means abundant.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-30",
+      "cefr": "B1",
+      "tier": "Intermediate",
+      "category": "Grammar",
+      "prompt": "By the time the train pulled into the station, the passengers ___ their luggage.",
+      "options": [
+        "will pack",
+        "pack",
+        "are packing",
+        "had packed"
+      ],
+      "answer": 3,
+      "explanation": "Past perfect (\"had packed\") shows an action completed before another past event (\"pulled in\").",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-31",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Academic Vocabulary",
+      "prompt": "The scientist presented ___ evidence from three separate experiments to prove her hypothesis.",
+      "options": [
+        "obsolete",
+        "dubious",
+        "frivolous",
+        "credible"
+      ],
+      "answer": 3,
+      "explanation": "\"Credible\" means believable, convincing, and backed by reliable evidence.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-32",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Word in Context",
+      "prompt": "Rather than giving a long, confusing speech, the student council president wrote a ___ summary that explained the entire recycling plan in just four clear sentences.",
+      "options": [
+        "vague",
+        "chaotic",
+        "concise",
+        "tedious"
+      ],
+      "answer": 2,
+      "explanation": "\"Concise\" means expressing much information clearly in very few words.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-33",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Grammar",
+      "prompt": "Hardly ___ the announcement been posted when students began signing up for the robotics club.",
+      "options": [
+        "has",
+        "had",
+        "was",
+        "did"
+      ],
+      "answer": 1,
+      "explanation": "Negative inversion after \"Hardly\" pairs with past perfect: \"Hardly had ... when ...\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-34",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Synonyms",
+      "prompt": "Which word is closest in meaning to \"BOLSTER\"?",
+      "options": [
+        "Weaken",
+        "Strengthen",
+        "Postpone",
+        "Interrupt"
+      ],
+      "answer": 1,
+      "explanation": "To \"bolster\" something means to support or strengthen it.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-35",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Reading & Inference",
+      "prompt": "In an arid desert climate where rainfall occurs only a few days each year, native plants survive by storing moisture deep inside thick stems and blooming rapidly right after a shower. Why do these plants bloom so quickly?",
+      "options": [
+        "Because thick stems prevent roots from absorbing any water",
+        "Because desert soil freezes permanently during summer afternoons",
+        "To avoid receiving too much sunlight near ocean waves",
+        "To take advantage of brief moisture before the dry heat returns"
+      ],
+      "answer": 3,
+      "explanation": "Rapid blooming lets desert plants reproduce while rare rainwater is briefly available.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-36",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Vocabulary",
+      "prompt": "Choose the word that means \"to set aside or distribute resources for a specific purpose\":",
+      "options": [
+        "aggravate",
+        "abolish",
+        "allocate",
+        "evade"
+      ],
+      "answer": 2,
+      "explanation": "To \"allocate\" means to assign or distribute time, funds, or resources purposefully.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-37",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Grammar",
+      "prompt": "The committee recommended that every finalist ___ a brief demonstration of their prototype.",
+      "options": [
+        "to prepare",
+        "prepares",
+        "preparing",
+        "prepare"
+      ],
+      "answer": 3,
+      "explanation": "After \"recommended that\", English uses the subjunctive base verb form (\"prepare\").",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-38",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Opposites",
+      "prompt": "What is the opposite of \"TRANSPARENT\" when describing rules or communication?",
+      "options": [
+        "Secretive and opaque",
+        "Open and honest",
+        "Clear and direct",
+        "Simple and fair"
+      ],
+      "answer": 0,
+      "explanation": "\"Transparent\" communication is open and clear; its opposite is secretive or opaque.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-39",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Context Clue",
+      "prompt": "Although the two teammates disagreed on the poster colors at first, they reached a fair ___ by pairing cool sky blue backgrounds with bright amber headings.",
+      "options": [
+        "boycott",
+        "conflict",
+        "compromise",
+        "dilemma"
+      ],
+      "answer": 2,
+      "explanation": "A \"compromise\" settles a disagreement when each side adopts part of the other’s idea.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-40",
+      "cefr": "B2",
+      "tier": "Upper-Intermediate",
+      "category": "Adverbs",
+      "prompt": "Before publishing the school newspaper, the editors checked every quote ___ to ensure accuracy.",
+      "options": [
+        "closely",
+        "close",
+        "casual",
+        "barely"
+      ],
+      "answer": 0,
+      "explanation": "\"Closely\" is the adverb meaning thoroughly and with great attention.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-41",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Precision Vocabulary",
+      "prompt": "Her ___ argument connected historical data with clear examples, persuading the entire debate panel.",
+      "options": [
+        "frivolous",
+        "erratic",
+        "ambiguous",
+        "coherent"
+      ],
+      "answer": 3,
+      "explanation": "\"Coherent\" means logical, well-structured, and easy to follow as a unified whole.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-42",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Reading & Synthesis",
+      "prompt": "Even when unexpected winter storms delayed shipments for three weeks, the community bakery kept operating smoothly because its owners had prepared backup suppliers and stored extra grain months ahead. What does this illustrate?",
+      "options": [
+        "Winter weather eliminates the need for reliable supply chains",
+        "Impulsive decisions always outperform long-term planning in business",
+        "Prudent foresight helps organizations remain resilient under pressure",
+        "Storing extra ingredients decreases the quality of fresh bread"
+      ],
+      "answer": 2,
+      "explanation": "Preparing contingency suppliers in advance demonstrates prudent foresight and resilience.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-43",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Synonyms",
+      "prompt": "Which verb means \"to make a problem less severe or painful\"?",
+      "options": [
+        "Provoke",
+        "Exacerbate",
+        "Mitigate",
+        "Proliferate"
+      ],
+      "answer": 2,
+      "explanation": "To \"mitigate\" means to lessen the severity, impact, or harm of something.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-44",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Grammar & Style",
+      "prompt": "___ the complexity of the puzzle, the fifth-grade team solved every clue in under ten minutes.",
+      "options": [
+        "Whereas",
+        "Although",
+        "However",
+        "Notwithstanding"
+      ],
+      "answer": 3,
+      "explanation": "\"Notwithstanding\" is a preposition that directly precedes a noun phrase (\"the complexity...\").",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-45",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Vocabulary in Context",
+      "prompt": "Although the new solar bus route looked promising on paper, engineers demanded ___ proof—measurable fuel savings over ninety days—before expanding it citywide.",
+      "options": [
+        "cryptic",
+        "ephemeral",
+        "tacit",
+        "tangible"
+      ],
+      "answer": 3,
+      "explanation": "\"Tangible\" describes real, concrete evidence that can be measured or observed.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-46",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Nuance & Tone",
+      "prompt": "Unlike loud speeches that exaggerate every detail, an ___ speaker chooses precise words that move listeners thoughtfully.",
+      "options": [
+        "eloquent",
+        "verbose",
+        "apathetic",
+        "bellicose"
+      ],
+      "answer": 0,
+      "explanation": "\"Eloquent\" describes fluent, persuasive, and graceful expression.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-47",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Antonyms",
+      "prompt": "Which word is the closest opposite of \"EPHEMERAL\" (lasting only a short time)?",
+      "options": [
+        "Enduring",
+        "Fleeting",
+        "Fragile",
+        "Brittle"
+      ],
+      "answer": 0,
+      "explanation": "\"Enduring\" means lasting for a long time, the direct opposite of \"ephemeral\".",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-48",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Critical Reading",
+      "prompt": "To curb urban heat islands without exhausting water supplies, city planners planted native drought-tolerant trees along wide boulevards, creating shaded walking corridors that lowered midday pavement temperatures. What acted as the catalyst for cooler streets?",
+      "options": [
+        "Replacing all sidewalks with dark asphalt parking lots",
+        "Strategic shade from drought-tolerant native street trees",
+        "Increasing midday traffic speeds across narrow alleys",
+        "Draining neighborhood reservoirs during peak summer months"
+      ],
+      "answer": 1,
+      "explanation": "Planting drought-tolerant native trees created shade that cooled the pavement.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-49",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Word Precision",
+      "prompt": "Which adjective best describes an agreement understood between friends without needing to be spoken aloud?",
+      "options": [
+        "Volatile",
+        "Blatant",
+        "Tacit",
+        "Erratic"
+      ],
+      "answer": 2,
+      "explanation": "\"Tacit\" means understood or implied without being stated directly.",
+      "bonusCoins": 30
+    },
+    {
+      "id": "bq-50",
+      "cefr": "C1",
+      "tier": "Advanced",
+      "category": "Adverbs",
+      "prompt": "During the peer review workshop, Maya offered feedback ___ so her classmates knew exactly which paragraph to polish without feeling discouraged.",
+      "options": [
+        "sparsely",
+        "vaguely",
+        "harshly",
+        "candidly"
+      ],
+      "answer": 3,
+      "explanation": "\"Candidly\" means honestly and straightforwardly while remaining constructive.",
+      "bonusCoins": 30
+    }
+  ]
+}

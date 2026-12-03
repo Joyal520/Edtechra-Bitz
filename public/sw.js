@@ -1,4 +1,4 @@
-const CACHE_NAME = 'edtechra-bitz-v18';
+const CACHE_NAME = 'edtechra-bitz-v19';
 
 const STATIC_PRECACHE = [
   '/',
@@ -44,7 +44,7 @@ self.addEventListener('activate', (event) => {
         })
       );
     }).then(() => {
-      console.log('[SW] Cache updated to v14 and clients claimed');
+      console.log('[SW] Cache updated to v19 and clients claimed');
       return self.clients.claim();
     })
   );

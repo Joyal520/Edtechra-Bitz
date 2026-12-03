@@ -48,6 +48,7 @@ import {
   normalizeAssignmentLevels,
   parseStudentLevelProgress
 } from '@/utils/gameLevelUtils';
+import { getGameCatalogItem } from '@/services/gameLibraryService';
 import {
   Classroom,
   ClassroomMember,
@@ -216,6 +217,39 @@ export const ClassroomDetailPage: React.FC = () => {
     alreadyCompletedScore?: number | null;
     alreadyCompletedRecord?: CompletedLevelRecord | null;
   } | null>(null);
+
+  const activeGamePlayRef = useRef(false);
+  activeGamePlayRef.current = Boolean(activeGamePlay);
+  const pendingGameRefreshRef = useRef(false);
+  const toastTimeoutRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current !== null) {
+        window.clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const showTransientToast = (msg: string, ms = 4000) => {
+    setToastMessage(msg);
+    if (toastTimeoutRef.current !== null) {
+      window.clearTimeout(toastTimeoutRef.current);
+    }
+    toastTimeoutRef.current = window.setTimeout(() => {
+      toastTimeoutRef.current = null;
+      setToastMessage(null);
+    }, ms);
+  };
+
+  const handleCloseGamePlay = () => {
+    setActiveGamePlay(null);
+    if (pendingGameRefreshRef.current) {
+      pendingGameRefreshRef.current = false;
+      loadAllClassroomData(true);
+      refreshLeaderboard().catch(() => {});
+    }
+  };
 
   // Quick Assignment Creation Inline State
   const [showQuickCreateTask, setShowQuickCreateTask] = useState(false);
@@ -516,27 +550,48 @@ export const ClassroomDetailPage: React.FC = () => {
     if (!id) return;
     let isMounted = true;
 
-    const refreshActiveQuiz = async () => {
+    const refreshActiveQuiz = async (force = false) => {
+      if (!force && (activeGamePlayRef.current || document.hidden)) return;
       try {
         const s = await liveQuizService.getActiveSessionForClassroom(id);
         if (isMounted) {
           const state = liveQuizService.getEffectiveSessionState(s);
-          if (state === 'live' || state === 'scheduled') {
-            setActiveLiveQuizSession(s);
-          } else {
-            setActiveLiveQuizSession(null);
-          }
+          const next = state === 'live' || state === 'scheduled' ? s : null;
+          setActiveLiveQuizSession((prev) => {
+            if (prev === next) return prev;
+            if (
+              prev &&
+              next &&
+              prev.id === next.id &&
+              prev.status === next.status &&
+              prev.current_question_index === next.current_question_index &&
+              prev.started_at === next.started_at &&
+              prev.scheduled_start_at === next.scheduled_start_at
+            ) {
+              return prev;
+            }
+            return next;
+          });
         }
       } catch {
-        if (isMounted) setActiveLiveQuizSession(null);
+        if (isMounted) setActiveLiveQuizSession((prev) => (prev === null ? prev : null));
       }
     };
 
-    // Immediate authoritative query
-    refreshActiveQuiz();
+    const scheduleSilentRefresh = () => {
+      if (!isMounted) return;
+      if (activeGamePlayRef.current) {
+        pendingGameRefreshRef.current = true;
+        return;
+      }
+      loadAllClassroomData(true);
+    };
 
-    // Periodic safety poll
-    const interval = setInterval(refreshActiveQuiz, 5000);
+    // Immediate authoritative query
+    refreshActiveQuiz(true);
+
+    // Periodic safety poll (skipped when playing fullscreen game or tab is hidden)
+    const interval = setInterval(() => refreshActiveQuiz(false), 5000);
 
     // Realtime postgres_changes subscription on all classroom activities
     const channel = supabase
@@ -559,8 +614,8 @@ export const ClassroomDetailPage: React.FC = () => {
                 row?.status === 'cancelled'
               ) {
                 // Immediately remove panel
-                if (isMounted) setActiveLiveQuizSession(null);
-                if (isMounted) loadAllClassroomData(true);
+                if (isMounted) setActiveLiveQuizSession((prev) => (prev === null ? prev : null));
+                scheduleSilentRefresh();
               } else if (
                 row?.status === 'in_progress' &&
                 payload.eventType === 'UPDATE' &&
@@ -569,7 +624,7 @@ export const ClassroomDetailPage: React.FC = () => {
                 // Server ticker or GET /active-session just transitioned a scheduled quiz
                 // Auto-navigate students directly into the quiz
                 scheduledAutoJoinRef.current = true;
-                refreshActiveQuiz().then(async () => {
+                refreshActiveQuiz(true).then(async () => {
                   if (!isMounted) return;
                   // Determine if current user is a student (not the teacher of this classroom or session)
                   const userIsTeacher = row.teacher_id === user?.id || classroom?.teacher_id === user?.id || isTeacher || authIsTeacher;
@@ -595,10 +650,10 @@ export const ClassroomDetailPage: React.FC = () => {
                     }
                   }
                 });
-                if (isMounted) loadAllClassroomData(true);
+                scheduleSilentRefresh();
               } else {
-                refreshActiveQuiz();
-                if (isMounted) loadAllClassroomData(true);
+                refreshActiveQuiz(false);
+                scheduleSilentRefresh();
               }
             }
           )
@@ -611,7 +666,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -623,7 +678,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -635,7 +690,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -647,7 +702,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -655,10 +710,11 @@ export const ClassroomDetailPage: React.FC = () => {
             {
               event: '*',
               schema: 'public',
-              table: 'assignment_submissions'
+              table: 'assignment_submissions',
+              filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -669,7 +725,7 @@ export const ClassroomDetailPage: React.FC = () => {
               table: 'classroom_exam_results'
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -681,7 +737,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -693,7 +749,7 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `classroom_id=eq.${id}`
             },
             () => {
-              if (isMounted) loadAllClassroomData(true);
+              scheduleSilentRefresh();
             }
           )
           .on(
@@ -705,7 +761,12 @@ export const ClassroomDetailPage: React.FC = () => {
               filter: `id=eq.${id}`
             },
             () => {
-              if (isMounted) refreshLeaderboard().catch(() => {});
+              if (!isMounted) return;
+              if (activeGamePlayRef.current) {
+                pendingGameRefreshRef.current = true;
+                return;
+              }
+              refreshLeaderboard().catch(() => {});
             }
           )
           .subscribe()
@@ -713,7 +774,7 @@ export const ClassroomDetailPage: React.FC = () => {
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible' && isMounted) {
-        loadAllClassroomData(true);
+        scheduleSilentRefresh();
       }
     };
     window.addEventListener('focus', handleVisibilityOrFocus);
@@ -3108,7 +3169,7 @@ export const ClassroomDetailPage: React.FC = () => {
         return (
           <GamePlayerModal
             isOpen={Boolean(activeGamePlay)}
-            onClose={() => setActiveGamePlay(null)}
+            onClose={handleCloseGamePlay}
             gameId={activeGamePlay.gameId}
             title={activeGamePlay.title}
             config={activeGamePlay.config}
@@ -3133,7 +3194,7 @@ export const ClassroomDetailPage: React.FC = () => {
               if (playAssignment) {
                 setActiveGameAssignment(playAssignment);
               }
-              setActiveGamePlay(null);
+              handleCloseGamePlay();
             }}
             onContinueToNextLevel={openNextLevel}
             onSubmitted={(result) => {
@@ -3165,16 +3226,24 @@ export const ClassroomDetailPage: React.FC = () => {
                 const isNonScoring =
                   playAssignment?.settings?.supports_scoring === false ||
                   (result.maxPoints === 0 && result.pointsAwarded === 0);
-                setToastMessage(
+                showTransientToast(
                   isNonScoring
                     ? 'Activity session completed and recorded!'
                     : result.alreadySubmitted
                       ? 'Activity completed (score already recorded).'
-                      : `+${result.pointsAwarded} points added to leaderboard!`
+                      : `+${result.pointsAwarded} points added to leaderboard!`,
+                  4000
                 );
-                setTimeout(() => setToastMessage(null), 4000);
-                loadAllClassroomData(true);
-                refreshLeaderboard();
+
+                const isCampaignGame = Boolean(getGameCatalogItem(activeGamePlay.gameId).isCampaignGame);
+                if (isCampaignGame && activeGamePlayRef.current) {
+                  // Defer heavy 12-request classroom reload until the student exits the game modal;
+                  // the campaign level endpoint already updated classroom_points on the backend.
+                  pendingGameRefreshRef.current = true;
+                } else {
+                  loadAllClassroomData(true);
+                  refreshLeaderboard();
+                }
               }
             }}
           />

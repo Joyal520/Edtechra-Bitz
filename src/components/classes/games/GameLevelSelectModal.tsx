@@ -76,6 +76,11 @@ export const GameLevelSelectModal: React.FC<GameLevelSelectModalProps> = ({
     };
   }, [isOpen, isCampaign, assignment?.id]);
 
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // Keyboard accessibility (Escape to close + focus management)
   useEffect(() => {
     if (!isOpen) return;
@@ -86,7 +91,7 @@ export const GameLevelSelectModal: React.FC<GameLevelSelectModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -95,7 +100,7 @@ export const GameLevelSelectModal: React.FC<GameLevelSelectModalProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       prevFocus?.focus?.();
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -292,7 +297,7 @@ export const GameLevelSelectModal: React.FC<GameLevelSelectModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-slate-900/65 backdrop-blur-sm overscroll-contain"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-2 sm:p-4 bg-slate-900/65 sm:backdrop-blur-sm overscroll-contain"
       style={{
         paddingTop: 'calc(8px + env(safe-area-inset-top, 0px))',
         paddingBottom: 'calc(8px + env(safe-area-inset-bottom, 0px))'
