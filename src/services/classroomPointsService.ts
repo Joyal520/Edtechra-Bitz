@@ -173,11 +173,14 @@ class ClassroomPointsService {
 
       if (memError) throw memError;
 
-      // Filter out any teacher, co-teacher, classroom owner, or global teacher/admin
+      // Filter out the classroom owner, classroom teachers/co-teachers, and platform admin accounts.
+      // Do NOT exclude members solely because their global profiles.role === 'teacher' — users with a
+      // teacher account who join another classroom with membership role 'student' are active students
+      // in that classroom and must appear on its leaderboard with their earned points.
       const studentList = (members || []).filter((m: any) => {
         if (ownerId && m.profile_id === ownerId) return false;
         if (m.role === 'teacher' || m.role === 'co-teacher') return false;
-        if (m.profile?.role === 'teacher' || m.profile?.role === 'admin') return false;
+        if (m.profile?.role === 'admin') return false;
         if (m.profile?.email?.toLowerCase().trim() === 'roshanjoyal520@gmail.com') return false;
         return true;
       });
