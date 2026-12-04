@@ -3199,8 +3199,9 @@ export const ClassroomDetailPage: React.FC = () => {
             onContinueToNextLevel={openNextLevel}
             onSubmitted={(result) => {
               if (result.success) {
+                const isBonusSubmission = Boolean(result.details?.isBonusSubmission);
                 const completedLevelKey = result.levelId || activeGamePlay.levelId;
-                if (activeGamePlay.assignmentId && completedLevelKey) {
+                if (!isBonusSubmission && activeGamePlay.assignmentId && completedLevelKey) {
                   const earnedVal = result.alreadySubmitted
                     ? result.existingScore ?? activeGamePlay.alreadyCompletedScore ?? 0
                     : result.pointsAwarded;
@@ -3225,21 +3226,26 @@ export const ClassroomDetailPage: React.FC = () => {
 
                 const isNonScoring =
                   playAssignment?.settings?.supports_scoring === false ||
-                  (result.maxPoints === 0 && result.pointsAwarded === 0);
+                  (!isBonusSubmission && result.maxPoints === 0 && result.pointsAwarded === 0);
                 showTransientToast(
                   isNonScoring
                     ? 'Activity session completed and recorded!'
-                    : result.alreadySubmitted
-                      ? 'Activity completed (score already recorded).'
-                      : `+${result.pointsAwarded} points added to leaderboard!`,
+                    : isBonusSubmission
+                      ? result.pointsAwarded > 0
+                        ? `+${result.pointsAwarded} bonus points added to leaderboard!`
+                        : 'Bonus question attempt recorded.'
+                      : result.alreadySubmitted
+                        ? 'Activity completed (score already recorded).'
+                        : `+${result.pointsAwarded} points added to leaderboard!`,
                   4000
                 );
 
                 const isCampaignGame = Boolean(getGameCatalogItem(activeGamePlay.gameId).isCampaignGame);
                 if (isCampaignGame && activeGamePlayRef.current) {
-                  // Defer heavy 12-request classroom reload until the student exits the game modal;
-                  // the campaign level endpoint already updated classroom_points on the backend.
+                  // Immediately refresh classroom leaderboard total points/rankings while deferring
+                  // full 12-request classroom reload until the student exits the game modal.
                   pendingGameRefreshRef.current = true;
+                  refreshLeaderboard().catch(() => {});
                 } else {
                   loadAllClassroomData(true);
                   refreshLeaderboard();

@@ -93,6 +93,57 @@ function clearPendingSubmission(storageKey: string | null): void {
   }
 }
 
+interface PendingCampaignLevelPayload {
+  assignmentId: string;
+  classroomId: string;
+  gameId: GameId;
+  difficulty?: 'easy' | 'intermediate' | 'hard';
+  levelNumber: number;
+  scoreEarned: number;
+  maxPoints: number;
+  stars?: number;
+  timeTakenSeconds?: number;
+  details?: Record<string, unknown>;
+}
+
+function getPendingCampaignLevelStorageKey(studentId: string, assignmentId: string | undefined): string | null {
+  if (!studentId || !assignmentId) return null;
+  return `edtechra_pending_campaign_lvl_${studentId}_${assignmentId}`;
+}
+
+function loadPendingCampaignLevel(storageKey: string | null): PendingCampaignLevelPayload | null {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PendingCampaignLevelPayload;
+    if (parsed && parsed.assignmentId && Number(parsed.levelNumber) >= 1) {
+      return parsed;
+    }
+  } catch {
+    // Ignore corrupted storage entries
+  }
+  return null;
+}
+
+function savePendingCampaignLevel(storageKey: string | null, payload: PendingCampaignLevelPayload): void {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(payload));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearPendingCampaignLevel(storageKey: string | null): void {
+  if (!storageKey || typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.removeItem(storageKey);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 const GameMusicHeaderControl: React.FC = React.memo(() => {
   const [musicSnap, setMusicSnap] = useState<GameMusicSnapshot>(() => gameMusicService.getSnapshot());
 
@@ -219,6 +270,14 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   const [completedDetails, setCompletedDetails] = useState<Record<string, unknown> | null>(null);
   const [previewResult, setPreviewResult] = useState<{ score: number; max: number; time: number } | null>(null);
   const campaignStateRef = useRef<CampaignProgressState | null>(null);
+  const campaignLevelInFlightRef = useRef<Set<string>>(new Set());
+  const campaignBonusInFlightRef = useRef<Set<number>>(new Set());
+  const campaignSyncTimerRef = useRef<number | null>(null);
+  const [campaignSyncStatus, setCampaignSyncStatus] = useState<{
+    state: 'idle' | 'saving' | 'saved' | 'error';
+    message: string;
+    levelNumber?: number;
+  }>({ state: 'idle', message: '' });
   const onCloseRef = useRef(onClose);
   const onSubmittedRef = useRef(onSubmitted);
   const configRef = useRef(config);
@@ -243,6 +302,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
     user?.email ||
     undefined;
   const pendingStorageKey = getPendingSubmissionStorageKey(studentId, classroomId, assignmentId, levelId);
+  const pendingCampaignStorageKey = getPendingCampaignLevelStorageKey(studentId, assignmentId);
 
   const catalogItem = getGameCatalogItem(gameId);
   const isCampaign = Boolean(assignmentSettings?.is_campaign_game) || Boolean(catalogItem.isCampaignGame);
@@ -253,25 +313,131 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
   const attemptsExhausted =
     !isCampaign && alreadyCompletedScore !== null && maxAttempts !== 0 && usedAttempts >= Math.max(1, maxAttempts);
 
+  const syncCampaignLevelCompletion = useCallback(
+    async (payload: PendingCampaignLevelPayload) => {
+      if (isPreview || !payload.assignmentId) return null;
+      const inFlightKey = `${payload.difficulty || 'default'}:${payload.levelNumber}`;
+      if (campaignLevelInFlightRef.current.has(inFlightKey)) return null;
+      campaignLevelInFlightRef.current.add(inFlightKey);
+
+      savePendingCampaignLevel(pendingCampaignStorageKey, payload);
+      if (campaignSyncTimerRef.current !== null) {
+        window.clearTimeout(campaignSyncTimerRef.current);
+        campaignSyncTimerRef.current = null;
+      }
+      setCampaignSyncStatus({
+        state: 'saving',
+        message: `Saving Level ${payload.levelNumber} to classroom leaderboard...`,
+        levelNumber: payload.levelNumber
+      });
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'EDTECHRA_CAMPAIGN_SYNC_STATUS', status: 'saving', levelNumber: payload.levelNumber },
+        window.location.origin
+      );
+
+      try {
+        const res = await gameLibraryService.completeCampaignLevel(payload);
+        if (res.success && res.campaignState) {
+          clearPendingCampaignLevel(pendingCampaignStorageKey);
+          campaignStateRef.current = res.campaignState;
+          const totalPts = res.totalPointsEarned ?? res.campaignState.totalScore ?? 0;
+          const lvlPts = res.levelPointsEarned ?? res.campaignState.levelScore ?? totalPts;
+          const bonusPts = res.bonusPointsEarned ?? res.campaignState.bonusScore ?? 0;
+          const earnedNow = res.pointsAwarded ?? 0;
+
+          setCampaignSyncStatus({
+            state: 'saved',
+            levelNumber: payload.levelNumber,
+            message: res.alreadySubmitted
+              ? `Level ${payload.levelNumber} synced · Activity Total: ${totalPts} pts`
+              : `+${earnedNow} pts saved to classroom leaderboard! Total: ${totalPts} pts`
+          });
+          campaignSyncTimerRef.current = window.setTimeout(() => {
+            setCampaignSyncStatus((prev) => (prev.state === 'saved' ? { state: 'idle', message: '' } : prev));
+          }, 4200);
+
+          iframeRef.current?.contentWindow?.postMessage(
+            { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
+            window.location.origin
+          );
+          iframeRef.current?.contentWindow?.postMessage(
+            {
+              type: 'EDTECHRA_CAMPAIGN_SYNC_STATUS',
+              status: 'saved',
+              levelNumber: payload.levelNumber,
+              alreadySubmitted: Boolean(res.alreadySubmitted),
+              pointsAwarded: earnedNow,
+              levelPointsEarned: lvlPts,
+              bonusPointsEarned: bonusPts,
+              totalPointsEarned: totalPts,
+              completedAllReleased: Boolean(res.completedAllReleased),
+              campaignState: res.campaignState
+            },
+            window.location.origin
+          );
+
+          onSubmittedRef.current?.({
+            success: true,
+            alreadySubmitted: Boolean(res.alreadySubmitted),
+            pointsAwarded: earnedNow,
+            maxPoints: payload.maxPoints,
+            percentage: 100,
+            timeTakenSeconds: payload.timeTakenSeconds ?? 0,
+            levelId: String(payload.levelNumber),
+            completedLevelsCount: res.completedCount,
+            totalLevels: res.campaignState.releasedCount,
+            totalPointsEarned: totalPts
+          });
+          return res;
+        }
+
+        const errMsg = res.error || 'Could not sync level score to leaderboard. Please retry.';
+        setCampaignSyncStatus({
+          state: 'error',
+          message: errMsg,
+          levelNumber: payload.levelNumber
+        });
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'EDTECHRA_CAMPAIGN_SYNC_STATUS', status: 'error', levelNumber: payload.levelNumber, error: errMsg },
+          window.location.origin
+        );
+        return res;
+      } finally {
+        campaignLevelInFlightRef.current.delete(inFlightKey);
+      }
+    },
+    [isPreview, pendingCampaignStorageKey]
+  );
+
   useEffect(() => {
     if (!isOpen || !isCampaign || isPreview || !assignmentId) {
       campaignStateRef.current = null;
+      setCampaignSyncStatus({ state: 'idle', message: '' });
       return;
     }
     let cancelled = false;
-    gameLibraryService.getCampaignState(assignmentId).then((res) => {
-      if (!cancelled && res.campaignState) {
+    gameLibraryService.getCampaignState(assignmentId).then(async (res) => {
+      if (cancelled) return;
+      if (res.campaignState) {
         campaignStateRef.current = res.campaignState;
         iframeRef.current?.contentWindow?.postMessage(
           { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
           window.location.origin
         );
       }
+      const pending = loadPendingCampaignLevel(pendingCampaignStorageKey);
+      if (pending && pending.assignmentId === assignmentId) {
+        await syncCampaignLevelCompletion(pending);
+      }
     });
     return () => {
       cancelled = true;
+      if (campaignSyncTimerRef.current !== null) {
+        window.clearTimeout(campaignSyncTimerRef.current);
+        campaignSyncTimerRef.current = null;
+      }
     };
-  }, [isOpen, isCampaign, isPreview, assignmentId]);
+  }, [isOpen, isCampaign, isPreview, assignmentId, pendingCampaignStorageKey, syncCampaignLevelCompletion]);
 
   const submitScorePayload = useCallback(
     async (payload: GameCompletionPayload) => {
@@ -398,7 +564,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
       if (data.type === 'EDTECHRA_CAMPAIGN_LEVEL_COMPLETE') {
         if (isPreview || !assignmentId) return;
         const lvlNum = Number(data.levelNumber || 1);
-        const res = await gameLibraryService.completeCampaignLevel({
+        await syncCampaignLevelCompletion({
           assignmentId,
           classroomId,
           gameId,
@@ -410,24 +576,99 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
           timeTakenSeconds: Number(data.timeTakenSeconds ?? 0),
           details: data.details && typeof data.details === 'object' ? data.details : undefined
         });
+        return;
+      }
 
-        if (res.success && res.campaignState) {
-          campaignStateRef.current = res.campaignState;
+      if (data.type === 'EDTECHRA_CAMPAIGN_RETRY_SYNC') {
+        if (isPreview || !assignmentId) return;
+        const pending = loadPendingCampaignLevel(pendingCampaignStorageKey);
+        if (pending && pending.assignmentId === assignmentId) {
+          await syncCampaignLevelCompletion(pending);
+        }
+        return;
+      }
+
+      if (data.type === 'EDTECHRA_CAMPAIGN_BONUS_SUBMIT') {
+        if (isPreview || !assignmentId) return;
+        const milestone = Number(data.milestone || 0);
+        if (!Number.isInteger(milestone) || milestone < 5) return;
+        if (campaignBonusInFlightRef.current.has(milestone)) return;
+        campaignBonusInFlightRef.current.add(milestone);
+
+        setCampaignSyncStatus({
+          state: 'saving',
+          message: `Saving Bonus Question #${milestone / 5} to leaderboard...`
+        });
+
+        try {
+          const res = await gameLibraryService.submitCampaignBonus({
+            assignmentId,
+            classroomId,
+            gameId,
+            milestone,
+            questionId: data.questionId ? String(data.questionId) : undefined,
+            selectedOption: data.selectedOption !== undefined && data.selectedOption !== null ? Number(data.selectedOption) : null,
+            skipped: Boolean(data.skipped)
+          });
+
+          if (res.campaignState) {
+            campaignStateRef.current = res.campaignState;
+            iframeRef.current?.contentWindow?.postMessage(
+              { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
+              targetOrigin
+            );
+          }
+
           iframeRef.current?.contentWindow?.postMessage(
-            { type: 'EDTECHRA_CAMPAIGN_STATE_SYNC', campaignState: res.campaignState },
+            {
+              type: 'EDTECHRA_CAMPAIGN_BONUS_RESULT',
+              ...res
+            },
             targetOrigin
           );
-          onSubmittedRef.current?.({
-            success: true,
-            pointsAwarded: res.pointsAwarded ?? 0,
-            maxPoints: Number(data.maxPoints ?? 10),
-            percentage: 100,
-            timeTakenSeconds: Number(data.timeTakenSeconds ?? 0),
-            levelId: String(lvlNum),
-            completedLevelsCount: res.completedCount,
-            totalLevels: res.campaignState.releasedCount,
-            totalPointsEarned: res.totalPointsEarned
-          });
+
+          if (res.success) {
+            const totalPts = res.totalPointsEarned ?? res.campaignState?.totalScore ?? 0;
+            const bPts = res.bonusPointsAwarded ?? 0;
+            setCampaignSyncStatus({
+              state: 'saved',
+              message:
+                bPts > 0
+                  ? `+${bPts} bonus pts saved to leaderboard! Total: ${totalPts} pts`
+                  : `Bonus question recorded · Total: ${totalPts} pts`
+            });
+            if (campaignSyncTimerRef.current !== null) {
+              window.clearTimeout(campaignSyncTimerRef.current);
+            }
+            campaignSyncTimerRef.current = window.setTimeout(() => {
+              setCampaignSyncStatus((prev) => (prev.state === 'saved' ? { state: 'idle', message: '' } : prev));
+            }, 4200);
+
+            onSubmittedRef.current?.({
+              success: true,
+              alreadySubmitted: Boolean(res.alreadyAttempted),
+              pointsAwarded: bPts,
+              maxPoints: res.maxBonusPoints ?? 10,
+              percentage: res.isCorrect ? 100 : 0,
+              timeTakenSeconds: 0,
+              completedLevelsCount: res.campaignState?.completedCount,
+              totalLevels: res.campaignState?.releasedCount,
+              totalPointsEarned: totalPts,
+              details: {
+                isBonusSubmission: true,
+                bonusMilestone: res.milestone,
+                bonusNumber: res.bonusNumber,
+                isCorrect: Boolean(res.isCorrect)
+              }
+            });
+          } else {
+            setCampaignSyncStatus({
+              state: res.alreadyAttempted ? 'idle' : 'error',
+              message: res.error || 'Could not save bonus answer.'
+            });
+          }
+        } finally {
+          campaignBonusInFlightRef.current.delete(milestone);
         }
         return;
       }
@@ -636,7 +877,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [isOpen, isPreview, maxPoints, questionCount, gameId, classroomId, assignmentId, levelId, studentId, studentDisplayName, pendingStorageKey, supportsScoring, isCampaign, catalogItem.totalLevels, catalogItem.defaultInitialReleaseEnd, submitScorePayload]);
+  }, [isOpen, isPreview, maxPoints, questionCount, gameId, classroomId, assignmentId, levelId, studentId, studentDisplayName, pendingStorageKey, pendingCampaignStorageKey, supportsScoring, isCampaign, catalogItem.totalLevels, catalogItem.defaultInitialReleaseEnd, submitScorePayload, syncCampaignLevelCompletion]);
 
   const shouldPlayMusic =
     isOpen &&
@@ -848,6 +1089,38 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
             >
               <RefreshCw className={`w-3.5 h-3.5 ${submitting ? 'animate-spin' : ''}`} />
               {submitting ? 'Retrying...' : 'Retry Submission'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isCampaign && !isPreview && !showCompletionScreen && campaignSyncStatus.state !== 'idle' && (
+        <div
+          className={`px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shrink-0 ${
+            campaignSyncStatus.state === 'saving'
+              ? 'bg-sky-600 text-white justify-center'
+              : campaignSyncStatus.state === 'saved'
+                ? 'bg-emerald-600 text-white justify-center'
+                : 'bg-rose-600/95 text-white'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {campaignSyncStatus.state === 'saving' && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
+            {campaignSyncStatus.state === 'saved' && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            {campaignSyncStatus.state === 'error' && <AlertCircle className="w-4 h-4 shrink-0" />}
+            <span>{campaignSyncStatus.message}</span>
+          </div>
+          {campaignSyncStatus.state === 'error' && (
+            <button
+              type="button"
+              onClick={() => {
+                const pending = loadPendingCampaignLevel(pendingCampaignStorageKey);
+                if (pending) void syncCampaignLevelCompletion(pending);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-white/20 hover:bg-white/30 text-xs font-bold shrink-0 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              Retry Sync
             </button>
           )}
         </div>

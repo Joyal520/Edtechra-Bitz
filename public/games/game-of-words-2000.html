@@ -1243,6 +1243,107 @@
     .secondary-btn:hover { background: #fef3c7; }
     .secondary-btn:active { transform: scale(0.98); }
 
+    #btn-grammar.bonus-locked { opacity: 0.78; }
+    #btn-grammar.bonus-unlocked {
+      border-color: #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 0 6px 18px rgba(217, 119, 6, 0.24);
+    }
+    .badge-count.locked-badge {
+      background: #64748b;
+      font-size: 9.5px;
+      padding: 0 4px;
+    }
+
+    .win-sync-card {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px 13px;
+      margin: 0 0 14px;
+      text-align: left;
+    }
+    .win-score-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .win-score-cell {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 7px 6px;
+      text-align: center;
+    }
+    .win-score-cell strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #0f172a;
+    }
+    .win-score-cell span {
+      font-size: 10px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+    .win-sync-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .win-sync-status.saving { background: #e0f2fe; color: #0369a1; }
+    .win-sync-status.saved { background: #dcfce7; color: #166534; }
+    .win-sync-status.error { background: #fee2e2; color: #991b1b; }
+    .win-retry-btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .win-bonus-cta {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 2px solid #f59e0b;
+      background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+      color: #92400e;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.22);
+    }
+    .skip-confirm-box {
+      display: none;
+      background: #fff7ed;
+      border: 1.5px solid #fdba74;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #9a3412;
+      font-weight: 600;
+      gap: 8px;
+    }
+    .skip-confirm-box.visible {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
     #confetti-canvas {
       position: fixed;
       inset: 0;
@@ -1385,9 +1486,10 @@
           <span class="sub-label">Bonus</span>
           <span id="bonus-count" class="badge-count">0</span>
         </button>
-        <button id="btn-grammar" class="action-btn" title="Bonus English Challenge">
+        <button id="btn-grammar" class="action-btn bonus-locked" title="Bonus Question unlocks every 5 completed levels">
           <span style="font-size: 18px;">📖</span>
-          <span class="sub-label">Quiz</span>
+          <span id="bonus-quiz-sub" class="sub-label">Bonus</span>
+          <span id="bonus-quiz-badge" class="badge-count locked-badge">🔒 5</span>
         </button>
       </div>
 
@@ -1422,15 +1524,38 @@
     <div class="modal-card" style="text-align: center;">
       <div style="font-size: 52px; margin-bottom: 6px;">🏆</div>
       <h2 class="modal-title" id="win-title">Level Complete!</h2>
-      <p id="win-subtitle" style="color: #475569; font-size: 14px; margin: 8px 0 18px;">
+      <p id="win-subtitle" style="color: #475569; font-size: 14px; margin: 8px 0 14px;">
         You solved all words in this puzzle.
       </p>
-      <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 20px;">
+      <div style="display: flex; justify-content: center; gap: 12px; margin-bottom: 14px;">
         <div class="pill-btn" style="cursor: default; background: #fef3c7; border-color: #fcd34d;">
           <span class="coin-dot">$</span>
           <span id="win-reward">+25 Coins</span>
         </div>
       </div>
+      <div id="win-sync-card" class="win-sync-card" style="display:none;">
+        <div class="win-score-grid">
+          <div class="win-score-cell">
+            <strong id="win-pts-level">+10</strong>
+            <span>Level Pts</span>
+          </div>
+          <div class="win-score-cell">
+            <strong id="win-pts-bonus">0</strong>
+            <span>Bonus Pts</span>
+          </div>
+          <div class="win-score-cell">
+            <strong id="win-pts-total">10</strong>
+            <span>Total Score</span>
+          </div>
+        </div>
+        <div id="win-sync-status" class="win-sync-status saving">
+          <span id="win-sync-text">⏳ Saving score to classroom leaderboard...</span>
+          <button id="win-retry-sync" type="button" class="win-retry-btn" style="display:none;">Retry Sync</button>
+        </div>
+      </div>
+      <button id="btn-win-bonus" type="button" class="win-bonus-cta" style="display:none;">
+        🌟 Unlock Bonus Question #1
+      </button>
       <button id="btn-next-level" class="primary-btn">Continue</button>
     </div>
   </div>
@@ -1505,13 +1630,13 @@
             <span id="bonus-q-cefr" class="q-pill q-pill-cefr">A1 Basic</span>
             <span id="bonus-q-cat" class="q-pill q-pill-cat">Grammar</span>
           </div>
-          <button class="close-btn" data-close="modal-grammar" aria-label="Close Bonus Question">×</button>
+          <button id="btn-bonus-close" class="close-btn" aria-label="Close Bonus Question">×</button>
         </div>
         <div class="bonus-q-title-row">
           <h2 id="bonus-q-title" class="bonus-q-title">✨ Bonus Challenge</h2>
           <div id="bonus-q-reward-pill" class="q-coin-pill">
             <span class="coin-dot">$</span>
-            <span id="bonus-q-reward-text">+30 Coins</span>
+            <span id="bonus-q-reward-text">+10 Pts · +30 Coins</span>
           </div>
         </div>
       </div>
@@ -1520,12 +1645,19 @@
         <div id="grammar-prompt" class="bonus-q-prompt-box"></div>
         <div id="grammar-options" class="bonus-q-options"></div>
         <div id="grammar-feedback" class="bonus-q-feedback" aria-live="polite"></div>
+        <div id="bonus-skip-confirm" class="skip-confirm-box">
+          <span>Skip this bonus question? Once skipped, this milestone will be permanently locked.</span>
+          <div style="display:flex;gap:6px;">
+            <button id="btn-skip-stay" type="button" class="pager-btn">Stay</button>
+            <button id="btn-skip-confirm-lock" type="button" class="win-retry-btn">Skip &amp; Lock</button>
+          </div>
+        </div>
       </div>
 
       <div class="bonus-q-footer">
-        <p id="bonus-footer-hint" class="bonus-footer-hint">💡 Tap the best answer to earn bonus coins!</p>
+        <p id="bonus-footer-hint" class="bonus-footer-hint">💡 One attempt per 5-level milestone — choose carefully!</p>
         <div id="bonus-footer-actions" class="bonus-footer-actions">
-          <button id="btn-bonus-next" type="button" class="secondary-btn">Another Question ✨</button>
+          <button id="btn-bonus-retry" type="button" class="win-retry-btn" style="display:none;flex:1 1 130px;padding:11px 14px;border-radius:14px;font-size:14px;">Retry Submit</button>
           <button id="btn-bonus-continue" type="button" class="primary-btn">Continue Playing →</button>
         </div>
       </div>
@@ -1543,7 +1675,7 @@
         <li><strong>Swipe or drag</strong> across the letter wheel to connect letters into words.</li>
         <li><strong>Keyboard support:</strong> Type letters directly, press <strong>Enter</strong> to submit, <strong>Backspace</strong> to undo, or <strong>Space</strong> to shuffle.</li>
         <li><strong>2,000 Unique Words:</strong> Progress smoothly through A1 Basic, A2 Elementary, B1 Intermediate, B2 Upper-Intermediate, C1 Advanced, and Mastery cycles up to Level 2,000.</li>
-        <li><strong>Bonus Challenges:</strong> Earn extra coins from dictionary bonus words (+5 coins) and Bonus English Questions every 4 levels (+30 coins).</li>
+        <li><strong>Bonus Challenges:</strong> Earn extra coins from dictionary bonus words (+5 coins) and unlock <strong>1 Bonus Question after every 5 completed levels</strong> (one attempt per milestone, saved permanently).</li>
       </ul>
       <button class="primary-btn" data-close="modal-help">Got It</button>
     </div>
@@ -1732,6 +1864,7 @@
       completedWordLastLevel: {},
       answeredBonusIds: [],
       bonusAttemptCount: 0,
+      bonusMilestones: {},
       activeMasteryBaseLevel: null,
       ownedItems: [],
       wheelLetters: []
@@ -1749,6 +1882,18 @@
       highestUnlockedLevel: 2000,
       pointsPerLevel: 10,
       completedLevels: {},
+      completedCount: 0,
+      levelScore: 0,
+      bonusScore: 0,
+      totalScore: 0,
+      bonusPointsPerQuestion: 10,
+      bonusQuestions: {},
+      activeBonus: null,
+      nextBonusAtLevel: 5,
+      levelsUntilNextBonus: 5,
+      syncState: 'idle',
+      syncError: '',
+      lastCompletedLvl: null,
       levelStartTime: performance.now()
     };
 
@@ -1761,7 +1906,8 @@
         ...DEFAULT_STATE,
         completedWords: [],
         completedWordLastLevel: {},
-        answeredBonusIds: []
+        answeredBonusIds: [],
+        bonusMilestones: {}
       };
       try {
         const raw = localStorage.getItem(getGowStorageKey());
@@ -1779,6 +1925,7 @@
               completedWords: Array.isArray(parsed.completedWords) ? parsed.completedWords : [],
               completedWordLastLevel: (parsed.completedWordLastLevel && typeof parsed.completedWordLastLevel === 'object') ? parsed.completedWordLastLevel : {},
               answeredBonusIds: Array.isArray(parsed.answeredBonusIds) ? parsed.answeredBonusIds : [],
+              bonusMilestones: (parsed.bonusMilestones && typeof parsed.bonusMilestones === 'object') ? parsed.bonusMilestones : {},
               ownedItems: Array.isArray(parsed.ownedItems) ? parsed.ownedItems : [],
               wheelLetters: Array.isArray(parsed.wheelLetters) ? parsed.wheelLetters : []
             };
@@ -1822,6 +1969,93 @@
       return lvlId > edtechra.highestUnlockedLevel;
     }
 
+    function autoLockStandaloneSkippedMilestones(completedCount) {
+      if (!state.bonusMilestones || typeof state.bonusMilestones !== 'object') {
+        state.bonusMilestones = {};
+      }
+      let changed = false;
+      for (let m = 5; m < completedCount; m += 5) {
+        const key = String(m);
+        if (!state.bonusMilestones[key]) {
+          const bonusNum = m / 5;
+          const q = bonusQuestions && bonusQuestions.length ? bonusQuestions[(bonusNum - 1) % bonusQuestions.length] : null;
+          state.bonusMilestones[key] = {
+            milestone: m,
+            bonusNumber: bonusNum,
+            questionId: q ? q.id : `bq-${m}`,
+            status: 'skipped',
+            selectedOption: null,
+            correctOption: q ? q.answer : null,
+            isCorrect: false,
+            bonusPointsAwarded: 0,
+            attemptedAt: new Date().toISOString(),
+            locked: true
+          };
+          changed = true;
+        }
+      }
+      if (changed) saveState(true);
+    }
+
+    function getCurrentBonusStatus() {
+      if (edtechra.active && edtechra.mode === 'student') {
+        const completedCount = Number(edtechra.completedCount || 0);
+        const isMilestone = completedCount > 0 && completedCount % 5 === 0;
+        const rec = isMilestone ? (edtechra.bonusQuestions?.[String(completedCount)] || null) : null;
+        const activeBonus = edtechra.activeBonus || null;
+        const eligible = Boolean(activeBonus && isMilestone && !rec);
+        const nextAt = Number(edtechra.nextBonusAtLevel || ((Math.floor(completedCount / 5) + 1) * 5));
+        const untilNext = eligible ? 0 : Math.max(0, Number(edtechra.levelsUntilNextBonus ?? (nextAt - completedCount)));
+        return {
+          eligible,
+          activeBonus: eligible ? activeBonus : null,
+          completedCount,
+          nextBonusAtLevel: nextAt,
+          levelsUntilNextBonus: untilNext,
+          alreadyAttemptedCurrent: Boolean(isMilestone && rec),
+          lockedRecord: rec,
+          bonusNumber: isMilestone ? completedCount / 5 : Math.ceil((completedCount + 1) / 5)
+        };
+      }
+
+      const completedCount = Array.isArray(state.completedLevels) ? state.completedLevels.length : 0;
+      autoLockStandaloneSkippedMilestones(completedCount);
+      const isMilestone = completedCount > 0 && completedCount % 5 === 0;
+      const rec = isMilestone ? (state.bonusMilestones?.[String(completedCount)] || null) : null;
+      const eligible = isMilestone && !rec && bonusQuestions.length > 0;
+      let activeBonus = null;
+      if (eligible) {
+        const bonusNumber = completedCount / 5;
+        const q = bonusQuestions[(bonusNumber - 1) % bonusQuestions.length];
+        if (q) {
+          activeBonus = {
+            milestone: completedCount,
+            bonusNumber,
+            questionId: q.id,
+            cefr: q.cefr,
+            tier: q.tier,
+            category: q.category,
+            prompt: q.prompt,
+            options: [...q.options],
+            maxBonusPoints: 10,
+            _localAnswer: q.answer,
+            _localExplanation: q.explanation
+          };
+        }
+      }
+      const nextAt = eligible ? completedCount : (Math.floor(completedCount / 5) + 1) * 5;
+      return {
+        eligible,
+        activeBonus,
+        completedCount,
+        nextBonusAtLevel: nextAt,
+        levelsUntilNextBonus: eligible ? 0 : Math.max(0, nextAt - completedCount),
+        alreadyAttemptedCurrent: Boolean(isMilestone && rec),
+        lockedRecord: rec,
+        bonusNumber: isMilestone ? completedCount / 5 : Math.ceil((completedCount + 1) / 5)
+      };
+    }
+
     function applyGowCampaignState(cs, requestedStartLevel) {
       if (!cs || typeof cs !== 'object') return;
       const maxLvls = Math.max(1, Number(cs.totalLevels || 2000));
@@ -1831,6 +2065,17 @@
       edtechra.highestUnlockedLevel = Math.max(0, Number(cs.highestUnlockedLevel ?? edtechra.releasedStart));
       edtechra.pointsPerLevel = Math.max(0, Number(cs.pointsPerLevel ?? 10));
       edtechra.completedLevels = (cs.completedLevels && typeof cs.completedLevels === 'object') ? cs.completedLevels : {};
+      edtechra.completedCount = Number(cs.completedCount ?? Object.keys(edtechra.completedLevels).length);
+      edtechra.levelScore = Number(cs.levelScore ?? Object.values(edtechra.completedLevels).reduce((s, r) => s + Number(r?.scoreEarned || 0), 0));
+      edtechra.bonusScore = Number(cs.bonusScore ?? 0);
+      edtechra.totalScore = Number(cs.totalScore ?? (edtechra.levelScore + edtechra.bonusScore));
+      edtechra.bonusPointsPerQuestion = Number(cs.bonusPointsPerQuestion || edtechra.pointsPerLevel || 10);
+      edtechra.bonusQuestions = (cs.bonusQuestions && typeof cs.bonusQuestions === 'object') ? cs.bonusQuestions : {};
+      edtechra.activeBonus = cs.activeBonus || null;
+      edtechra.nextBonusAtLevel = Number(cs.nextBonusAtLevel || ((Math.floor(edtechra.completedCount / 5) + 1) * 5));
+      edtechra.levelsUntilNextBonus = edtechra.activeBonus
+        ? 0
+        : Math.max(0, Number(cs.levelsUntilNextBonus ?? (edtechra.nextBonusAtLevel - edtechra.completedCount)));
 
       const hydrated = [];
       const completedSet = new Set(state.completedWords);
@@ -1884,6 +2129,9 @@
         buildLevel(true);
       }
       updateHUD();
+      if (document.getElementById('modal-win')?.classList.contains('open')) {
+        updateWinModalSyncUI();
+      }
     }
 
     function getLandForLevel(lvlId, cefr) {
@@ -2118,11 +2366,13 @@
     let gridCols = 0;
     let selectionResetTimer = null;
     let autoBonusTimer = null;
+    let winHandledForLevel = null;
 
     function buildLevel(resetProgress = true) {
       if (!vocabReady) return;
       clearTimeout(selectionResetTimer);
       clearTimeout(autoBonusTimer);
+      winHandledForLevel = null;
 
       const maxLvls = edtechra.totalLevels || 2000;
       if (state.levelIdx < 0 || state.levelIdx >= maxLvls) {
@@ -2546,15 +2796,100 @@
       syncWheelSelection();
     }
 
+    function updateWinModalSyncUI() {
+      const lvl = edtechra.lastCompletedLvl || currentLevel;
+      if (!lvl) return;
+
+      const syncCard = document.getElementById('win-sync-card');
+      const bonusBtn = document.getElementById('btn-win-bonus');
+      const nextBtn = document.getElementById('btn-next-level');
+      const subtitleEl = document.getElementById('win-subtitle');
+      const isStudentMode = edtechra.active && edtechra.mode === 'student';
+
+      if (!isStudentMode) {
+        syncCard.style.display = 'none';
+        const bonusStatus = getCurrentBonusStatus();
+        if (bonusStatus.eligible && bonusStatus.activeBonus) {
+          bonusBtn.textContent = `🌟 Unlock Bonus Question #${bonusStatus.activeBonus.bonusNumber}`;
+          bonusBtn.style.display = 'block';
+          subtitleEl.textContent = `5 levels complete! Bonus Question #${bonusStatus.activeBonus.bonusNumber} is unlocked!`;
+        } else {
+          bonusBtn.style.display = 'none';
+          subtitleEl.textContent = `${lvl.isMastery ? 'Mastery Mode' : `${lvl.cefr} · ${lvl.tier}`} solved! ${bonusStatus.levelsUntilNextBonus} more level${bonusStatus.levelsUntilNextBonus === 1 ? '' : 's'} until Bonus Question #${bonusStatus.bonusNumber}.`;
+        }
+        nextBtn.disabled = false;
+        nextBtn.textContent = lvl.id >= (edtechra.totalLevels || 2000) ? 'Replay Level 1 →' : 'Next Level →';
+        return;
+      }
+
+      syncCard.style.display = 'block';
+      const syncStatusEl = document.getElementById('win-sync-status');
+      const syncTextEl = document.getElementById('win-sync-text');
+      const retryBtn = document.getElementById('win-retry-sync');
+
+      document.getElementById('win-pts-level').textContent = String(edtechra.levelScore || edtechra.pointsPerLevel || 10);
+      document.getElementById('win-pts-bonus').textContent = String(edtechra.bonusScore || 0);
+      document.getElementById('win-pts-total').textContent = String(edtechra.totalScore || 0);
+
+      const atTeacherCap = lvl.id >= edtechra.releasedEnd && edtechra.releasedEnd < edtechra.totalLevels;
+      if (edtechra.syncState === 'saving') {
+        syncStatusEl.className = 'win-sync-status saving';
+        syncTextEl.textContent = '⏳ Saving score to classroom leaderboard...';
+        retryBtn.style.display = 'none';
+        bonusBtn.style.display = 'none';
+        nextBtn.disabled = true;
+        nextBtn.textContent = 'Saving Score…';
+        subtitleEl.textContent = 'Recording your completion and checking milestone rewards…';
+      } else if (edtechra.syncState === 'error') {
+        syncStatusEl.className = 'win-sync-status error';
+        syncTextEl.textContent = edtechra.syncError || '⚠️ Could not sync score to leaderboard.';
+        retryBtn.style.display = 'inline-block';
+        bonusBtn.style.display = 'none';
+        nextBtn.disabled = true;
+        nextBtn.textContent = 'Sync Score to Continue';
+        subtitleEl.textContent = 'Your progress is saved safely locally. Tap Retry Sync above to update the leaderboard.';
+      } else {
+        syncStatusEl.className = 'win-sync-status saved';
+        const ptsNow = Number(edtechra.lastPointsAwarded ?? 0);
+        syncTextEl.textContent = ptsNow > 0
+          ? `✅ Saved to Classroom Leaderboard (+${ptsNow} pts · Total: ${edtechra.totalScore} pts)`
+          : `✅ Classroom Leaderboard Synced · Activity Total: ${edtechra.totalScore} pts`;
+        retryBtn.style.display = 'none';
+
+        const bonusStatus = getCurrentBonusStatus();
+        if (bonusStatus.eligible && bonusStatus.activeBonus) {
+          bonusBtn.textContent = `🌟 Unlock Bonus Question #${bonusStatus.activeBonus.bonusNumber}`;
+          bonusBtn.style.display = 'block';
+          subtitleEl.textContent = `5 levels complete! Answer Bonus Question #${bonusStatus.activeBonus.bonusNumber} for +${bonusStatus.activeBonus.maxBonusPoints} bonus points!`;
+        } else {
+          bonusBtn.style.display = 'none';
+          if (atTeacherCap) {
+            document.getElementById('win-title').textContent = "🎉 You've completed all the available levels!";
+            subtitleEl.textContent = `Final Activity Score: ${edtechra.totalScore} pts (${edtechra.levelScore} level + ${edtechra.bonusScore} bonus).`;
+          } else {
+            subtitleEl.textContent = `Activity Total: ${edtechra.totalScore} pts · ${bonusStatus.levelsUntilNextBonus} level${bonusStatus.levelsUntilNextBonus === 1 ? '' : 's'} until Bonus #${bonusStatus.bonusNumber}.`;
+          }
+        }
+        nextBtn.disabled = false;
+        nextBtn.textContent = atTeacherCap ? 'Back to Classroom' : (lvl.id >= edtechra.totalLevels ? 'Replay Level 1 →' : 'Next Level →');
+      }
+    }
+
     function checkWin() {
       const lvl = currentLevel;
       if (!lvl || state.solvedWords.length < lvl.words.length) return;
+      if (winHandledForLevel === lvl.id) return;
+      winHandledForLevel = lvl.id;
 
       if (!state.completedLevels.includes(lvl.id)) {
         state.completedLevels.push(lvl.id);
       }
       for (const w of state.solvedWords) {
         recordDiscovered(w, true);
+      }
+
+      if (!edtechra.active || edtechra.mode !== 'student') {
+        autoLockStandaloneSkippedMilestones(state.completedLevels.length);
       }
 
       const reward = 25;
@@ -2565,10 +2900,13 @@
       playWinFanfare();
       launchConfetti(false);
 
+      edtechra.lastCompletedLvl = lvl;
+
       if (edtechra.active && edtechra.mode === 'student') {
-        if (lvl.id >= edtechra.highestUnlockedLevel && lvl.id < edtechra.releasedEnd) {
-          edtechra.highestUnlockedLevel = lvl.id + 1;
-        }
+        edtechra.syncState = 'saving';
+        edtechra.syncError = '';
+        edtechra.lastPointsAwarded = 0;
+
         const elapsedSec = Math.max(1, Math.round((performance.now() - (edtechra.levelStartTime || performance.now())) / 1000));
         const lvlMax = Math.max(1, edtechra.pointsPerLevel || 10);
         try {
@@ -2594,20 +2932,9 @@
         } catch (_) {}
       }
 
-      const atTeacherCap = edtechra.active && edtechra.mode === 'student' && lvl.id >= edtechra.releasedEnd && edtechra.releasedEnd < edtechra.totalLevels;
-      if (atTeacherCap) {
-        document.getElementById('win-title').textContent = "🎉 You've completed all the available levels!";
-        document.getElementById('win-subtitle').textContent = 'Wait for your teacher to unlock the next challenge.';
-        document.getElementById('btn-next-level').textContent = 'Back to Classroom';
-      } else {
-        document.getElementById('win-title').textContent = `Level ${lvl.id} Complete!`;
-        document.getElementById('win-subtitle').textContent =
-          lvl.id % 4 === 0
-            ? 'Awesome work! A Bonus Challenge awaits.'
-            : `${lvl.isMastery ? 'Mastery Mode' : `${lvl.cefr} · ${lvl.tier}`} solved! Ready for the next puzzle.`;
-        document.getElementById('btn-next-level').textContent = lvl.id >= edtechra.totalLevels ? 'Replay Level 1 →' : 'Next Level →';
-      }
+      document.getElementById('win-title').textContent = `Level ${lvl.id} Complete!`;
       document.getElementById('win-reward').textContent = `+${reward} Coins`;
+      updateWinModalSyncUI();
       openModal('modal-win');
     }
 
@@ -2660,6 +2987,27 @@
       const uniqueCount = Math.min(2000, new Set(state.discoveredWords).size);
       document.getElementById('hud-vocab-count').textContent = `${uniqueCount}/2000`;
       document.getElementById('btn-sound').textContent = state.soundOn ? '🔊' : '🔇';
+
+      const bonusBtn = document.getElementById('btn-grammar');
+      const bonusBadge = document.getElementById('bonus-quiz-badge');
+      if (bonusBtn && bonusBadge) {
+        const bStatus = getCurrentBonusStatus();
+        if (bStatus.eligible && bStatus.activeBonus) {
+          bonusBtn.classList.remove('bonus-locked');
+          bonusBtn.classList.add('bonus-unlocked');
+          bonusBtn.title = `Bonus Question #${bStatus.activeBonus.bonusNumber} Unlocked!`;
+          bonusBadge.classList.remove('locked-badge');
+          bonusBadge.textContent = `#${bStatus.activeBonus.bonusNumber}!`;
+        } else {
+          bonusBtn.classList.add('bonus-locked');
+          bonusBtn.classList.remove('bonus-unlocked');
+          bonusBtn.title = bStatus.alreadyAttemptedCurrent
+            ? `Bonus #${bStatus.bonusNumber} locked — complete ${bStatus.levelsUntilNextBonus} more levels`
+            : `Complete ${bStatus.levelsUntilNextBonus} more level${bStatus.levelsUntilNextBonus === 1 ? '' : 's'} to unlock Bonus #${bStatus.bonusNumber}`;
+          bonusBadge.classList.add('locked-badge');
+          bonusBadge.textContent = `🔒 ${bStatus.levelsUntilNextBonus}`;
+        }
+      }
     }
 
     // Modal Open / Close Helpers
@@ -2953,27 +3301,14 @@
     }
 
     // =========================================================================
-    // Redesigned Bonus Question Panel Logic
+    // Strict 5-Level Bonus Question Panel Logic (One Attempt Per Milestone)
     // =========================================================================
     let currentBonusQuiz = null;
     let bonusAnswered = false;
-    let bonusWrongCount = 0;
-
-    function pickNextBonusQuestion() {
-      if (!bonusQuestions || bonusQuestions.length === 0) return null;
-      let answeredSet = new Set(state.answeredBonusIds || []);
-      if (answeredSet.size >= bonusQuestions.length) {
-        state.answeredBonusIds = [];
-        answeredSet = new Set();
-      }
-      const curCefr = currentLevel ? currentLevel.cefr : 'A1';
-      let pool = bonusQuestions.filter(q => q.cefr === curCefr && !answeredSet.has(q.id));
-      if (pool.length === 0) {
-        pool = bonusQuestions.filter(q => !answeredSet.has(q.id));
-      }
-      if (pool.length === 0) pool = bonusQuestions;
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
+    let bonusSubmitting = false;
+    let openedBonusFromWin = false;
+    let pendingBonusAttempt = null;
+    let activeBonusOptionBtns = [];
 
     function renderPromptWithBlank(el, promptText) {
       el.classList.toggle('is-long', promptText.length > 125);
@@ -2991,21 +3326,183 @@
       el.replaceChildren(frag);
     }
 
-    function currentBonusReward() {
-      const base = Number(currentBonusQuiz?.bonusCoins || 30);
-      if (bonusWrongCount === 0) return base;
-      if (bonusWrongCount === 1) return Math.max(10, base - 10);
-      return 10;
+    function applyBonusSubmissionResult(res) {
+      if (!res) return;
+      bonusSubmitting = false;
+      const fbEl = document.getElementById('grammar-feedback');
+      const hintEl = document.getElementById('bonus-footer-hint');
+      const actionsEl = document.getElementById('bonus-footer-actions');
+      const retryBtn = document.getElementById('btn-bonus-retry');
+      const continueBtn = document.getElementById('btn-bonus-continue');
+      const skipBox = document.getElementById('bonus-skip-confirm');
+      skipBox.classList.remove('visible');
+
+      if (!res.success && !res.alreadyAttempted && !res.locked) {
+        // Transient network / server failure: lock selected option & show safe Retry button
+        hintEl.style.display = 'none';
+        actionsEl.classList.add('visible');
+        retryBtn.style.display = 'inline-block';
+        continueBtn.style.display = 'none';
+        fbEl.className = 'bonus-q-feedback visible is-wrong';
+        const fbHead = document.createElement('div');
+        fbHead.className = 'fb-head';
+        fbHead.textContent = 'Connection issue — answer not saved yet';
+        const fbDesc = document.createElement('div');
+        fbDesc.textContent = res.error || 'Tap Retry Submit to save your bonus question attempt cleanly.';
+        fbEl.replaceChildren(fbHead, fbDesc);
+        return;
+      }
+
+      // Locked (either freshly graded OR already attempted)
+      bonusAnswered = true;
+      pendingBonusAttempt = null;
+      retryBtn.style.display = 'none';
+      continueBtn.style.display = 'inline-block';
+
+      if (res.status === 'skipped') {
+        closeModal('modal-grammar');
+        showToast(`Bonus Question #${res.bonusNumber || ''} skipped and locked.`);
+        finishAfterBonusClose();
+        return;
+      }
+
+      const selIdx = res.selectedOption !== null && res.selectedOption !== undefined ? Number(res.selectedOption) : null;
+      const corIdx = res.correctOption !== null && res.correctOption !== undefined ? Number(res.correctOption) : null;
+
+      activeBonusOptionBtns.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.setAttribute('aria-disabled', 'true');
+        btn.classList.remove('is-muted', 'is-correct', 'is-wrong');
+        const statusEl = btn.querySelector('.opt-status');
+        if (corIdx !== null && idx === corIdx) {
+          btn.classList.add('is-correct');
+          if (statusEl) statusEl.textContent = '✓';
+        } else if (selIdx !== null && idx === selIdx && !res.isCorrect) {
+          btn.classList.add('is-wrong');
+          if (statusEl) statusEl.textContent = '✗';
+        } else {
+          btn.classList.add('is-muted');
+          if (statusEl) statusEl.textContent = '';
+        }
+      });
+
+      const isStudentMode = edtechra.active && edtechra.mode === 'student';
+      const ptsAwarded = Number(res.bonusPointsAwarded || 0);
+      const isAlreadyLockedNotice = Boolean(res.alreadyAttempted && !res.success);
+
+      if (res.isCorrect && !isAlreadyLockedNotice) {
+        state.coins += 30;
+        playWinFanfare();
+        launchConfetti(true);
+        updateHUD();
+        saveState(true);
+      } else if (!isAlreadyLockedNotice) {
+        playErrorSound();
+      }
+
+      fbEl.className = `bonus-q-feedback visible ${res.isCorrect ? 'is-correct' : 'is-wrong'}`;
+      const fbHead = document.createElement('div');
+      fbHead.className = 'fb-head';
+      const fbTitle = document.createElement('span');
+      fbTitle.textContent = isAlreadyLockedNotice
+        ? '🔒 Milestone Already Locked'
+        : res.isCorrect
+          ? '🎉 Correct Answer!'
+          : 'Not quite — Milestone Locked';
+      const fbBadge = document.createElement('span');
+      fbBadge.className = 'fb-points-badge';
+      if (!res.isCorrect) fbBadge.style.background = '#dc2626';
+      fbBadge.textContent = isStudentMode
+        ? (res.isCorrect ? `+${ptsAwarded} Leaderboard Pts · +30 Coins` : '0 Bonus Pts · Next at +5 Levels')
+        : (res.isCorrect ? '+30 Coins' : '0 Bonus Coins');
+      fbHead.append(fbTitle, fbBadge);
+
+      const fbDesc = document.createElement('div');
+      fbDesc.textContent = res.error
+        ? res.error
+        : (res.explanation || (res.isCorrect ? 'Great job!' : 'Review the correct answer highlighted above.'));
+      fbEl.replaceChildren(fbHead, fbDesc);
+
+      hintEl.style.display = 'none';
+      actionsEl.classList.add('visible');
     }
 
-    function loadBonusQuestionIntoModal() {
-      const quiz = pickNextBonusQuestion();
-      if (!quiz) return;
+    function submitBonusChoice(selectedIdx, isSkipped = false) {
+      if (!currentBonusQuiz || bonusAnswered || bonusSubmitting) return;
+      bonusSubmitting = true;
+      document.getElementById('bonus-skip-confirm').classList.remove('visible');
 
-      currentBonusQuiz = quiz;
+      const milestone = Number(currentBonusQuiz.milestone);
+      const bonusNumber = Number(currentBonusQuiz.bonusNumber);
+      const isStudentMode = edtechra.active && edtechra.mode === 'student';
+
+      activeBonusOptionBtns.forEach(b => {
+        b.disabled = true;
+        b.setAttribute('aria-disabled', 'true');
+      });
+
+      if (isStudentMode) {
+        pendingBonusAttempt = {
+          milestone,
+          questionId: currentBonusQuiz.questionId,
+          selectedOption: isSkipped ? null : selectedIdx,
+          skipped: Boolean(isSkipped)
+        };
+        document.getElementById('bonus-footer-hint').textContent = isSkipped
+          ? '⏳ Locking skipped milestone...'
+          : '⏳ Grading & syncing bonus points to leaderboard...';
+        try {
+          window.parent.postMessage({
+            type: 'EDTECHRA_CAMPAIGN_BONUS_SUBMIT',
+            gameId: 'game-of-words-2000',
+            milestone,
+            questionId: currentBonusQuiz.questionId,
+            selectedOption: isSkipped ? null : selectedIdx,
+            skipped: Boolean(isSkipped)
+          }, window.location.origin);
+        } catch (err) {
+          applyBonusSubmissionResult({ success: false, error: 'Unable to contact classroom host.' });
+        }
+        return;
+      }
+
+      // Standalone / Preview deterministic grading & persistent milestone lock
+      const corIdx = Number(currentBonusQuiz._localAnswer ?? 0);
+      const isCorrect = !isSkipped && selectedIdx === corIdx;
+      const rec = {
+        milestone,
+        bonusNumber,
+        questionId: currentBonusQuiz.questionId,
+        status: isSkipped ? 'skipped' : 'completed',
+        selectedOption: isSkipped ? null : selectedIdx,
+        correctOption: corIdx,
+        isCorrect,
+        bonusPointsAwarded: isCorrect ? 10 : 0,
+        explanation: currentBonusQuiz._localExplanation || '',
+        attemptedAt: new Date().toISOString(),
+        locked: true
+      };
+      if (!state.bonusMilestones || typeof state.bonusMilestones !== 'object') state.bonusMilestones = {};
+      state.bonusMilestones[String(milestone)] = rec;
+      saveState(true);
+      updateHUD();
+
+      applyBonusSubmissionResult({
+        success: true,
+        alreadyAttempted: false,
+        locked: true,
+        ...rec
+      });
+    }
+
+    function loadBonusQuestionIntoModal(activeBonus) {
+      if (!activeBonus) return;
+
+      currentBonusQuiz = activeBonus;
       bonusAnswered = false;
-      bonusWrongCount = 0;
-      state.bonusAttemptCount = Number(state.bonusAttemptCount || 0) + 1;
+      bonusSubmitting = false;
+      pendingBonusAttempt = null;
+      activeBonusOptionBtns = [];
 
       const qNumEl = document.getElementById('bonus-q-num');
       const cefrEl = document.getElementById('bonus-q-cefr');
@@ -3016,28 +3513,37 @@
       const fbEl = document.getElementById('grammar-feedback');
       const hintEl = document.getElementById('bonus-footer-hint');
       const actionsEl = document.getElementById('bonus-footer-actions');
+      const skipBox = document.getElementById('bonus-skip-confirm');
+      const retryBtn = document.getElementById('btn-bonus-retry');
+      const continueBtn = document.getElementById('btn-bonus-continue');
 
-      qNumEl.textContent = `Bonus Question #${state.bonusAttemptCount}`;
-      cefrEl.textContent = `${quiz.cefr} · ${quiz.tier}`;
-      cefrEl.className = `q-pill q-pill-cefr ${String(quiz.cefr || 'A1').toLowerCase()}`;
-      catEl.textContent = quiz.category || 'English';
-      rewardEl.textContent = `+${currentBonusReward()} Coins`;
+      qNumEl.textContent = `Bonus Question #${activeBonus.bonusNumber} (Lv ${activeBonus.milestone})`;
+      cefrEl.textContent = `${activeBonus.cefr} · ${activeBonus.tier}`;
+      cefrEl.className = `q-pill q-pill-cefr ${String(activeBonus.cefr || 'A1').toLowerCase()}`;
+      catEl.textContent = activeBonus.category || 'English';
 
-      renderPromptWithBlank(promptEl, quiz.prompt);
+      const isStudentMode = edtechra.active && edtechra.mode === 'student';
+      const maxPts = Number(activeBonus.maxBonusPoints || 10);
+      rewardEl.textContent = isStudentMode ? `+${maxPts} Pts · +30 Coins` : '+30 Coins';
 
-      const useTwoCol = Array.isArray(quiz.options) && quiz.options.every(o => String(o).length <= 22);
+      renderPromptWithBlank(promptEl, activeBonus.prompt);
+
+      const useTwoCol = Array.isArray(activeBonus.options) && activeBonus.options.every(o => String(o).length <= 22);
       optsEl.className = `bonus-q-options${useTwoCol ? ' two-col' : ''}`;
 
       fbEl.className = 'bonus-q-feedback';
       fbEl.replaceChildren();
+      skipBox.classList.remove('visible');
+      hintEl.textContent = '💡 One attempt per 5-level milestone — choose carefully!';
       hintEl.style.display = 'block';
       actionsEl.classList.remove('visible');
+      retryBtn.style.display = 'none';
+      continueBtn.style.display = 'inline-block';
 
       const LETTERS = ['A', 'B', 'C', 'D'];
       const frag = document.createDocumentFragment();
-      const optionBtns = [];
 
-      quiz.options.forEach((optText, i) => {
+      activeBonus.options.forEach((optText, i) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'bonus-opt-btn';
@@ -3055,71 +3561,9 @@
         statusSpan.setAttribute('aria-hidden', 'true');
 
         btn.append(letterSpan, textSpan, statusSpan);
-        optionBtns.push(btn);
+        activeBonusOptionBtns.push(btn);
 
-        btn.addEventListener('click', () => {
-          if (bonusAnswered || btn.disabled) return;
-
-          if (i === quiz.answer) {
-            // Lock immediately to prevent duplicate clicks & coin farming
-            bonusAnswered = true;
-            optionBtns.forEach(b => {
-              b.disabled = true;
-              b.setAttribute('aria-disabled', 'true');
-              if (b !== btn) b.classList.add('is-muted');
-            });
-
-            btn.classList.add('is-correct');
-            statusSpan.textContent = '✓';
-
-            const earned = currentBonusReward();
-            state.coins += earned;
-            if (!state.answeredBonusIds.includes(quiz.id)) {
-              state.answeredBonusIds.push(quiz.id);
-            }
-
-            playWinFanfare();
-            launchConfetti(true);
-            updateHUD();
-            saveState(true);
-
-            fbEl.className = 'bonus-q-feedback visible is-correct';
-            const fbHead = document.createElement('div');
-            fbHead.className = 'fb-head';
-            const fbTitle = document.createElement('span');
-            fbTitle.textContent = bonusWrongCount === 0 ? '🎉 First-Try Brilliant!' : '🌟 Correct Answer!';
-            const fbBadge = document.createElement('span');
-            fbBadge.className = 'fb-points-badge';
-            fbBadge.textContent = `+${earned} Bonus Coins`;
-            fbHead.append(fbTitle, fbBadge);
-
-            const fbDesc = document.createElement('div');
-            fbDesc.textContent = quiz.explanation || 'Great job solving this English bonus challenge!';
-            fbEl.replaceChildren(fbHead, fbDesc);
-
-            hintEl.style.display = 'none';
-            actionsEl.classList.add('visible');
-          } else {
-            bonusWrongCount++;
-            btn.disabled = true;
-            btn.setAttribute('aria-disabled', 'true');
-            btn.classList.add('is-wrong');
-            statusSpan.textContent = '✗';
-
-            const nextReward = currentBonusReward();
-            rewardEl.textContent = `+${nextReward} Coins`;
-            playErrorSound();
-
-            fbEl.className = 'bonus-q-feedback visible is-wrong';
-            const fbHead = document.createElement('div');
-            fbHead.className = 'fb-head';
-            fbHead.textContent = 'Not quite! Give another option a try.';
-            const fbDesc = document.createElement('div');
-            fbDesc.textContent = `You can still earn +${nextReward} bonus coins for solving this question.`;
-            fbEl.replaceChildren(fbHead, fbDesc);
-          }
-        });
-
+        btn.addEventListener('click', () => submitBonusChoice(i, false));
         frag.appendChild(btn);
       });
 
@@ -3127,13 +3571,48 @@
       document.querySelector('.bonus-q-body').scrollTop = 0;
     }
 
-    function openGrammarModal() {
+    function openGrammarModal(fromWin = false) {
       if (!vocabReady || !bonusQuestions.length) {
         showToast('Bonus questions are still loading…');
         return;
       }
-      loadBonusQuestionIntoModal();
+      const status = getCurrentBonusStatus();
+      if (!status.eligible || !status.activeBonus) {
+        if (status.alreadyAttemptedCurrent) {
+          showToast(`🔒 Bonus Question #${status.bonusNumber} has already been attempted and locked! Complete ${status.levelsUntilNextBonus} more levels for the next bonus.`);
+        } else {
+          showToast(`🔒 Complete ${status.levelsUntilNextBonus} more level${status.levelsUntilNextBonus === 1 ? '' : 's'} (reach Level ${status.nextBonusAtLevel}) to unlock Bonus Question #${status.bonusNumber}!`);
+        }
+        playErrorSound();
+        return;
+      }
+      openedBonusFromWin = Boolean(fromWin);
+      loadBonusQuestionIntoModal(status.activeBonus);
       openModal('modal-grammar');
+    }
+
+    function finishAfterBonusClose() {
+      if (!openedBonusFromWin) return;
+      openedBonusFromWin = false;
+      const lvl = edtechra.lastCompletedLvl || currentLevel;
+      if (!lvl) return;
+      if (edtechra.active && edtechra.mode === 'student' && lvl.id >= edtechra.releasedEnd && edtechra.releasedEnd < edtechra.totalLevels) {
+        try { window.parent.postMessage({ type: 'EDTECHRA_GAME_EXIT', gameId: 'game-of-words-2000' }, window.location.origin); } catch (_) {}
+        return;
+      }
+      const total = edtechra.totalLevels || 2000;
+      state.levelIdx = (state.levelIdx + 1) % total;
+      buildLevel(true);
+    }
+
+    function requestCloseBonusModal() {
+      if (bonusSubmitting) return;
+      if (bonusAnswered || !currentBonusQuiz) {
+        closeModal('modal-grammar');
+        finishAfterBonusClose();
+        return;
+      }
+      document.getElementById('bonus-skip-confirm').classList.toggle('visible');
     }
 
     // =========================================================================
@@ -3329,6 +3808,23 @@
         if (msg.campaignState) {
           applyGowCampaignState(msg.campaignState, null);
         }
+      } else if (msg.type === 'EDTECHRA_CAMPAIGN_SYNC_STATUS') {
+        edtechra.syncState = msg.status || 'idle';
+        edtechra.syncError = msg.error || '';
+        if (msg.pointsAwarded !== undefined) edtechra.lastPointsAwarded = Number(msg.pointsAwarded || 0);
+        if (msg.levelPointsEarned !== undefined) edtechra.levelScore = Number(msg.levelPointsEarned || 0);
+        if (msg.bonusPointsEarned !== undefined) edtechra.bonusScore = Number(msg.bonusPointsEarned || 0);
+        if (msg.totalPointsEarned !== undefined) edtechra.totalScore = Number(msg.totalPointsEarned || 0);
+        if (msg.campaignState) {
+          applyGowCampaignState(msg.campaignState, null);
+        } else if (document.getElementById('modal-win')?.classList.contains('open')) {
+          updateWinModalSyncUI();
+        }
+      } else if (msg.type === 'EDTECHRA_CAMPAIGN_BONUS_RESULT') {
+        if (msg.campaignState) {
+          applyGowCampaignState(msg.campaignState, null);
+        }
+        applyBonusSubmissionResult(msg);
       }
     }
     window.addEventListener('message', handleParentMessage);
@@ -3439,7 +3935,8 @@
         if (e.key === 'Escape') {
           const openModalEl = document.querySelector('.modal-backdrop.open');
           if (openModalEl) {
-            closeModal(openModalEl.id);
+            if (openModalEl.id === 'modal-grammar') requestCloseBonusModal();
+            else closeModal(openModalEl.id);
           }
           return;
         }
@@ -3498,18 +3995,56 @@
         openModal('modal-bonus');
       });
 
-      document.getElementById('btn-grammar').addEventListener('click', openGrammarModal);
-      document.getElementById('btn-bonus-next').addEventListener('click', () => {
-        playClickSound();
-        loadBonusQuestionIntoModal();
+      document.getElementById('btn-grammar').addEventListener('click', () => openGrammarModal(false));
+      document.getElementById('btn-bonus-close').addEventListener('click', requestCloseBonusModal);
+      document.getElementById('btn-skip-stay').addEventListener('click', () => {
+        document.getElementById('bonus-skip-confirm').classList.remove('visible');
+      });
+      document.getElementById('btn-skip-confirm-lock').addEventListener('click', () => {
+        submitBonusChoice(null, true);
+      });
+      document.getElementById('btn-bonus-retry').addEventListener('click', () => {
+        if (!pendingBonusAttempt || bonusSubmitting) return;
+        bonusSubmitting = true;
+        document.getElementById('btn-bonus-retry').style.display = 'none';
+        document.getElementById('grammar-feedback').className = 'bonus-q-feedback visible is-correct';
+        document.getElementById('grammar-feedback').textContent = '⏳ Retrying bonus submission...';
+        try {
+          window.parent.postMessage({
+            type: 'EDTECHRA_CAMPAIGN_BONUS_SUBMIT',
+            gameId: 'game-of-words-2000',
+            ...pendingBonusAttempt
+          }, window.location.origin);
+        } catch (_) {
+          applyBonusSubmissionResult({ success: false, error: 'Retry failed. Please check connection.' });
+        }
       });
       document.getElementById('btn-bonus-continue').addEventListener('click', () => {
         closeModal('modal-grammar');
+        finishAfterBonusClose();
+      });
+
+      document.getElementById('btn-win-bonus').addEventListener('click', () => {
+        closeModal('modal-win');
+        openGrammarModal(true);
+      });
+
+      document.getElementById('win-retry-sync').addEventListener('click', () => {
+        if (!edtechra.active || edtechra.mode !== 'student') return;
+        edtechra.syncState = 'saving';
+        edtechra.syncError = '';
+        updateWinModalSyncUI();
+        try {
+          window.parent.postMessage({ type: 'EDTECHRA_CAMPAIGN_RETRY_SYNC', gameId: 'game-of-words-2000' }, window.location.origin);
+        } catch (_) {}
       });
 
       document.getElementById('btn-help').addEventListener('click', () => openModal('modal-help'));
 
       document.getElementById('btn-next-level').addEventListener('click', () => {
+        if (edtechra.active && edtechra.mode === 'student' && edtechra.syncState !== 'saved') {
+          return;
+        }
         const justFinishedId = currentLevel.id;
         closeModal('modal-win');
         if (edtechra.active && edtechra.mode === 'student' && justFinishedId >= edtechra.releasedEnd && edtechra.releasedEnd < edtechra.totalLevels) {
@@ -3519,10 +4054,6 @@
         const total = edtechra.totalLevels || 2000;
         state.levelIdx = (state.levelIdx + 1) % total;
         buildLevel(true);
-        if (justFinishedId % 4 === 0) {
-          clearTimeout(autoBonusTimer);
-          autoBonusTimer = setTimeout(openGrammarModal, 320);
-        }
       });
 
       document.querySelectorAll('[data-close]').forEach(btn => {

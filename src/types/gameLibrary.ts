@@ -314,6 +314,33 @@ export interface CampaignDifficultyPathState {
   completedLevels: Record<string, CompletedLevelRecord & { stars?: number; difficulty?: string }>;
 }
 
+export interface CampaignBonusQuestionRecord {
+  milestone: number;
+  bonusNumber: number;
+  questionId: string;
+  status: 'completed' | 'skipped';
+  selectedOption: number | null;
+  correctOption: number | null;
+  isCorrect: boolean;
+  bonusPointsAwarded: number;
+  maxBonusPoints: number;
+  explanation?: string;
+  attemptedAt: string;
+  locked: boolean;
+}
+
+export interface CampaignActiveBonusQuestion {
+  milestone: number;
+  bonusNumber: number;
+  questionId: string;
+  cefr: string;
+  tier: string;
+  category: string;
+  prompt: string;
+  options: string[];
+  maxBonusPoints: number;
+}
+
 export interface CampaignProgressState {
   assignmentId: string;
   classroomId: string;
@@ -333,9 +360,19 @@ export interface CampaignProgressState {
   completedCount: number;
   completedInReleased: number;
   completedAllReleased: boolean;
+  levelScore?: number;
+  bonusScore?: number;
   totalScore: number;
   totalTimeSeconds: number;
   completedLevels: Record<string, CompletedLevelRecord & { stars?: number }>;
+  bonusInterval?: number;
+  bonusPointsPerQuestion?: number;
+  bonusQuestions?: Record<string, CampaignBonusQuestionRecord>;
+  bonusAttemptedCount?: number;
+  bonusCorrectCount?: number;
+  activeBonus?: CampaignActiveBonusQuestion | null;
+  nextBonusAtLevel?: number;
+  levelsUntilNextBonus?: number;
 }
 
 export interface CampaignAnalyticsStudentRow {

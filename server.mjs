@@ -128,7 +128,12 @@ import {
   applyReleaseAction,
   resolveDifficultyReleases,
   computeDifficultyCampaignProgress,
-  validateDifficultyLevelAccess
+  validateDifficultyLevelAccess,
+  parseCampaignSubmissionData,
+  autoLockSkippedPriorMilestones,
+  getDeterministicBonusQuestion,
+  resolveBonusPointsPerQuestion,
+  validateCampaignBonusSubmission
 } from './server/campaignGamesService.mjs';
 import {
   getPriorityAppPreference,
@@ -211,10 +216,9 @@ dotenv.config({ path: path.resolve(__dirname, '.env') });
 const app = express();
 const PORT = process.env.PORT || 3005;
 
-app.use(cors());
-// Accept raw Atom XML from YouTube PubSubHubbub webhooks, as well as JSON
-app.use(express.text({ type: ['application/atom+xml', 'application/xml', 'text/xml', 'text/plain'] }));
-app.use(express.json({ limit: '20mb' }));
+app.use(cors({
+  exposedHeaders: ['Content-Range', 'Range', 'X-Supabase-Api-Version', 'Preference-Applied']
+}));
 
 // Helper: Strip invisible BOM (Byte Order Mark) and whitespace from env var values.
 // BOM characters (U+FEFF) can be silently introduced when pasting values into hosting
@@ -223,9 +227,160 @@ function cleanEnv(value) {
   return (value || '').replace(/^\uFEFF/, '').trim();
 }
 
-// Initialize server-side Supabase client
+// Resolve Supabase configuration early so the first-party /api/supabase proxy can stream raw bodies
+// BEFORE express.text() / express.json() consume or mutate multipart/binary payloads.
 const supabaseUrl = cleanEnv(process.env.VITE_SUPABASE_URL) || cleanEnv(process.env.SUPABASE_URL) || cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_URL);
-const supabaseKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnv(process.env.SUPABASE_SERVICE_KEY) || cleanEnv(process.env.VITE_SUPABASE_ANON_KEY) || cleanEnv(process.env.SUPABASE_ANON_KEY);
+const supabaseAnonKey = cleanEnv(process.env.VITE_SUPABASE_ANON_KEY) || cleanEnv(process.env.SUPABASE_ANON_KEY) || cleanEnv(process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+const supabaseKey = cleanEnv(process.env.SUPABASE_SERVICE_ROLE_KEY) || cleanEnv(process.env.SUPABASE_SERVICE_KEY) || supabaseAnonKey;
+
+const SUPABASE_PROXY_ALLOWED_PATH = /^\/(auth|rest|storage|functions)\/v1(\/|\?|$)/;
+const SUPABASE_PROXY_FORWARD_REQ_HEADERS = [
+  'apikey',
+  'authorization',
+  'content-type',
+  'accept',
+  'accept-profile',
+  'content-profile',
+  'prefer',
+  'range',
+  'if-none-match',
+  'if-match',
+  'x-client-info',
+  'x-supabase-api-version',
+  'x-upsert',
+  'cache-control',
+  'user-agent'
+];
+const SUPABASE_PROXY_SKIP_RES_HEADERS = new Set([
+  'connection',
+  'keep-alive',
+  'transfer-encoding',
+  'content-encoding',
+  'content-length',
+  'host'
+]);
+
+async function readRawProxyBody(req, maxBytes = 15 * 1024 * 1024) {
+  if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
+    return undefined;
+  }
+  if (req.readableEnded) {
+    if (req.body === undefined || req.body === null) return undefined;
+    if (Buffer.isBuffer(req.body)) return req.body;
+    if (typeof req.body === 'string') return Buffer.from(req.body, 'utf8');
+    return Buffer.from(JSON.stringify(req.body), 'utf8');
+  }
+  const chunks = [];
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buf.length;
+    if (total > maxBytes) {
+      const err = new Error('Proxy payload exceeds maximum allowed size');
+      err.statusCode = 413;
+      throw err;
+    }
+    chunks.push(buf);
+  }
+  return chunks.length > 0 ? Buffer.concat(chunks) : undefined;
+}
+
+// First-party Supabase HTTPS Reverse Proxy (/api/supabase/*)
+// Bypasses regional ISP TCP/IP blocks on *.supabase.co (e.g., Indian ISPs) by routing
+// allowlisted Auth, PostgREST, Storage, and Functions calls through the app's own server/Vercel edge.
+app.use('/api/supabase', async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Range, X-Supabase-Api-Version, Preference-Applied');
+    return res.status(204).end();
+  }
+
+  if (!supabaseUrl) {
+    return res.status(503).json({
+      error: 'supabase_unconfigured',
+      message: 'Server Supabase URL is not configured.'
+    });
+  }
+
+  const subUrl = req.url || '/';
+  if (
+    !SUPABASE_PROXY_ALLOWED_PATH.test(subUrl) ||
+    subUrl.includes('..') ||
+    subUrl.startsWith('//')
+  ) {
+    return res.status(403).json({
+      error: 'forbidden_proxy_path',
+      message: 'Only /auth/v1, /rest/v1, /storage/v1, and /functions/v1 paths are permitted.'
+    });
+  }
+
+  let baseOrigin;
+  let targetUrl;
+  try {
+    baseOrigin = new URL(supabaseUrl).origin;
+    targetUrl = new URL(subUrl, baseOrigin);
+    if (targetUrl.origin !== baseOrigin) {
+      return res.status(400).json({ error: 'invalid_proxy_target' });
+    }
+  } catch {
+    return res.status(400).json({ error: 'malformed_proxy_url' });
+  }
+
+  try {
+    const upstreamHeaders = {};
+    for (const h of SUPABASE_PROXY_FORWARD_REQ_HEADERS) {
+      const val = req.headers[h];
+      if (typeof val === 'string' && val.trim()) {
+        upstreamHeaders[h] = val;
+      }
+    }
+    if (!upstreamHeaders.apikey && supabaseAnonKey) {
+      upstreamHeaders.apikey = supabaseAnonKey;
+    }
+
+    const clientIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress;
+    if (typeof clientIp === 'string' && clientIp.trim()) {
+      upstreamHeaders['x-forwarded-for'] = clientIp;
+    }
+
+    const bodyBuffer = await readRawProxyBody(req);
+
+    const upstreamRes = await fetch(targetUrl.toString(), {
+      method: req.method,
+      headers: upstreamHeaders,
+      body: bodyBuffer,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000)
+    });
+
+    res.status(upstreamRes.status);
+    upstreamRes.headers.forEach((value, key) => {
+      if (!SUPABASE_PROXY_SKIP_RES_HEADERS.has(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Range, X-Supabase-Api-Version, Preference-Applied');
+
+    if (req.method === 'HEAD' || upstreamRes.status === 204 || upstreamRes.status === 304) {
+      return res.end();
+    }
+
+    const responseBuffer = Buffer.from(await upstreamRes.arrayBuffer());
+    return res.send(responseBuffer);
+  } catch (err) {
+    if (err?.statusCode === 413) {
+      return res.status(413).json({ error: 'payload_too_large', message: err.message });
+    }
+    console.warn(`[Supabase Proxy] Upstream error for ${req.method} ${subUrl}:`, err?.cause?.message || err?.message);
+    return res.status(502).json({
+      error: 'supabase_upstream_unreachable',
+      message: 'Unable to reach upstream Supabase service from this server network.'
+    });
+  }
+});
+
+// Accept raw Atom XML from YouTube PubSubHubbub webhooks, as well as JSON
+app.use(express.text({ type: ['application/atom+xml', 'application/xml', 'text/xml', 'text/plain'] }));
+app.use(express.json({ limit: '20mb' }));
 
 // Bounded resilient fetch wrapper for server-side Supabase calls so hung sockets or transient
 // 502/503/504 gateway stalls fail over quickly instead of hitting Vercel's 60s function kill.
@@ -24439,7 +24594,8 @@ async function ensureActivityLeaderboardPoints({
   studentId,
   levelSourceId,
   bestLevelScore,
-  reason
+  reason,
+  sourceType = 'activity'
 }) {
   if (!serverSupabase || bestLevelScore <= 0) {
     return { ok: true, pointsAwardedDelta: 0 };
@@ -24450,7 +24606,7 @@ async function ensureActivityLeaderboardPoints({
     .select('id, points')
     .eq('classroom_id', classroomId)
     .eq('student_id', studentId)
-    .eq('source_type', 'activity')
+    .eq('source_type', sourceType)
     .eq('source_id', levelSourceId)
     .order('created_at', { ascending: true });
 
@@ -24466,7 +24622,7 @@ async function ensureActivityLeaderboardPoints({
         classroom_id: classroomId,
         student_id: studentId,
         points: bestLevelScore,
-        source_type: 'activity',
+        source_type: sourceType,
         source_id: levelSourceId,
         reason,
         awarded_by: studentId
@@ -24499,6 +24655,95 @@ async function ensureActivityLeaderboardPoints({
   }
 
   return { ok: true, pointsAwardedDelta: Math.max(0, bestLevelScore - prevRecorded) };
+}
+
+const campaignSubmissionLocks = new Map();
+async function withCampaignSubmissionLock(key, fn) {
+  const prev = campaignSubmissionLocks.get(key) || Promise.resolve();
+  let release;
+  const next = new Promise((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => next, () => next);
+  campaignSubmissionLocks.set(key, tail);
+  try {
+    await prev.catch(() => {});
+    return await fn();
+  } finally {
+    release();
+    if (campaignSubmissionLocks.get(key) === tail) {
+      campaignSubmissionLocks.delete(key);
+    }
+  }
+}
+
+async function awardCampaignLeaderboardPoints({
+  classroomId,
+  studentId,
+  assignmentId,
+  sourceType = 'activity',
+  sourceKey,
+  points,
+  reason,
+  checkLegacyAggregate = false,
+  incrementalPoints = 0
+}) {
+  if (!serverSupabase || points <= 0) {
+    return { ok: true, pointsAwardedDelta: 0 };
+  }
+
+  const levelSourceId = deterministicActivityLevelUuid(assignmentId, sourceKey);
+
+  if (checkLegacyAggregate) {
+    const { data: legacyRows, error: legErr } = await serverSupabase
+      .from('classroom_points')
+      .select('id, points')
+      .eq('classroom_id', classroomId)
+      .eq('student_id', studentId)
+      .eq('source_type', 'activity')
+      .eq('source_id', assignmentId);
+
+    if (legErr) {
+      return { ok: false, error: legErr };
+    }
+    const hasLegacyAggregate = Array.isArray(legacyRows) && legacyRows.some((r) => Number(r?.points || 0) > 0);
+    if (hasLegacyAggregate) {
+      const { data: existingPerLevel, error: perErr } = await serverSupabase
+        .from('classroom_points')
+        .select('id')
+        .eq('classroom_id', classroomId)
+        .eq('student_id', studentId)
+        .eq('source_type', sourceType)
+        .eq('source_id', levelSourceId)
+        .maybeSingle();
+      if (perErr) {
+        return { ok: false, error: perErr };
+      }
+      if (!existingPerLevel) {
+        if (incrementalPoints <= 0) {
+          // Legacy aggregate row already awarded this completed level's points; do not double-count
+          return { ok: true, pointsAwardedDelta: 0 };
+        }
+        return ensureActivityLeaderboardPoints({
+          classroomId,
+          studentId,
+          levelSourceId,
+          bestLevelScore: incrementalPoints,
+          reason,
+          sourceType
+        });
+      }
+    }
+  }
+
+  return ensureActivityLeaderboardPoints({
+    classroomId,
+    studentId,
+    levelSourceId,
+    bestLevelScore: points,
+    reason,
+    sourceType
+  });
 }
 
 app.post('/api/games/submit-score', async (req, res) => {
@@ -26051,162 +26296,494 @@ app.post('/api/games/campaign/complete-level', async (req, res) => {
       return res.status(403).json({ success: false, error: 'You are not an active member of this classroom' });
     }
 
-    const { data: existingSubmission } = await serverSupabase
-      .from('assignment_submissions')
-      .select('id, status, points_awarded, text_response, submitted_at, graded_at, teacher_feedback')
-      .eq('assignment_id', assignmentId)
-      .eq('student_id', studentId)
-      .maybeSingle();
+    const outcome = await withCampaignSubmissionLock(`${assignmentId}:${studentId}`, async () => {
+      const { data: existingSubmission } = await serverSupabase
+        .from('assignment_submissions')
+        .select('id, status, submitted_at, graded_at, points_awarded, text_response, teacher_feedback')
+        .eq('assignment_id', assignmentId)
+        .eq('student_id', studentId)
+        .maybeSingle();
 
-    const isDiffPaths = Boolean(assignment.settings?.has_difficulty_paths) || String(gameId) === 'image-recognition';
-    const currentProgress = isDiffPaths
-      ? computeDifficultyCampaignProgress(assignment, existingSubmission)
-      : computeCampaignProgress(assignment, existingSubmission);
-    const accessCheck = isDiffPaths
-      ? validateDifficultyLevelAccess(currentProgress, difficulty, levelNumber)
-      : validateCampaignLevelAccess(currentProgress, levelNumber);
-    if (!accessCheck.allowed) {
-      return res.status(accessCheck.status).json({
-        success: false,
-        code: accessCheck.code,
-        error: accessCheck.error,
-        campaignState: currentProgress
-      });
-    }
-
-    const lvlNum = accessCheck.levelNumber;
-    const diffKey = isDiffPaths ? accessCheck.difficulty : null;
-    const lvlKey = isDiffPaths ? `${diffKey}:${lvlNum}` : String(lvlNum);
-    const levelMax = currentProgress.pointsPerLevel > 0 ? currentProgress.pointsPerLevel : (isDiffPaths ? 25 : 10);
-    const reportedMax = Math.max(1, Number(maxPoints || levelMax));
-    const ratio = Math.min(1, Math.max(0, Number(scoreEarned || 0) / reportedMax));
-    const pointsForAttempt = Math.min(levelMax, Math.max(0, Math.round(ratio * levelMax)));
-    const safeStars = Math.max(1, Math.min(3, Math.round(Number(stars || (ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1)))));
-    const safeTimeSeconds = Math.max(0, Math.round(Number(timeTakenSeconds || 0)));
-    const nowIso = new Date().toISOString();
-
-    const prevRec = currentProgress.completedLevels[lvlKey] || null;
-    const prevBestScore = prevRec ? Math.max(0, Number(prevRec.scoreEarned || 0)) : 0;
-    const bestLevelScore = Math.max(prevBestScore, pointsForAttempt);
-    const incrementalPoints = Math.max(0, bestLevelScore - prevBestScore);
-    const bestStars = Math.max(prevRec ? Number(prevRec.stars || 1) : 0, safeStars);
-
-    const updatedLevelsCompleted = {
-      ...currentProgress.completedLevels,
-      [lvlKey]: {
-        levelId: lvlKey,
-        levelNumber: lvlNum,
-        ...(diffKey ? { difficulty: diffKey } : {}),
-        title: diffKey ? `${diffKey.charAt(0).toUpperCase() + diffKey.slice(1)} Level ${lvlNum}` : `Level ${lvlNum}`,
-        scoreEarned: bestLevelScore,
-        maxPoints: levelMax,
-        percentage: Math.round((bestLevelScore / levelMax) * 100),
-        stars: bestStars,
-        timeTakenSeconds: safeTimeSeconds,
-        completedAt: nowIso,
-        attempts: (prevRec ? Number(prevRec.attempts || 1) : 0) + 1,
-        supportsScoring: true,
-        details: details && typeof details === 'object' && !Array.isArray(details) ? details : null
+      const isDiffPaths = Boolean(assignment.settings?.has_difficulty_paths) || String(gameId) === 'image-recognition';
+      const currentProgress = isDiffPaths
+        ? computeDifficultyCampaignProgress(assignment, existingSubmission)
+        : computeCampaignProgress(assignment, existingSubmission);
+      const accessCheck = isDiffPaths
+        ? validateDifficultyLevelAccess(currentProgress, difficulty, levelNumber)
+        : validateCampaignLevelAccess(currentProgress, levelNumber);
+      if (!accessCheck.allowed) {
+        return {
+          status: accessCheck.status,
+          body: {
+            success: false,
+            code: accessCheck.code,
+            error: accessCheck.error,
+            campaignState: currentProgress
+          }
+        };
       }
-    };
 
-    const nextProgress = isDiffPaths
-      ? computeDifficultyCampaignProgress(assignment, {
-          text_response: JSON.stringify({ levels_completed: updatedLevelsCompleted })
-        })
-      : computeCampaignProgress(assignment, {
-          text_response: JSON.stringify({ levels_completed: updatedLevelsCompleted })
+      const lvlNum = accessCheck.levelNumber;
+      const diffKey = isDiffPaths ? accessCheck.difficulty : null;
+      const lvlKey = isDiffPaths ? `${diffKey}:${lvlNum}` : String(lvlNum);
+      const levelMax = currentProgress.pointsPerLevel > 0 ? currentProgress.pointsPerLevel : (isDiffPaths ? 25 : 10);
+      const reportedMax = Math.max(1, Number(maxPoints || levelMax));
+      const ratio = Math.min(1, Math.max(0, Number(scoreEarned || 0) / reportedMax));
+      const pointsForAttempt = Math.min(levelMax, Math.max(0, Math.round(ratio * levelMax)));
+      const safeStars = Math.max(1, Math.min(3, Math.round(Number(stars || (ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1)))));
+      const safeTimeSeconds = Math.max(0, Math.round(Number(timeTakenSeconds || 0)));
+      const nowIso = new Date().toISOString();
+
+      const prevRec = currentProgress.completedLevels[lvlKey] || null;
+      const prevBestScore = prevRec ? Math.max(0, Number(prevRec.scoreEarned || 0)) : 0;
+      const bestLevelScore = Math.max(prevBestScore, pointsForAttempt);
+      const incrementalPoints = Math.max(0, bestLevelScore - prevBestScore);
+      const bestStars = Math.max(prevRec ? Number(prevRec.stars || 1) : 0, safeStars);
+
+      const updatedLevelsCompleted = {
+        ...currentProgress.completedLevels,
+        [lvlKey]: {
+          levelId: lvlKey,
+          levelNumber: lvlNum,
+          ...(diffKey ? { difficulty: diffKey } : {}),
+          title: diffKey ? `${diffKey.charAt(0).toUpperCase() + diffKey.slice(1)} Level ${lvlNum}` : `Level ${lvlNum}`,
+          scoreEarned: bestLevelScore,
+          maxPoints: levelMax,
+          percentage: Math.round((bestLevelScore / levelMax) * 100),
+          stars: bestStars,
+          timeTakenSeconds: safeTimeSeconds,
+          completedAt: nowIso,
+          attempts: (prevRec ? Number(prevRec.attempts || 1) : 0) + 1,
+          supportsScoring: true,
+          details: details && typeof details === 'object' && !Array.isArray(details) ? details : null
+        }
+      };
+
+      const { bonusQuestions: existingBonusQuestions } = parseCampaignSubmissionData(existingSubmission?.text_response);
+      const nextCompletedCount = Object.keys(updatedLevelsCompleted).length;
+      const nextBonusQuestions = String(gameId) === 'game-of-words-2000'
+        ? autoLockSkippedPriorMilestones(
+            existingBonusQuestions,
+            nextCompletedCount,
+            resolveBonusPointsPerQuestion(assignment, levelMax),
+            nowIso
+          )
+        : existingBonusQuestions;
+
+      const candidatePayload = {
+        levels_completed: updatedLevelsCompleted,
+        ...(String(gameId) === 'game-of-words-2000' ? { bonus_questions: nextBonusQuestions } : {})
+      };
+
+      const nextProgress = isDiffPaths
+        ? computeDifficultyCampaignProgress(assignment, {
+            text_response: JSON.stringify(candidatePayload)
+          })
+        : computeCampaignProgress(assignment, {
+            text_response: JSON.stringify(candidatePayload)
+          });
+
+      const levelPointsTotal = isDiffPaths ? nextProgress.totalScore : nextProgress.levelScore;
+      const bonusPointsTotal = isDiffPaths ? 0 : nextProgress.bonusScore;
+
+      const summaryText = JSON.stringify({
+        game_id: gameId,
+        game_name: assignment.settings?.game_name || CAMPAIGN_GAMES_META[gameId]?.name || gameId,
+        is_campaign_game: true,
+        has_difficulty_paths: isDiffPaths,
+        supports_scoring: true,
+        student_id: studentId,
+        classroom_id: classroomId,
+        assignment_id: assignmentId,
+        total_levels: nextProgress.totalLevels,
+        ...(isDiffPaths
+          ? {
+              completed_levels_count: nextProgress.completedCount,
+              total_points_earned: nextProgress.totalScore
+            }
+          : {
+              released_start: nextProgress.releasedStart,
+              released_end: nextProgress.releasedEnd,
+              highest_unlocked_level: nextProgress.highestUnlockedLevel,
+              completed_levels_count: nextProgress.completedCount,
+              level_points_earned: levelPointsTotal,
+              bonus_points_earned: bonusPointsTotal,
+              total_points_earned: nextProgress.totalScore,
+              bonus_questions: nextBonusQuestions
+            }),
+        levels_completed: updatedLevelsCompleted
+      });
+
+      const allTotalCompleted = nextProgress.completedCount >= nextProgress.totalLevels;
+      const newStatus = allTotalCompleted ? 'graded' : 'submitted';
+      const feedbackText = `${nextProgress.completedInReleased}/${nextProgress.releasedCount} released levels completed (${nextProgress.totalScore} pts)`;
+
+      let insertedId = null;
+      if (existingSubmission) {
+        const { error: updErr } = await serverSupabase
+          .from('assignment_submissions')
+          .update({
+            status: newStatus,
+            submitted_at: existingSubmission.submitted_at || nowIso,
+            graded_at: allTotalCompleted ? nowIso : existingSubmission.graded_at,
+            text_response: summaryText,
+            points_awarded: nextProgress.totalScore,
+            teacher_feedback: feedbackText
+          })
+          .eq('id', existingSubmission.id);
+        if (updErr) throw updErr;
+      } else {
+        const { data: insertedRow, error: insErr } = await serverSupabase
+          .from('assignment_submissions')
+          .insert({
+            assignment_id: assignmentId,
+            classroom_id: classroomId,
+            student_id: studentId,
+            status: newStatus,
+            submitted_at: nowIso,
+            graded_at: allTotalCompleted ? nowIso : null,
+            text_response: summaryText,
+            points_awarded: nextProgress.totalScore,
+            teacher_feedback: feedbackText
+          })
+          .select('id')
+          .single();
+        if (insErr) {
+          if (insErr.code === '23505') {
+            return {
+              status: 409,
+              body: {
+                success: false,
+                leaderboardSynced: false,
+                error: 'Concurrent level submission detected. Please retry.'
+              }
+            };
+          }
+          throw insErr;
+        }
+        insertedId = insertedRow?.id || null;
+      }
+
+      const leaderboardEnabled = assignment.settings?.leaderboard_enabled !== false;
+      if (leaderboardEnabled && bestLevelScore > 0) {
+        const gameLabel = assignment.title || CAMPAIGN_GAMES_META[gameId]?.name || gameId;
+        const ptsRes = await awardCampaignLeaderboardPoints({
+          classroomId,
+          studentId,
+          assignmentId,
+          sourceType: 'activity',
+          sourceKey: `campaign-level:${lvlKey}`,
+          points: bestLevelScore,
+          reason: `Game Library: ${gameLabel} (${diffKey ? `${diffKey} ` : ''}Level ${lvlNum})`,
+          checkLegacyAggregate: Boolean(prevRec),
+          incrementalPoints
         });
 
-    const summaryText = JSON.stringify({
-      game_id: gameId,
-      game_name: assignment.settings?.game_name || CAMPAIGN_GAMES_META[gameId]?.name || gameId,
-      is_campaign_game: true,
-      has_difficulty_paths: isDiffPaths,
-      supports_scoring: true,
-      student_id: studentId,
-      classroom_id: classroomId,
-      assignment_id: assignmentId,
-      total_levels: nextProgress.totalLevels,
-      ...(isDiffPaths
-        ? {
-            completed_levels_count: nextProgress.completedCount,
-            total_points_earned: nextProgress.totalScore
+        if (!ptsRes.ok) {
+          console.error('[games/campaign/complete-level] classroom_points error, rolling back:', ptsRes.error);
+          if (existingSubmission) {
+            await serverSupabase
+              .from('assignment_submissions')
+              .update({
+                status: existingSubmission.status,
+                submitted_at: existingSubmission.submitted_at,
+                graded_at: existingSubmission.graded_at,
+                text_response: existingSubmission.text_response,
+                points_awarded: existingSubmission.points_awarded,
+                teacher_feedback: existingSubmission.teacher_feedback
+              })
+              .eq('id', existingSubmission.id);
+          } else if (insertedId) {
+            await serverSupabase.from('assignment_submissions').delete().eq('id', insertedId);
           }
-        : {
-            released_start: nextProgress.releasedStart,
-            released_end: nextProgress.releasedEnd,
-            highest_unlocked_level: nextProgress.highestUnlockedLevel,
-            completed_levels_count: nextProgress.completedCount,
-            total_points_earned: nextProgress.totalScore
-          }),
-      levels_completed: updatedLevelsCompleted
+          return {
+            status: 500,
+            body: {
+              success: false,
+              leaderboardSynced: false,
+              error: 'Failed to update classroom leaderboard points. Please tap Retry Sync.'
+            }
+          };
+        }
+      }
+
+      const activeDiffPath = isDiffPaths ? nextProgress.paths?.[diffKey] : null;
+      return {
+        status: 200,
+        body: {
+          success: true,
+          alreadySubmitted: Boolean(prevRec) && incrementalPoints === 0,
+          leaderboardSynced: true,
+          pointsAwarded: incrementalPoints,
+          levelPointsEarned: levelPointsTotal,
+          bonusPointsEarned: bonusPointsTotal,
+          totalPointsEarned: nextProgress.totalScore,
+          completedCount: nextProgress.completedCount,
+          highestUnlockedLevel: isDiffPaths ? (activeDiffPath?.highestUnlockedLevel || 0) : nextProgress.highestUnlockedLevel,
+          releasedStart: isDiffPaths ? (activeDiffPath?.releasedStart || 1) : nextProgress.releasedStart,
+          releasedEnd: isDiffPaths ? (activeDiffPath?.releasedEnd || 0) : nextProgress.releasedEnd,
+          completedAllReleased: isDiffPaths ? Boolean(activeDiffPath?.completedAllReleased) : nextProgress.completedAllReleased,
+          campaignState: nextProgress
+        }
+      };
     });
 
-    const allTotalCompleted = nextProgress.completedCount >= nextProgress.totalLevels;
-    const newStatus = allTotalCompleted ? 'graded' : 'submitted';
-    const feedbackText = `${nextProgress.completedInReleased}/${isDiffPaths ? nextProgress.releasedCount : nextProgress.releasedCount} released levels completed (${nextProgress.totalScore} pts)`;
+    return res.status(outcome.status).json(outcome.body);
+  } catch (err) {
+    console.error('[games/campaign/complete-level] error:', err);
+    return res.status(500).json({ success: false, leaderboardSynced: false, error: err.message || 'Failed to save level progress' });
+  }
+});
 
-    if (existingSubmission) {
+app.post('/api/games/campaign/bonus-submit', async (req, res) => {
+  try {
+    const auth = await verifyAuthUser(req);
+    if (!auth?.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+    const studentId = auth.user.id;
+    const {
+      assignmentId,
+      classroomId,
+      gameId,
+      milestone,
+      questionId,
+      selectedOption,
+      skipped
+    } = req.body || {};
+
+    if (!assignmentId || !classroomId || !gameId || milestone === undefined || milestone === null) {
+      return res.status(400).json({ success: false, error: 'assignmentId, classroomId, gameId, and milestone are required' });
+    }
+
+    const { data: assignment, error: assignErr } = await serverSupabase
+      .from('assignments')
+      .select('id, classroom_id, title, points, status, is_deleted, settings')
+      .eq('id', assignmentId)
+      .single();
+
+    if (assignErr || !assignment || assignment.is_deleted) {
+      return res.status(404).json({ success: false, error: 'Game assignment not found' });
+    }
+    if (assignment.status !== 'published' || assignment.settings?.is_unpublished) {
+      return res.status(403).json({ success: false, code: 'ASSIGNMENT_UNPUBLISHED', error: 'This game is currently unpublished.' });
+    }
+    if (assignment.classroom_id !== classroomId) {
+      return res.status(400).json({ success: false, error: 'Assignment does not belong to this classroom' });
+    }
+    if (String(assignment.settings?.game_id || '') !== String(gameId) || String(gameId) !== 'game-of-words-2000') {
+      return res.status(400).json({ success: false, error: 'Bonus milestones are only supported for Game of Words 2000' });
+    }
+    if (
+      Array.isArray(assignment.settings?.assigned_student_ids) &&
+      assignment.settings.assigned_student_ids.length > 0 &&
+      !assignment.settings.assigned_student_ids.includes(studentId)
+    ) {
+      return res.status(403).json({ success: false, error: 'You are not assigned to this activity.' });
+    }
+    if (assignment.settings?.start_date) {
+      const startMs = new Date(assignment.settings.start_date).getTime();
+      if (!isNaN(startMs) && Date.now() < startMs) {
+        return res.status(403).json({ success: false, error: `This activity starts on ${new Date(startMs).toLocaleString()}.` });
+      }
+    }
+
+    const { data: membership } = await serverSupabase
+      .from('classroom_members')
+      .select('id, role, status')
+      .eq('classroom_id', classroomId)
+      .eq('profile_id', studentId)
+      .maybeSingle();
+
+    if (!membership || membership.status !== 'active') {
+      return res.status(403).json({ success: false, error: 'You are not an active member of this classroom' });
+    }
+
+    const outcome = await withCampaignSubmissionLock(`${assignmentId}:${studentId}`, async () => {
+      const { data: existingSubmission } = await serverSupabase
+        .from('assignment_submissions')
+        .select('id, status, submitted_at, graded_at, points_awarded, text_response, teacher_feedback')
+        .eq('assignment_id', assignmentId)
+        .eq('student_id', studentId)
+        .maybeSingle();
+
+      const currentProgress = computeCampaignProgress(assignment, existingSubmission);
+      const bonusCheck = validateCampaignBonusSubmission({ progress: currentProgress, milestone });
+      if (!bonusCheck.allowed) {
+        return {
+          status: bonusCheck.status,
+          body: {
+            success: false,
+            code: bonusCheck.code,
+            alreadyAttempted: Boolean(bonusCheck.alreadyAttempted),
+            locked: Boolean(bonusCheck.locked),
+            record: bonusCheck.record || null,
+            error: bonusCheck.error,
+            campaignState: currentProgress
+          }
+        };
+      }
+
+      const canonicalQ = getDeterministicBonusQuestion(bonusCheck.milestone);
+      if (!canonicalQ) {
+        return {
+          status: 500,
+          body: { success: false, error: 'Bonus question definition unavailable for this milestone.' }
+        };
+      }
+      if (questionId && String(questionId) !== String(canonicalQ.id)) {
+        return {
+          status: 400,
+          body: { success: false, error: 'Bonus question mismatch for this milestone.' }
+        };
+      }
+
+      const isSkipped = Boolean(skipped);
+      let optIdx = null;
+      if (!isSkipped) {
+        optIdx = Number(selectedOption);
+        if (!Number.isInteger(optIdx) || optIdx < 0 || optIdx >= canonicalQ.options.length) {
+          return {
+            status: 400,
+            body: { success: false, error: 'Please select a valid answer option.' }
+          };
+        }
+      }
+
+      const maxBonusPoints = currentProgress.bonusPointsPerQuestion || resolveBonusPointsPerQuestion(assignment, currentProgress.pointsPerLevel);
+      const isCorrect = !isSkipped && optIdx === Number(canonicalQ.answer);
+      const bonusPointsAwarded = isCorrect ? maxBonusPoints : 0;
+      const nowIso = new Date().toISOString();
+
+      const bonusRecord = {
+        milestone: bonusCheck.milestone,
+        bonusNumber: bonusCheck.bonusNumber,
+        questionId: String(canonicalQ.id),
+        status: isSkipped ? 'skipped' : 'completed',
+        selectedOption: isSkipped ? null : optIdx,
+        correctOption: Number(canonicalQ.answer),
+        isCorrect,
+        bonusPointsAwarded,
+        maxBonusPoints,
+        explanation: String(canonicalQ.explanation || ''),
+        attemptedAt: nowIso,
+        locked: true
+      };
+
+      const nextBonusQuestions = {
+        ...currentProgress.bonusQuestions,
+        [String(bonusCheck.milestone)]: bonusRecord
+      };
+
+      const nextProgress = computeCampaignProgress(assignment, {
+        text_response: JSON.stringify({
+          levels_completed: currentProgress.completedLevels,
+          bonus_questions: nextBonusQuestions
+        })
+      });
+
+      const summaryText = JSON.stringify({
+        game_id: gameId,
+        game_name: assignment.settings?.game_name || CAMPAIGN_GAMES_META[gameId]?.name || gameId,
+        is_campaign_game: true,
+        has_difficulty_paths: false,
+        supports_scoring: true,
+        student_id: studentId,
+        classroom_id: classroomId,
+        assignment_id: assignmentId,
+        total_levels: nextProgress.totalLevels,
+        released_start: nextProgress.releasedStart,
+        released_end: nextProgress.releasedEnd,
+        highest_unlocked_level: nextProgress.highestUnlockedLevel,
+        completed_levels_count: nextProgress.completedCount,
+        level_points_earned: nextProgress.levelScore,
+        bonus_points_earned: nextProgress.bonusScore,
+        total_points_earned: nextProgress.totalScore,
+        bonus_questions: nextBonusQuestions,
+        levels_completed: currentProgress.completedLevels
+      });
+
+      const feedbackText = `${nextProgress.completedInReleased}/${nextProgress.releasedCount} released levels completed (${nextProgress.totalScore} pts)`;
+
+      if (!existingSubmission) {
+        return {
+          status: 400,
+          body: { success: false, error: 'Complete the required levels before submitting a bonus question.' }
+        };
+      }
+
       const { error: updErr } = await serverSupabase
         .from('assignment_submissions')
         .update({
-          status: newStatus,
-          submitted_at: existingSubmission.submitted_at || nowIso,
-          graded_at: allTotalCompleted ? nowIso : existingSubmission.graded_at,
           text_response: summaryText,
           points_awarded: nextProgress.totalScore,
           teacher_feedback: feedbackText
         })
         .eq('id', existingSubmission.id);
       if (updErr) throw updErr;
-    } else {
-      const { error: insErr } = await serverSupabase
-        .from('assignment_submissions')
-        .insert({
-          assignment_id: assignmentId,
-          classroom_id: classroomId,
-          student_id: studentId,
-          status: newStatus,
-          submitted_at: nowIso,
-          graded_at: allTotalCompleted ? nowIso : null,
-          text_response: summaryText,
-          points_awarded: nextProgress.totalScore,
-          teacher_feedback: feedbackText
+
+      const leaderboardEnabled = assignment.settings?.leaderboard_enabled !== false;
+      if (leaderboardEnabled && bonusPointsAwarded > 0) {
+        const gameLabel = assignment.title || CAMPAIGN_GAMES_META[gameId]?.name || gameId;
+        const ptsRes = await awardCampaignLeaderboardPoints({
+          classroomId,
+          studentId,
+          assignmentId,
+          sourceType: 'bonus',
+          sourceKey: `gow2000-bonus:${bonusCheck.milestone}`,
+          points: bonusPointsAwarded,
+          reason: `Game Library: ${gameLabel} Bonus Question #${bonusCheck.bonusNumber}`
         });
-      if (insErr) throw insErr;
-    }
-
-    const leaderboardEnabled = assignment.settings?.leaderboard_enabled !== false;
-    if (leaderboardEnabled && nextProgress.totalScore > 0) {
-      const ptsRes = await ensureActivityLeaderboardPoints({
-        classroomId,
-        studentId,
-        levelSourceId: assignmentId,
-        bestLevelScore: nextProgress.totalScore,
-        reason: `Game Library: ${assignment.title || CAMPAIGN_GAMES_META[gameId]?.name || gameId}`
-      });
-      if (!ptsRes.ok) {
-        console.error('[games/campaign/complete-level] classroom_points error:', ptsRes.error);
+        if (!ptsRes.ok) {
+          console.error('[games/campaign/bonus-submit] classroom_points error, rolling back:', ptsRes.error);
+          await serverSupabase
+            .from('assignment_submissions')
+            .update({
+              text_response: existingSubmission.text_response,
+              points_awarded: existingSubmission.points_awarded,
+              teacher_feedback: existingSubmission.teacher_feedback
+            })
+            .eq('id', existingSubmission.id);
+          return {
+            status: 500,
+            body: {
+              success: false,
+              leaderboardSynced: false,
+              error: 'Failed to sync bonus points to classroom leaderboard. Please retry.'
+            }
+          };
+        }
       }
-    }
 
-    const activeDiffPath = isDiffPaths ? nextProgress.paths?.[diffKey] : null;
-    return res.json({
-      success: true,
-      alreadySubmitted: Boolean(prevRec) && incrementalPoints === 0,
-      pointsAwarded: incrementalPoints,
-      totalPointsEarned: nextProgress.totalScore,
-      completedCount: nextProgress.completedCount,
-      highestUnlockedLevel: isDiffPaths ? (activeDiffPath?.highestUnlockedLevel || 0) : nextProgress.highestUnlockedLevel,
-      releasedStart: isDiffPaths ? (activeDiffPath?.releasedStart || 1) : nextProgress.releasedStart,
-      releasedEnd: isDiffPaths ? (activeDiffPath?.releasedEnd || 0) : nextProgress.releasedEnd,
-      completedAllReleased: isDiffPaths ? Boolean(activeDiffPath?.completedAllReleased) : nextProgress.completedAllReleased,
-      campaignState: nextProgress
+      return {
+        status: 200,
+        body: {
+          success: true,
+          alreadyAttempted: false,
+          locked: true,
+          leaderboardSynced: true,
+          milestone: bonusCheck.milestone,
+          bonusNumber: bonusCheck.bonusNumber,
+          questionId: String(canonicalQ.id),
+          status: bonusRecord.status,
+          selectedOption: bonusRecord.selectedOption,
+          correctOption: Number(canonicalQ.answer),
+          isCorrect,
+          explanation: bonusRecord.explanation,
+          bonusPointsAwarded,
+          maxBonusPoints,
+          levelPointsEarned: nextProgress.levelScore,
+          bonusPointsEarned: nextProgress.bonusScore,
+          totalPointsEarned: nextProgress.totalScore,
+          campaignState: nextProgress
+        }
+      };
     });
+
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
-    console.error('[games/campaign/complete-level] error:', err);
-    return res.status(500).json({ success: false, error: err.message || 'Failed to save level progress' });
+    console.error('[games/campaign/bonus-submit] error:', err);
+    return res.status(500).json({ success: false, leaderboardSynced: false, error: err.message || 'Failed to submit bonus answer' });
   }
 });
 

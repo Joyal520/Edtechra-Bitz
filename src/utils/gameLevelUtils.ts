@@ -155,10 +155,18 @@ export function parseStudentLevelProgress(
     if (parsed && typeof parsed === 'object' && parsed.levels_completed && typeof parsed.levels_completed === 'object') {
       const map = parsed.levels_completed as Record<string, CompletedLevelRecord>;
       const entries = Object.values(map);
-      const total = entries.reduce((sum, r) => sum + Number(r?.scoreEarned || 0), 0);
+      const levelTotal = entries.reduce((sum, r) => sum + Number(r?.scoreEarned || 0), 0);
+      const bonusMap =
+        parsed.bonus_questions && typeof parsed.bonus_questions === 'object'
+          ? (parsed.bonus_questions as Record<string, { bonusPointsAwarded?: number }>)
+          : {};
+      const bonusTotal = Object.values(bonusMap).reduce(
+        (sum, b) => sum + Math.max(0, Number(b?.bonusPointsAwarded || 0)),
+        0
+      );
       return {
         completedMap: map,
-        totalPointsEarned: total,
+        totalPointsEarned: levelTotal + bonusTotal,
         completedCount: entries.length
       };
     }

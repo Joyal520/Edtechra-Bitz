@@ -1,8 +1,30 @@
 /**
  * Campaign Games Service (Neon Flow 1000, Arrow Escape 1000, Game of Words 2000)
  * Pure helpers + backend enforcement for teacher-controlled level releases,
- * student progression unlocking, idempotent scoring, and classroom analytics.
+ * student progression unlocking, strict 5-level bonus progression, idempotent scoring,
+ * and classroom analytics.
  */
+
+import fs from 'node:fs';
+
+export const GOW_BONUS_INTERVAL = 5;
+
+let cachedGowBonusBank = null;
+export function getGowBonusBank() {
+  if (cachedGowBonusBank) return cachedGowBonusBank;
+  try {
+    const raw = fs.readFileSync(
+      new URL('../public/games/data/game-of-words-2000-bonus.json', import.meta.url),
+      'utf8'
+    );
+    const parsed = JSON.parse(raw);
+    cachedGowBonusBank = Array.isArray(parsed?.questions) ? parsed.questions : [];
+  } catch (err) {
+    console.error('[campaignGamesService] Failed to load bonus bank:', err?.message || err);
+    cachedGowBonusBank = [];
+  }
+  return cachedGowBonusBank;
+}
 
 export const CAMPAIGN_GAMES_META = {
   'neon-flow': {
@@ -79,17 +101,195 @@ export function resolveCampaignRelease(assignment) {
   };
 }
 
-export function parseCampaignLevelsCompleted(textResponse) {
-  if (!textResponse) return {};
+export function parseCampaignSubmissionData(textResponse) {
+  if (!textResponse) return { levelsCompleted: {}, bonusQuestions: {} };
   try {
     const parsed = typeof textResponse === 'string' ? JSON.parse(textResponse) : textResponse;
-    if (parsed?.levels_completed && typeof parsed.levels_completed === 'object') {
-      return { ...parsed.levels_completed };
-    }
+    const levelsCompleted =
+      parsed?.levels_completed && typeof parsed.levels_completed === 'object' && !Array.isArray(parsed.levels_completed)
+        ? { ...parsed.levels_completed }
+        : {};
+    const bonusQuestions =
+      parsed?.bonus_questions && typeof parsed.bonus_questions === 'object' && !Array.isArray(parsed.bonus_questions)
+        ? { ...parsed.bonus_questions }
+        : {};
+    return { levelsCompleted, bonusQuestions };
   } catch {
     // ignore malformed JSON
   }
-  return {};
+  return { levelsCompleted: {}, bonusQuestions: {} };
+}
+
+export function parseCampaignLevelsCompleted(textResponse) {
+  return parseCampaignSubmissionData(textResponse).levelsCompleted;
+}
+
+export function resolveBonusPointsPerQuestion(assignment, pointsPerLevel) {
+  const configured = Number(assignment?.settings?.bonus_points_per_question);
+  if (Number.isFinite(configured) && configured > 0) {
+    return Math.round(configured);
+  }
+  const ppl = Number(pointsPerLevel);
+  return Math.max(1, Number.isFinite(ppl) && ppl > 0 ? Math.round(ppl) : 10);
+}
+
+export function getDeterministicBonusQuestion(milestone) {
+  const m = Number(milestone);
+  if (!Number.isInteger(m) || m < GOW_BONUS_INTERVAL || m % GOW_BONUS_INTERVAL !== 0) {
+    return null;
+  }
+  const bank = getGowBonusBank();
+  if (!bank.length) return null;
+  const bonusNumber = m / GOW_BONUS_INTERVAL;
+  return bank[(bonusNumber - 1) % bank.length] || null;
+}
+
+export function sanitizeBonusQuestionForClient(canonicalQ, milestone, maxBonusPoints) {
+  if (!canonicalQ) return null;
+  const m = Number(milestone);
+  return {
+    milestone: m,
+    bonusNumber: m / GOW_BONUS_INTERVAL,
+    questionId: String(canonicalQ.id),
+    cefr: String(canonicalQ.cefr || 'A1'),
+    tier: String(canonicalQ.tier || 'Basic'),
+    category: String(canonicalQ.category || 'English'),
+    prompt: String(canonicalQ.prompt || ''),
+    options: Array.isArray(canonicalQ.options) ? canonicalQ.options.map((o) => String(o)) : [],
+    maxBonusPoints: Math.max(1, Number(maxBonusPoints || 10))
+  };
+}
+
+export function autoLockSkippedPriorMilestones(bonusQuestions, completedCount, maxBonusPoints, nowIso = new Date().toISOString()) {
+  const next = bonusQuestions && typeof bonusQuestions === 'object' ? { ...bonusQuestions } : {};
+  const maxM = Math.max(0, Number(completedCount || 0));
+  for (let m = GOW_BONUS_INTERVAL; m < maxM; m += GOW_BONUS_INTERVAL) {
+    const key = String(m);
+    if (!next[key]) {
+      const q = getDeterministicBonusQuestion(m);
+      next[key] = {
+        milestone: m,
+        bonusNumber: m / GOW_BONUS_INTERVAL,
+        questionId: q?.id || `bq-${m}`,
+        status: 'skipped',
+        selectedOption: null,
+        correctOption: null,
+        isCorrect: false,
+        bonusPointsAwarded: 0,
+        maxBonusPoints: Math.max(1, Number(maxBonusPoints || 10)),
+        attemptedAt: nowIso,
+        locked: true
+      };
+    }
+  }
+  return next;
+}
+
+export function computeBonusProgression({ gameId, completedCount, bonusQuestions, assignment, pointsPerLevel }) {
+  if (String(gameId) !== 'game-of-words-2000') {
+    return {
+      bonusScore: 0,
+      bonusInterval: 0,
+      bonusPointsPerQuestion: 0,
+      bonusQuestions: {},
+      bonusAttemptedCount: 0,
+      bonusCorrectCount: 0,
+      activeBonus: null,
+      nextBonusAtLevel: 0,
+      levelsUntilNextBonus: 0
+    };
+  }
+
+  const maxBonusPoints = resolveBonusPointsPerQuestion(assignment, pointsPerLevel);
+  const safeBonusMap = bonusQuestions && typeof bonusQuestions === 'object' ? bonusQuestions : {};
+  const entries = Object.values(safeBonusMap);
+  const bonusScore = entries.reduce((sum, rec) => sum + Math.max(0, Number(rec?.bonusPointsAwarded || 0)), 0);
+  const bonusAttemptedCount = entries.length;
+  const bonusCorrectCount = entries.filter((rec) => Boolean(rec?.isCorrect)).length;
+
+  const isMilestone = completedCount > 0 && completedCount % GOW_BONUS_INTERVAL === 0;
+  const currentMilestoneRecord = isMilestone ? (safeBonusMap[String(completedCount)] || null) : null;
+  const isEligible = isMilestone && !currentMilestoneRecord;
+
+  const canonicalQ = isEligible ? getDeterministicBonusQuestion(completedCount) : null;
+  const activeBonus = canonicalQ
+    ? sanitizeBonusQuestionForClient(canonicalQ, completedCount, maxBonusPoints)
+    : null;
+
+  const nextBonusAtLevel = activeBonus
+    ? completedCount
+    : (Math.floor(Math.max(0, completedCount) / GOW_BONUS_INTERVAL) + 1) * GOW_BONUS_INTERVAL;
+  const levelsUntilNextBonus = activeBonus ? 0 : Math.max(0, nextBonusAtLevel - completedCount);
+
+  return {
+    bonusScore,
+    bonusInterval: GOW_BONUS_INTERVAL,
+    bonusPointsPerQuestion: maxBonusPoints,
+    bonusQuestions: safeBonusMap,
+    bonusAttemptedCount,
+    bonusCorrectCount,
+    activeBonus,
+    nextBonusAtLevel,
+    levelsUntilNextBonus
+  };
+}
+
+export function validateCampaignBonusSubmission({ progress, milestone }) {
+  if (!progress || String(progress.gameId) !== 'game-of-words-2000') {
+    return {
+      allowed: false,
+      status: 400,
+      code: 'UNSUPPORTED_BONUS_GAME',
+      error: 'Bonus milestones are only supported for Game of Words 2000.'
+    };
+  }
+  const m = Number(milestone);
+  if (!Number.isInteger(m) || m < GOW_BONUS_INTERVAL || m > progress.totalLevels || m % GOW_BONUS_INTERVAL !== 0) {
+    return {
+      allowed: false,
+      status: 400,
+      code: 'INVALID_BONUS_MILESTONE',
+      error: `Invalid bonus milestone (${milestone}). Bonus questions unlock every ${GOW_BONUS_INTERVAL} completed levels.`
+    };
+  }
+
+  const existing = progress.bonusQuestions?.[String(m)] || null;
+  if (existing) {
+    return {
+      allowed: false,
+      status: 409,
+      code: 'BONUS_ALREADY_ATTEMPTED',
+      alreadyAttempted: true,
+      locked: true,
+      record: existing,
+      error: `Bonus Question #${m / GOW_BONUS_INTERVAL} has already been attempted and is permanently locked.`
+    };
+  }
+
+  if (progress.completedCount < m) {
+    const remaining = m - progress.completedCount;
+    return {
+      allowed: false,
+      status: 403,
+      code: 'BONUS_NOT_UNLOCKED',
+      error: `Complete ${remaining} more level${remaining === 1 ? '' : 's'} to unlock Bonus Question #${m / GOW_BONUS_INTERVAL}.`
+    };
+  }
+
+  if (progress.completedCount > m) {
+    return {
+      allowed: false,
+      status: 403,
+      code: 'BONUS_MILESTONE_EXPIRED',
+      error: `Bonus Question #${m / GOW_BONUS_INTERVAL} is locked because you have already advanced past Level ${m}.`
+    };
+  }
+
+  return {
+    allowed: true,
+    milestone: m,
+    bonusNumber: m / GOW_BONUS_INTERVAL
+  };
 }
 
 export function computeHighestUnlockedLevel(levelsCompleted, releasedStart, releasedEnd) {
@@ -104,22 +304,31 @@ export function computeHighestUnlockedLevel(levelsCompleted, releasedStart, rele
 
 export function computeCampaignProgress(assignment, submissionRow) {
   const release = resolveCampaignRelease(assignment);
-  const completedLevels = parseCampaignLevelsCompleted(submissionRow?.text_response);
+  const { levelsCompleted, bonusQuestions } = parseCampaignSubmissionData(submissionRow?.text_response);
   const { totalLevels, releasedStart, releasedEnd, releaseHistory, pointsPerLevel } = release;
 
-  const highestUnlockedLevel = computeHighestUnlockedLevel(completedLevels, releasedStart, releasedEnd);
+  const highestUnlockedLevel = computeHighestUnlockedLevel(levelsCompleted, releasedStart, releasedEnd);
   const releasedCount = releasedEnd >= releasedStart ? (releasedEnd - releasedStart + 1) : 0;
 
   let completedInReleased = 0;
   for (let lvl = releasedStart; lvl <= releasedEnd; lvl++) {
-    if (completedLevels[String(lvl)]) completedInReleased++;
+    if (levelsCompleted[String(lvl)]) completedInReleased++;
   }
 
-  const allCompletedEntries = Object.values(completedLevels);
+  const allCompletedEntries = Object.values(levelsCompleted);
   const completedCount = allCompletedEntries.length;
-  const totalScore = allCompletedEntries.reduce((sum, rec) => sum + Math.max(0, Number(rec?.scoreEarned || 0)), 0);
+  const levelScore = allCompletedEntries.reduce((sum, rec) => sum + Math.max(0, Number(rec?.scoreEarned || 0)), 0);
   const totalTimeSeconds = allCompletedEntries.reduce((sum, rec) => sum + Math.max(0, Number(rec?.timeTakenSeconds || 0)), 0);
   const completedAllReleased = releasedCount > 0 && completedInReleased >= releasedCount;
+
+  const bonusProg = computeBonusProgression({
+    gameId: release.gameId,
+    completedCount,
+    bonusQuestions,
+    assignment,
+    pointsPerLevel
+  });
+  const totalScore = levelScore + bonusProg.bonusScore;
 
   const currentLevel = releasedEnd >= releasedStart
     ? Math.max(releasedStart, Math.min(releasedEnd, highestUnlockedLevel || releasedStart))
@@ -140,9 +349,19 @@ export function computeCampaignProgress(assignment, submissionRow) {
     completedCount,
     completedInReleased,
     completedAllReleased,
+    levelScore,
+    bonusScore: bonusProg.bonusScore,
     totalScore,
     totalTimeSeconds,
-    completedLevels
+    completedLevels: levelsCompleted,
+    bonusInterval: bonusProg.bonusInterval,
+    bonusPointsPerQuestion: bonusProg.bonusPointsPerQuestion,
+    bonusQuestions: bonusProg.bonusQuestions,
+    bonusAttemptedCount: bonusProg.bonusAttemptedCount,
+    bonusCorrectCount: bonusProg.bonusCorrectCount,
+    activeBonus: bonusProg.activeBonus,
+    nextBonusAtLevel: bonusProg.nextBonusAtLevel,
+    levelsUntilNextBonus: bonusProg.levelsUntilNextBonus
   };
 }
 

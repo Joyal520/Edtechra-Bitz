@@ -1510,7 +1510,11 @@ class GameLibraryService {
     details?: Record<string, unknown>;
   }): Promise<{
     success: boolean;
+    alreadySubmitted?: boolean;
+    leaderboardSynced?: boolean;
     pointsAwarded?: number;
+    levelPointsEarned?: number;
+    bonusPointsEarned?: number;
     totalPointsEarned?: number;
     completedCount?: number;
     highestUnlockedLevel?: number;
@@ -1533,6 +1537,60 @@ class GameLibraryService {
       return parsed.data;
     } catch (err: any) {
       return { success: false, error: err?.message || 'Failed to save level completion.' };
+    }
+  }
+
+  async submitCampaignBonus(params: {
+    assignmentId: string;
+    classroomId: string;
+    gameId: GameId;
+    milestone: number;
+    questionId?: string;
+    selectedOption?: number | null;
+    skipped?: boolean;
+  }): Promise<{
+    success: boolean;
+    code?: string;
+    alreadyAttempted?: boolean;
+    locked?: boolean;
+    leaderboardSynced?: boolean;
+    milestone?: number;
+    bonusNumber?: number;
+    questionId?: string;
+    status?: 'completed' | 'skipped';
+    selectedOption?: number | null;
+    correctOption?: number | null;
+    isCorrect?: boolean;
+    explanation?: string;
+    bonusPointsAwarded?: number;
+    maxBonusPoints?: number;
+    levelPointsEarned?: number;
+    bonusPointsEarned?: number;
+    totalPointsEarned?: number;
+    campaignState?: CampaignProgressState;
+    error?: string;
+  }> {
+    try {
+      const res = await authenticatedFetch('/api/games/campaign/bonus-submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(params)
+      });
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to submit bonus question.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return {
+          success: false,
+          code: json?.code,
+          alreadyAttempted: Boolean(json?.alreadyAttempted),
+          locked: Boolean(json?.locked),
+          campaignState: json?.campaignState as CampaignProgressState | undefined,
+          error: json?.error || parsed.errorMessage || 'Failed to submit bonus question.'
+        };
+      }
+      return json;
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'Failed to submit bonus question.' };
     }
   }
 
