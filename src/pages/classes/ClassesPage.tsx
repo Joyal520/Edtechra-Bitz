@@ -4,10 +4,7 @@ import {
   Plus,
   Users,
   Search,
-  Sparkles,
-  Layers,
   BookOpen,
-  ArrowRight,
   GraduationCap,
   Archive,
   LayoutGrid,
@@ -18,22 +15,17 @@ import {
 } from 'lucide-react';
 import { Classroom, ClassroomStats as IClassroomStats } from '@/types/classroom';
 import { classroomService } from '@/services/classroomService';
-import { Course } from '@/types/courseStudio';
-import { courseStudioService } from '@/services/courseStudioService';
 import { useAuth } from '@/context/AuthContext';
 import { ClassroomCard } from '@/components/classes/ClassroomCard';
 import { CreateClassroomModal } from '@/components/classes/CreateClassroomModal';
 import { JoinClassroomModal } from '@/components/classes/JoinClassroomModal';
 import { ClassroomStats } from '@/components/classes/ClassroomStats';
-import { CreateCourseModal } from '@/components/course-studio/CreateCourseModal';
-import { CoursePublishModal } from '@/components/course-studio/CoursePublishModal';
 
 export const ClassesPage: React.FC = () => {
   const { user, isTeacher, isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
   const navigate = useNavigate();
 
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
-  const [studioCourses, setStudioCourses] = useState<Course[]>([]);
   const [stats, setStats] = useState<IClassroomStats>({
     total_students: 0,
     total_assignments: 0,
@@ -50,18 +42,6 @@ export const ClassesPage: React.FC = () => {
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
-  const [createCourseModalOpen, setCreateCourseModalOpen] = useState(false);
-  const [publishTargetCourse, setPublishTargetCourse] = useState<Course | null>(null);
-
-  const loadStudioCourses = useCallback(async () => {
-    if (!isTeacher) return;
-    try {
-      const courseList = await courseStudioService.getCourses();
-      setStudioCourses(courseList);
-    } catch (err: any) {
-      console.error('Failed to load studio courses:', err);
-    }
-  }, [isTeacher]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -87,12 +67,6 @@ export const ClassesPage: React.FC = () => {
       setLoading(false);
     }
   }, [authLoading, isAuthenticated, user?.id, isTeacher, loadData]);
-
-  useEffect(() => {
-    if (isAuthenticated && isTeacher) {
-      loadStudioCourses();
-    }
-  }, [isAuthenticated, isTeacher, loadStudioCourses]);
 
   const handleOpenCreate = () => {
     if (!isAuthenticated) {
@@ -267,74 +241,6 @@ export const ClassesPage: React.FC = () => {
         {/* 2. COMPACT STATISTIC PANELS (4 Horizontally Aligned Cards)                */}
         {/* ========================================================================= */}
         <ClassroomStats stats={stats} />
-
-        {/* ========================================================================= */}
-        {/* COURSE STUDIO HERO SECTION (PROMOTIONAL HERO WITHOUT DUPLICATE CARDS)     */}
-        {/* ========================================================================= */}
-        {isTeacher && (
-          <section className="relative overflow-hidden rounded-2xl sm:rounded-3xl border border-sky-200/80 bg-gradient-to-r from-[#e0f2fe]/90 via-[#f0f9ff]/90 to-[#ede9fe]/70 shadow-sm p-6 sm:p-8 lg:p-10">
-            {/* Ambient decorative elements */}
-            <div className="absolute top-0 right-1/4 w-80 h-80 bg-sky-300/20 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-10 right-10 w-96 h-96 bg-purple-300/15 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center relative z-10">
-              {/* Left Column: Heading, Supporting Text & CTAs */}
-              <div className="lg:col-span-8 space-y-4">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-100/90 text-[#026fc3] text-xs font-black uppercase tracking-wider border border-sky-300/50 shadow-2xs">
-                  <Sparkles className="w-3.5 h-3.5 text-[#026fc3]" />
-                  <span>Teacher Studio</span>
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-tight leading-tight">
-                    Create a Digital Course{' '}
-                    <span className="block sm:inline bg-gradient-to-r from-[#026fc3] via-sky-600 to-fuchsia-600 bg-clip-text text-transparent">
-                      for Your Class
-                    </span>
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 font-medium max-w-xl leading-relaxed">
-                    Turn your ideas into interactive lessons with videos, quizzes, activities and more. Teach across any number of classrooms and track every learner&apos;s progress.
-                  </p>
-                </div>
-
-                {/* Action CTAs */}
-                <div className="pt-2 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setCreateCourseModalOpen(true)}
-                    className="group relative inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 rounded-full text-sm font-black text-white bg-gradient-to-r from-[#026fc3] via-[#0284c7] to-[#0ea5e9] hover:from-[#025ca5] hover:via-[#0275b1] hover:to-[#0284c7] shadow-[0_4px_16px_rgba(2,111,195,0.35)] hover:shadow-[0_6px_22px_rgba(2,111,195,0.45)] active:scale-[0.98] transition-all duration-200 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4 stroke-[3]" />
-                    <span>Create Course</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/course-studio')}
-                    className="inline-flex items-center gap-2 px-5 py-3 rounded-full text-sm font-bold text-slate-700 bg-white/90 hover:bg-white border border-stone-200/90 shadow-2xs hover:shadow-xs transition-all cursor-pointer"
-                  >
-                    <Layers className="w-4 h-4 text-[#026fc3]" />
-                    <span>Open Studio ({studioCourses.length})</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Right Column: Visual Accent */}
-              <div className="lg:col-span-4 hidden lg:flex flex-col items-center justify-center text-center space-y-2">
-                <div className="w-full max-w-[260px] aspect-[4/3] rounded-2xl overflow-hidden bg-white/80 p-4 border border-sky-100 shadow-xs flex flex-col items-center justify-center space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-sky-50 text-[#026fc3] flex items-center justify-center shadow-inner">
-                    <BookOpen className="w-6 h-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-black text-slate-900">Your Ideas &bull; Your Impact</p>
-                    <p className="text-[11px] text-slate-500 font-medium">Interactive Units &amp; Lessons</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
 
         {/* ========================================================================= */}
         {/* 3. CLASS FILTER / SEARCH TOOLBAR & CLASSROOMS GRID                        */}
@@ -639,29 +545,6 @@ export const ClassesPage: React.FC = () => {
           navigate(`/classes/${id}`);
         }}
       />
-
-      <CreateCourseModal
-        isOpen={createCourseModalOpen}
-        onClose={() => setCreateCourseModalOpen(false)}
-        onSuccess={(c) => {
-          loadData();
-          loadStudioCourses();
-          navigate(`/course-studio/${c.id}`);
-        }}
-      />
-
-      {publishTargetCourse && (
-        <CoursePublishModal
-          course={publishTargetCourse}
-          isOpen={Boolean(publishTargetCourse)}
-          onClose={() => setPublishTargetCourse(null)}
-          onSuccess={() => {
-            loadData();
-            loadStudioCourses();
-            setPublishTargetCourse(null);
-          }}
-        />
-      )}
 
     </div>
   );

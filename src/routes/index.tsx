@@ -10,6 +10,7 @@ import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSke
 
 // Lazy-loaded feature bundles for fast initial page load & code splitting
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })));
+const CoursesPage = lazy(() => import('@/pages/courses/CoursesPage').then(m => ({ default: m.CoursesPage })));
 const JoinClassroomPage = lazy(() => import('@/pages/classes/JoinClassroomPage').then(m => ({ default: m.JoinClassroomPage })));
 const CreateClassroomPage = lazy(() => import('@/pages/classes/CreateClassroomPage').then(m => ({ default: m.CreateClassroomPage })));
 const TeacherResourcesPage = lazy(() => import('@/pages/classes/TeacherResourcesPage').then(m => ({ default: m.TeacherResourcesPage })));
@@ -40,6 +41,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="/" element={<AppLayout />}>
           <Route index element={<HomePage />} />
           <Route path="classes" element={<ClassesPage />} />
+          <Route path="courses" element={<CoursesPage />} />
+          <Route path="courses/:courseId" element={<CoursesPage />} />
           <Route path="classes/create" element={<CreateClassroomPage />} />
           <Route path="classes/join" element={<JoinClassroomPage />} />
           <Route path="classes/join/:code" element={<JoinClassroomPage />} />

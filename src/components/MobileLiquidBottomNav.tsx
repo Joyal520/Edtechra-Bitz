@@ -1,10 +1,11 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Layers, BookOpen, User as UserIcon } from 'lucide-react';
+import { Home, Layers, GraduationCap, BookOpen, User as UserIcon } from 'lucide-react';
 
 interface MobileLiquidBottomNavProps {
   isHomePage: boolean;
   isClassesPage: boolean;
+  isCoursesPage: boolean;
   isLibraryPage: boolean;
   isProfileActive: boolean;
   onHomeClick: () => void;
@@ -15,19 +16,22 @@ interface MobileLiquidBottomNavProps {
 export const MobileLiquidBottomNav: React.FC<MobileLiquidBottomNavProps> = ({
   isHomePage,
   isClassesPage,
+  isCoursesPage,
   isLibraryPage,
   isProfileActive,
   onHomeClick,
   onNavItemClick,
   onProfileClick
 }) => {
-  // Determine active slot index (0..3) so the organic liquid bubble glides smoothly
+  // Determine active slot index (0..4) so the organic liquid bubble glides smoothly
   const activeIndex = isProfileActive
-    ? 3
+    ? 4
     : isClassesPage
     ? 1
-    : isLibraryPage
+    : isCoursesPage
     ? 2
+    : isLibraryPage
+    ? 3
     : isHomePage
     ? 0
     : -1;
@@ -149,19 +153,19 @@ export const MobileLiquidBottomNav: React.FC<MobileLiquidBottomNavProps> = ({
           />
         </svg>
 
-        {/* Interactive 4-Column Navigation Track */}
-        <div className="relative z-10 grid grid-cols-4 items-center px-2 pt-3.5 pb-2.5">
-          {/* Gliding Organic Liquid Bubble aligned to the 4-column track */}
+        {/* Interactive 5-Column Navigation Track */}
+        <div className="relative z-10 grid grid-cols-5 items-center px-1.5 pt-3.5 pb-2.5">
+          {/* Gliding Organic Liquid Bubble aligned to the 5-column track */}
           {activeIndex >= 0 && (
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-2 top-1.5 bottom-1.5 grid grid-cols-4"
+              className="pointer-events-none absolute inset-x-1.5 top-1.5 bottom-1.5 grid grid-cols-5"
             >
               <div
                 style={{ transform: `translate3d(${activeIndex * 100}%, 0, 0)` }}
                 className="liquid-nav-slider col-span-1 flex items-center justify-center px-0.5"
               >
-                <div className="liquid-nav-blob w-full max-w-[82px] h-[62px] -mt-1 relative">
+                <div className="liquid-nav-blob w-full max-w-[72px] h-[62px] -mt-1 relative">
                   {/* Soft cyan aura behind active bubble */}
                   <div className="absolute -inset-1 rounded-[inherit] bg-cyan-400/35 blur-md" />
                   {/* Organic glowing liquid bubble */}
@@ -225,7 +229,7 @@ export const MobileLiquidBottomNav: React.FC<MobileLiquidBottomNavProps> = ({
               const active = isClassesPage && !isProfileActive;
               return (
                 <>
-                  <Layers
+                  <GraduationCap
                     className={`w-[21px] h-[21px] transition-all duration-200 ${
                       active
                         ? 'text-white scale-110 drop-shadow-[0_2px_6px_rgba(255,255,255,0.45)]'
@@ -239,6 +243,41 @@ export const MobileLiquidBottomNav: React.FC<MobileLiquidBottomNavProps> = ({
                     }`}
                   >
                     Classes
+                  </span>
+                </>
+              );
+            }}
+          </NavLink>
+
+          {/* 3. Courses */}
+          <NavLink
+            to="/courses"
+            onClick={onNavItemClick}
+            className={() => {
+              const active = isCoursesPage && !isProfileActive;
+              return `relative z-10 min-h-[54px] flex flex-col items-center justify-center gap-1 rounded-2xl transition-transform duration-200 active:scale-95 ${
+                active ? 'text-white' : 'text-sky-100/70 hover:text-white'
+              }`;
+            }}
+          >
+            {() => {
+              const active = isCoursesPage && !isProfileActive;
+              return (
+                <>
+                  <Layers
+                    className={`w-[21px] h-[21px] transition-all duration-200 ${
+                      active
+                        ? 'text-white scale-110 drop-shadow-[0_2px_6px_rgba(255,255,255,0.45)]'
+                        : 'text-sky-100/75'
+                    }`}
+                    strokeWidth={active ? 2.35 : 1.85}
+                  />
+                  <span
+                    className={`text-[11px] leading-none tracking-tight transition-all duration-200 ${
+                      active ? 'font-extrabold text-white' : 'font-semibold text-sky-100/70'
+                    }`}
+                  >
+                    Courses
                   </span>
                 </>
               );

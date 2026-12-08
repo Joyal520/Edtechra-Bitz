@@ -885,4 +885,74 @@ export interface CourseQualityAuditReport {
   topImprovements: CourseQualityImprovement[];
 }
 
+export interface TeacherHubCourse {
+  id: string;
+  teacher_id: string;
+  teacher_name: string;
+  is_owner: boolean;
+  can_edit: boolean;
+  title: string;
+  short_description?: string;
+  subject: string;
+  grade_level: string;
+  cover_image_url?: string | null;
+  cover_image_key?: string | null;
+  cover_aspect_ratio?: '16:9' | '1:1';
+  course_type: CourseType;
+  status: CourseStatus;
+  units_count: number;
+  episodes_count: number;
+  assigned_classrooms_count: number;
+  enrolled_students_count: number;
+  completed_students_count: number;
+  average_progress_percent: number;
+  completion_rate_percent: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StudentCourseAccessState = 'assigned' | 'locked' | 'completed';
+
+export interface StudentHubCourse {
+  id: string;
+  title: string;
+  short_description?: string;
+  subject: string;
+  grade_level: string;
+  cover_image_url?: string | null;
+  cover_image_key?: string | null;
+  cover_aspect_ratio?: '16:9' | '1:1';
+  teacher_name: string;
+  units_count: number;
+  episodes_count: number;
+  access_state: StudentCourseAccessState;
+  classroom_id: string | null;
+  progress_percent: number;
+  completed_episodes_count: number;
+  completed_at: string | null;
+  assigned_at: string | null;
+  last_activity_at?: string | null;
+}
+
+export interface CoursesHubTeacherResponse {
+  success: true;
+  role: 'teacher' | 'admin';
+  studio_drafts_count: number;
+  courses: TeacherHubCourse[];
+}
+
+export interface CoursesHubStudentResponse {
+  success: true;
+  role: 'student';
+  stats: {
+    assigned_count: number;
+    completed_count: number;
+    overall_progress_percent: number;
+  };
+  courses: StudentHubCourse[];
+}
+
+export type CoursesHubResponse = CoursesHubTeacherResponse | CoursesHubStudentResponse;
+
+
 

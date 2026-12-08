@@ -87,6 +87,9 @@ export const AuthModal: React.FC = () => {
     try {
       const res = await signInWithGoogle(role);
       if (res.error) {
+        if (mode === 'signup') {
+          setShowEmailFields(true);
+        }
         setError(res.error);
         setLoading(false);
         isSubmittingGoogleRef.current = false;

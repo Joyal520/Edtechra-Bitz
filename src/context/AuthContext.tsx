@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/lib/supabase';
+import { User, Session, EmailOtpType } from '@supabase/supabase-js';
+import { supabase, checkDirectSupabaseReachable } from '@/lib/supabase';
 import { UserProfile, AuthModalMode, AuthIntent, AuthState } from '@/types';
 import { saveCurrentAccount } from '@/utils/accountSwitcher';
 import { authenticatedFetch } from '@/lib/apiAuth';
@@ -44,6 +44,22 @@ export const getAppOrigin = (): string => {
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function formatAuthNetworkError(rawMessage: string | undefined, fallback: string): string {
+  const msg = (rawMessage || '').trim();
+  const lower = msg.toLowerCase();
+  if (
+    lower === 'failed to fetch' ||
+    lower.includes('networkerror') ||
+    lower.includes('load failed') ||
+    lower.includes('aborted') ||
+    lower.includes('timed out') ||
+    lower.includes('supabase_upstream_unreachable')
+  ) {
+    return 'Unable to reach the authentication service from your current network. If you are on a restricted ISP network, please ensure the latest gateway deployment is active or check your internet connection.';
+  }
+  return msg || fallback;
+}
 
 // Pure helper function: Check if user has completed display name onboarding
 export const checkIsProfileComplete = (currentUser: User | null, currentProfile: UserProfile | null): boolean => {
@@ -554,6 +570,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       try {
+        // Support proxy-safe email confirmation & password recovery links (?token_hash=...&type=...)
+        const tokenHash = searchParams.get('token_hash') || hashParams.get('token_hash');
+        const otpType = (searchParams.get('type') || hashParams.get('type')) as EmailOtpType | null;
+        if (tokenHash && otpType) {
+          const cleanPath = window.location.pathname;
+          window.history.replaceState({}, document.title, cleanPath);
+          const { data: otpData, error: otpErr } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType
+          });
+          if (!otpErr && otpData?.session && otpType === 'recovery') {
+            if (isMounted) {
+              setSession(otpData.session);
+              setUser(otpData.user || otpData.session.user);
+              setAuthState('authenticated');
+              setAuthModalMode('reset_password');
+              setAuthModalOpen(true);
+            }
+            return;
+          }
+        }
+
         let { data: { session: currentSession }, error } = await supabase.auth.getSession();
         if (error) {
           console.warn('[AuthContext] Error retrieving session:', error.message);
@@ -731,7 +769,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (errorCode === 'invalid_credentials' || errorMessage.toLowerCase().includes('invalid login credentials')) {
           return { error: 'Incorrect email or password. Please try again.' };
         }
-        return { error: errorMessage || 'Sign in failed. Please try again.' };
+        return { error: formatAuthNetworkError(errorMessage, 'Sign in failed. Please try again.') };
       }
 
       if (data.user && data.session) {
@@ -753,7 +791,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       executePendingIntent();
       return {};
     } catch (err: any) {
-      return { error: err.message || 'An unexpected error occurred during sign in.' };
+      return { error: formatAuthNetworkError(err?.message, 'An unexpected error occurred during sign in.') };
     }
   };
 
@@ -827,7 +865,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         // Return actual Supabase error message without masking
-        return { error: errorMessage || 'Registration failed. Please try again.' };
+        return { error: formatAuthNetworkError(errorMessage, 'Registration failed. Please try again.') };
       }
 
       // Check if user already exists (Supabase returns empty identities array when email confirmation is active)
@@ -892,7 +930,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sessionEstablished: false
       };
     } catch (err: any) {
-      return { error: err.message || 'An unexpected error occurred during registration.' };
+      return { error: formatAuthNetworkError(err?.message, 'An unexpected error occurred during registration.') };
     }
   };
 
@@ -907,6 +945,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         } catch (e) {
           // ignore
         }
+      }
+
+      // Guard against ISP-level *.supabase.co blocks (where top-level browser OAuth callback would time out)
+      const directReachable = await checkDirectSupabaseReachable(2500);
+      if (!directReachable) {
+        return {
+          error:
+            'Google Sign-In redirect is currently blocked by your internet provider (ISP restriction on supabase.co). Please continue with Email & Password below—email login works seamlessly through EdTechra.'
+        };
       }
 
       console.log('[OAuth] Google sign-in started');
@@ -925,14 +972,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (error) {
         console.error('[OAuth] Google sign-in error:', error);
-        return { error: error.message };
+        return { error: formatAuthNetworkError(error.message, 'Google Sign-In failed to initialize.') };
       }
 
       console.log('[OAuth] Google sign-in redirect initiated:', data?.url);
       return {};
     } catch (err: any) {
       console.error('[OAuth] Google sign-in exception:', err);
-      return { error: err.message || 'Google Sign-In failed to initialize.' };
+      return { error: formatAuthNetworkError(err?.message, 'Google Sign-In failed to initialize.') };
     }
   };
 
@@ -945,10 +992,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         redirectTo: `${getAppOrigin()}`
       });
 
-      if (error) return { error: error.message };
+      if (error) return { error: formatAuthNetworkError(error.message, 'Failed to send reset link.') };
       return { message: 'Password reset link sent! Check your inbox.' };
     } catch (err: any) {
-      return { error: err.message || 'Failed to send reset link.' };
+      return { error: formatAuthNetworkError(err?.message, 'Failed to send reset link.') };
     }
   };
 

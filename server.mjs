@@ -6833,6 +6833,348 @@ app.post('/api/live-quiz/upload-cover', async (req, res) => {
 // EDTECHRA COURSE STUDIO API (TEACHER-LEVEL STUDIO & MULTI-CLASSROOM DELIVERY)
 // ============================================================================
 
+async function verifyCourseEditPermission(courseId, authData) {
+  if (!authData?.user?.id || !serverSupabase) {
+    return { allowed: false, status: 401, error: 'Authentication required.' };
+  }
+  const isAdmin =
+    authData.profile?.role === 'admin' ||
+    authData.user.email === 'roshanjoyal520@gmail.com';
+  if (isAdmin) return { allowed: true, isAdmin: true };
+
+  const { data: courseRow, error } = await serverSupabase
+    .from('courses')
+    .select('id, teacher_id')
+    .eq('id', courseId)
+    .maybeSingle();
+
+  if (error || !courseRow) {
+    return { allowed: false, status: 404, error: 'Course not found.' };
+  }
+  if (courseRow.teacher_id !== authData.user.id) {
+    return { allowed: false, status: 403, error: 'You do not have permission to edit another teacher\'s course.' };
+  }
+  return { allowed: true, isAdmin: false };
+}
+
+// 0. GET /api/courses/hub - Unified Courses Hub (Role-aware: Teacher vs Student)
+app.get('/api/courses/hub', async (req, res) => {
+  try {
+    const authData = await verifyAuthUser(req);
+    if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
+    if (!serverSupabase) return res.status(500).json({ success: false, error: 'Database connection uninitialized' });
+
+    const userId = authData.user.id;
+    const isAdmin = authData.profile?.role === 'admin' || authData.user.email === 'roshanjoyal520@gmail.com';
+    const isTeacher = authData.profile?.role === 'teacher' || isAdmin;
+
+    if (isTeacher) {
+      let query = serverSupabase
+        .from('courses')
+        .select(`
+          *,
+          course_units(id, course_episodes(id)),
+          course_classroom_assignments(id, classroom_id, status, assigned_at)
+        `);
+
+      if (!isAdmin) {
+        query = query.or(`teacher_id.eq.${userId},status.eq.published`);
+      }
+
+      const { data: courses, error } = await query.order('updated_at', { ascending: false });
+      if (error) throw error;
+
+      const courseList = courses || [];
+      const teacherIds = [...new Set(courseList.map(c => c.teacher_id).filter(Boolean))];
+      const courseIds = courseList.map(c => c.id);
+      const assignedClassroomIds = [
+        ...new Set(
+          courseList.flatMap(c =>
+            (c.course_classroom_assignments || [])
+              .filter(a => a.status === 'active')
+              .map(a => a.classroom_id)
+          )
+        )
+      ];
+
+      const [profilesRes, enrollmentsRes, membersRes] = await Promise.all([
+        teacherIds.length > 0
+          ? serverSupabase.from('profiles').select('id, full_name, name, avatar_url').in('id', teacherIds)
+          : Promise.resolve({ data: [] }),
+        courseIds.length > 0
+          ? serverSupabase.from('course_enrollments').select('course_id, student_id, status, progress_percent').in('course_id', courseIds)
+          : Promise.resolve({ data: [] }),
+        assignedClassroomIds.length > 0
+          ? serverSupabase.from('classroom_members').select('classroom_id, profile_id, role, status').in('classroom_id', assignedClassroomIds).eq('status', 'active')
+          : Promise.resolve({ data: [] })
+      ]);
+
+      const teacherMap = new Map();
+      (profilesRes.data || []).forEach(p => {
+        teacherMap.set(p.id, p.full_name?.trim() || p.name?.trim() || 'Teacher');
+      });
+
+      const membersByClassroom = new Map();
+      (membersRes.data || []).forEach(m => {
+        if (m.role === 'teacher') return;
+        if (!membersByClassroom.has(m.classroom_id)) membersByClassroom.set(m.classroom_id, new Set());
+        membersByClassroom.get(m.classroom_id).add(m.profile_id);
+      });
+
+      const enrollmentsByCourse = new Map();
+      (enrollmentsRes.data || []).forEach(e => {
+        if (!enrollmentsByCourse.has(e.course_id)) enrollmentsByCourse.set(e.course_id, []);
+        enrollmentsByCourse.get(e.course_id).push(e);
+      });
+
+      let studioDraftsCount = 0;
+      const enriched = courseList.map(c => {
+        if (c.teacher_id === userId) studioDraftsCount += 1;
+        const units = c.course_units || [];
+        const episodesCount = units.reduce((sum, u) => sum + (u.course_episodes?.length || 0), 0);
+        const assignments = c.course_classroom_assignments || [];
+        const activeAssignments = assignments.filter(a => a.status === 'active');
+
+        const studentIdSet = new Set();
+        activeAssignments.forEach(a => {
+          const classMembers = membersByClassroom.get(a.classroom_id);
+          if (classMembers) {
+            classMembers.forEach(sid => {
+              if (sid !== c.teacher_id) studentIdSet.add(sid);
+            });
+          }
+        });
+
+        const courseEnrollments = enrollmentsByCourse.get(c.id) || [];
+        const completedStudentIds = new Set();
+        let progressSum = 0;
+        let progressCount = 0;
+
+        courseEnrollments.forEach(e => {
+          if (e.student_id) studentIdSet.add(e.student_id);
+          const pct = Number(e.progress_percent || 0);
+          progressSum += pct;
+          progressCount += 1;
+          if (e.status === 'completed' || pct >= 100) {
+            completedStudentIds.add(e.student_id);
+          }
+        });
+
+        const enrolledStudentsCount = studentIdSet.size;
+        const completedStudentsCount = completedStudentIds.size;
+        const averageProgressPercent = progressCount > 0 ? Math.round(progressSum / progressCount) : 0;
+        const completionRatePercent = enrolledStudentsCount > 0
+          ? Math.round((completedStudentsCount / enrolledStudentsCount) * 100)
+          : 0;
+
+        return {
+          id: c.id,
+          teacher_id: c.teacher_id,
+          teacher_name: teacherMap.get(c.teacher_id) || 'Teacher',
+          is_owner: c.teacher_id === userId,
+          can_edit: c.teacher_id === userId || isAdmin,
+          title: c.title,
+          short_description: c.short_description,
+          subject: c.subject,
+          grade_level: c.grade_level,
+          cover_image_url: c.cover_image_url,
+          cover_image_key: c.cover_image_key,
+          cover_aspect_ratio: c.cover_aspect_ratio || '16:9',
+          course_type: c.course_type,
+          status: c.status,
+          units_count: units.length,
+          episodes_count: episodesCount,
+          assigned_classrooms_count: activeAssignments.length,
+          enrolled_students_count: enrolledStudentsCount,
+          completed_students_count: completedStudentsCount,
+          average_progress_percent: averageProgressPercent,
+          completion_rate_percent: completionRatePercent,
+          created_at: c.created_at,
+          updated_at: c.updated_at
+        };
+      });
+
+      return res.json({
+        success: true,
+        role: isAdmin ? 'admin' : 'teacher',
+        studio_drafts_count: studioDraftsCount,
+        courses: enriched
+      });
+    }
+
+    // STUDENT EXPERIENCE: Course Catalogue with Assigned, Locked, and Completed states
+    const { data: memberships, error: memErr } = await serverSupabase
+      .from('classroom_members')
+      .select('classroom_id')
+      .eq('profile_id', userId)
+      .eq('status', 'active');
+
+    if (memErr) throw memErr;
+
+    const studentClassroomIds = (memberships || []).map(m => m.classroom_id).filter(Boolean);
+
+    const [
+      { data: assignments },
+      { data: enrollments },
+      { data: episodeProgress },
+      { data: publishedCourses, error: coursesErr }
+    ] = await Promise.all([
+      studentClassroomIds.length > 0
+        ? serverSupabase
+            .from('course_classroom_assignments')
+            .select('id, course_id, classroom_id, assigned_by, assigned_at, status')
+            .in('classroom_id', studentClassroomIds)
+            .eq('status', 'active')
+        : Promise.resolve({ data: [] }),
+      serverSupabase
+        .from('course_enrollments')
+        .select('id, course_id, classroom_id, status, progress_percent, completed_at, completed_episodes_count, total_episodes_count, last_activity_at')
+        .eq('student_id', userId),
+      serverSupabase
+        .from('course_episode_progress')
+        .select('course_id, episode_id, status, completed_at')
+        .eq('student_id', userId)
+        .eq('status', 'completed'),
+      serverSupabase
+        .from('courses')
+        .select('id, teacher_id, title, short_description, subject, grade_level, cover_image_url, cover_image_key, cover_aspect_ratio, course_type, status, created_at, updated_at, course_units(id, course_episodes(id))')
+        .eq('status', 'published')
+        .order('updated_at', { ascending: false })
+    ]);
+
+    if (coursesErr) throw coursesErr;
+
+    const courseList = publishedCourses || [];
+    const teacherIds = [...new Set(courseList.map(c => c.teacher_id).filter(Boolean))];
+    const { data: teacherProfiles } = teacherIds.length > 0
+      ? await serverSupabase.from('profiles').select('id, full_name, name').in('id', teacherIds)
+      : { data: [] };
+
+    const teacherMap = new Map();
+    (teacherProfiles || []).forEach(p => {
+      teacherMap.set(p.id, p.full_name?.trim() || p.name?.trim() || 'Teacher');
+    });
+
+    // Map course_id -> active assignment (prefer enrollment's classroom if multiple)
+    const assignmentByCourse = new Map();
+    (assignments || []).forEach(a => {
+      if (!assignmentByCourse.has(a.course_id)) {
+        assignmentByCourse.set(a.course_id, a);
+      }
+    });
+
+    const enrollmentByCourse = new Map();
+    (enrollments || []).forEach(e => {
+      const existing = enrollmentByCourse.get(e.course_id);
+      if (!existing || Number(e.progress_percent || 0) > Number(existing.progress_percent || 0)) {
+        enrollmentByCourse.set(e.course_id, e);
+      }
+    });
+
+    const completedEpisodesByCourse = new Map();
+    const latestCompletedAtByCourse = new Map();
+    (episodeProgress || []).forEach(ep => {
+      if (!completedEpisodesByCourse.has(ep.course_id)) {
+        completedEpisodesByCourse.set(ep.course_id, new Set());
+      }
+      completedEpisodesByCourse.get(ep.course_id).add(ep.episode_id);
+      if (ep.completed_at) {
+        const prev = latestCompletedAtByCourse.get(ep.course_id);
+        if (!prev || new Date(ep.completed_at) > new Date(prev)) {
+          latestCompletedAtByCourse.set(ep.course_id, ep.completed_at);
+        }
+      }
+    });
+
+    let assignedCount = 0;
+    let completedCount = 0;
+    let progressSum = 0;
+
+    const studentCourses = courseList.map(c => {
+      const units = c.course_units || [];
+      const episodesCount = units.reduce((sum, u) => sum + (u.course_episodes?.length || 0), 0);
+      const assignment = assignmentByCourse.get(c.id);
+      const enrollment = enrollmentByCourse.get(c.id);
+
+      const isAssigned = Boolean(assignment);
+      if (!isAssigned) {
+        // Locked course: return metadata ONLY, never lesson content
+        return {
+          id: c.id,
+          title: c.title,
+          short_description: c.short_description,
+          subject: c.subject,
+          grade_level: c.grade_level,
+          cover_image_url: c.cover_image_url,
+          cover_image_key: c.cover_image_key,
+          cover_aspect_ratio: c.cover_aspect_ratio || '16:9',
+          teacher_name: teacherMap.get(c.teacher_id) || 'Teacher',
+          units_count: units.length,
+          episodes_count: episodesCount,
+          access_state: 'locked',
+          classroom_id: null,
+          progress_percent: 0,
+          completed_episodes_count: 0,
+          completed_at: null,
+          assigned_at: null
+        };
+      }
+
+      const completedSet = completedEpisodesByCourse.get(c.id);
+      const completedEpCount = completedSet ? completedSet.size : Number(enrollment?.completed_episodes_count || 0);
+      const totalEpCount = Math.max(1, episodesCount || Number(enrollment?.total_episodes_count || 1));
+
+      const isEnrollmentCompleted = enrollment?.status === 'completed';
+      const rawPct = isEnrollmentCompleted
+        ? 100
+        : Math.min(100, Number(((completedEpCount / totalEpCount) * 100).toFixed(1)));
+      const isCompleted = isEnrollmentCompleted || (episodesCount > 0 && completedEpCount >= episodesCount);
+      const finalPct = isCompleted ? 100 : rawPct;
+
+      assignedCount += 1;
+      progressSum += finalPct;
+      if (isCompleted) completedCount += 1;
+
+      return {
+        id: c.id,
+        title: c.title,
+        short_description: c.short_description,
+        subject: c.subject,
+        grade_level: c.grade_level,
+        cover_image_url: c.cover_image_url,
+        cover_image_key: c.cover_image_key,
+        cover_aspect_ratio: c.cover_aspect_ratio || '16:9',
+        teacher_name: teacherMap.get(c.teacher_id) || 'Teacher',
+        units_count: units.length,
+        episodes_count: episodesCount,
+        access_state: isCompleted ? 'completed' : 'assigned',
+        classroom_id: enrollment?.classroom_id || assignment.classroom_id,
+        progress_percent: finalPct,
+        completed_episodes_count: completedEpCount,
+        completed_at: isCompleted ? (enrollment?.completed_at || latestCompletedAtByCourse.get(c.id) || null) : null,
+        assigned_at: assignment.assigned_at || null,
+        last_activity_at: enrollment?.last_activity_at || null
+      };
+    });
+
+    const overallProgressPercent = assignedCount > 0 ? Math.round(progressSum / assignedCount) : 0;
+
+    return res.json({
+      success: true,
+      role: 'student',
+      stats: {
+        assigned_count: assignedCount,
+        completed_count: completedCount,
+        overall_progress_percent: overallProgressPercent
+      },
+      courses: studentCourses
+    });
+  } catch (err) {
+    console.error('Error in GET /api/courses/hub:', err);
+    res.status(500).json({ success: false, error: err.message || 'Failed to load courses hub.' });
+  }
+});
+
 // 1. GET /api/course-studio/courses - List courses owned by teacher
 app.get('/api/course-studio/courses', async (req, res) => {
   try {
@@ -7038,25 +7380,35 @@ app.get('/api/course-studio/courses/:id', async (req, res) => {
       String(course.title || '').toLowerCase().includes('creepy legends') ||
       String(course.title || '').toLowerCase().includes('learn english through podcasts');
 
-    // Require authentication for private draft courses, while allowing published/featured courses
-    // to load reliably even if a mobile/PWA session token is still refreshing on initial page load.
-    if (!authData && course.status !== 'published' && !isCreepyLegendsFeatured) {
+    // Require authentication to access full course lessons/blocks/questions
+    if (!authData) {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
+
+    const isAdminUser =
+      authData.profile?.role === 'admin' ||
+      authData.user.email === 'roshanjoyal520@gmail.com';
+    const isTeacherUser =
+      isAdminUser ||
+      authData.profile?.role === 'teacher' ||
+      course.teacher_id === authData.user.id;
+    const canEditCourse = isAdminUser || course.teacher_id === authData.user.id;
 
     // Teachers (owner/admin/teacher role) receive full authoring data. Students only receive
     // what they need: private video transcripts are stripped unless the teacher
     // explicitly enabled "Show transcript to students".
-    const isCourseOwnerOrAdmin = Boolean(
-      authData &&
-        (course.teacher_id === authData.user.id ||
-          authData.profile?.role === 'admin' ||
-          authData.profile?.role === 'teacher' ||
-          authData.user.email === 'roshanjoyal520@gmail.com')
-    );
+    const isCourseOwnerOrAdmin = Boolean(isTeacherUser);
 
-    // Strict access control for non-featured draft courses
-    if (!isCourseOwnerOrAdmin && !isCreepyLegendsFeatured) {
+    // Teachers cannot view another teacher's unpublished draft course
+    if (isTeacherUser && !canEditCourse && course.status !== 'published') {
+      return res.status(403).json({
+        success: false,
+        error: 'You do not have permission to access another teacher\'s unpublished course.'
+      });
+    }
+
+    // Strict access control for students: course must be published AND assigned to one of student's active classrooms
+    if (!isCourseOwnerOrAdmin) {
       if (course.status !== 'published') {
         return res.status(403).json({ success: false, error: 'This course is in draft mode and not available to students.' });
       }
@@ -7085,21 +7437,27 @@ app.get('/api/course-studio/courses/:id', async (req, res) => {
       }
 
       if (assignedClassroomIds.length === 0) {
-        return res.status(403).json({ success: false, error: 'This course is not assigned to any active classroom.' });
+        return res.status(403).json({
+          success: false,
+          locked: true,
+          error: 'This course is currently locked. Ask your teacher to assign it to you.'
+        });
       }
 
-      if (authData?.user?.id) {
-        const { data: memberRecord } = await serverSupabase
-          .from('classroom_members')
-          .select('id')
-          .in('classroom_id', assignedClassroomIds)
-          .eq('profile_id', authData.user.id)
-          .eq('status', 'active')
-          .limit(1);
+      const { data: memberRecord } = await serverSupabase
+        .from('classroom_members')
+        .select('id')
+        .in('classroom_id', assignedClassroomIds)
+        .eq('profile_id', authData.user.id)
+        .eq('status', 'active')
+        .limit(1);
 
-        if (!memberRecord || memberRecord.length === 0) {
-          return res.status(403).json({ success: false, error: 'You are not enrolled in any class assigned to this course.' });
-        }
+      if (!memberRecord || memberRecord.length === 0) {
+        return res.status(403).json({
+          success: false,
+          locked: true,
+          error: 'This course is currently locked. Ask your teacher to assign it to you.'
+        });
       }
     }
 
@@ -7247,6 +7605,8 @@ app.get('/api/course-studio/courses/:id', async (req, res) => {
             }),
         resolved_assignment_config: requestedResolvedConfig,
         server_time: serverTimeIso,
+        can_edit: canEditCourse,
+        is_owner: course.teacher_id === authData.user.id,
         units: enrichedUnits,
         assignments: enrichedAssignments,
         // Alias kept for frontend components that read this key
@@ -7505,6 +7865,9 @@ app.post('/api/course-studio/courses/:id/units', async (req, res) => {
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
     const courseId = req.params.id;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { title, description = '', order_index = 0 } = req.body;
 
     const { data: unit, error } = await serverSupabase
@@ -7545,7 +7908,10 @@ app.put('/api/course-studio/courses/:id/units/:unitId', async (req, res) => {
     const authData = await verifyAuthUser(req);
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
-    const { unitId } = req.params;
+    const { id: courseId, unitId } = req.params;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { title, description, order_index } = req.body;
 
     const updates = { updated_at: new Date().toISOString() };
@@ -7573,7 +7939,10 @@ app.delete('/api/course-studio/courses/:id/units/:unitId', async (req, res) => {
     const authData = await verifyAuthUser(req);
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
-    const { unitId } = req.params;
+    const { id: courseId, unitId } = req.params;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { error } = await serverSupabase.from('course_units').delete().eq('id', unitId);
     if (error) throw error;
     res.json({ success: true, message: 'Unit deleted.' });
@@ -7589,6 +7958,9 @@ app.post('/api/course-studio/courses/:id/episodes', async (req, res) => {
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
     const courseId = req.params.id;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { unit_id, title = 'New Day', episode_type = 'lesson', order_index = 0, estimated_minutes = 15 } = req.body;
 
     const { data: ep, error } = await serverSupabase
@@ -7617,7 +7989,10 @@ app.put('/api/course-studio/courses/:id/episodes/:episodeId', async (req, res) =
     const authData = await verifyAuthUser(req);
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
-    const { episodeId } = req.params;
+    const { id: courseId, episodeId } = req.params;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const {
       title,
       episode_type,
@@ -7718,7 +8093,10 @@ app.delete('/api/course-studio/courses/:id/episodes/:episodeId', async (req, res
     const authData = await verifyAuthUser(req);
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
-    const { episodeId } = req.params;
+    const { id: courseId, episodeId } = req.params;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { error } = await serverSupabase.from('course_episodes').delete().eq('id', episodeId);
     if (error) throw error;
     res.json({ success: true, message: 'Episode deleted.' });
@@ -7734,6 +8112,9 @@ app.post('/api/course-studio/courses/:id/episodes/:episodeId/blocks', async (req
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
     const { id: courseId, episodeId } = req.params;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { blocks = [] } = req.body;
 
     await serverSupabase.from('course_blocks').delete().eq('episode_id', episodeId);
@@ -7810,6 +8191,9 @@ app.post('/api/course-studio/courses/:id/questions', async (req, res) => {
     if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
 
     const courseId = req.params.id;
+    const perm = await verifyCourseEditPermission(courseId, authData);
+    if (!perm.allowed) return res.status(perm.status).json({ success: false, error: perm.error });
+
     const { episode_id, questions = [] } = req.body;
 
     if (!episode_id) return res.status(400).json({ success: false, error: 'episode_id is required' });

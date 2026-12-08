@@ -10,7 +10,8 @@ import {
   Settings,
   GraduationCap,
   Users,
-  BookOpen
+  BookOpen,
+  Layers
 } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { InstallAppModal } from '@/components/InstallAppModal';
@@ -33,6 +34,7 @@ export const AppLayout: React.FC = () => {
 
   const isHomePage = location.pathname === '/';
   const isClassesPage = location.pathname.startsWith('/classes');
+  const isCoursesPage = location.pathname.startsWith('/courses');
   const isLibraryPage = location.pathname.startsWith('/library');
   const isLiveQuizRoute = location.pathname.includes('/live-quiz/');
   const isLiveQuizLobby = location.pathname.includes('/live-quiz/lobby/');
@@ -163,7 +165,7 @@ export const AppLayout: React.FC = () => {
             </div>
           </Link>
 
-          {/* Desktop Center Navigation (Home | Classes | Library) */}
+          {/* Desktop Center Navigation (Home | Classes | Courses | Library) */}
           <nav className="hidden md:flex items-center gap-6 lg:gap-8">
             <NavLink
               to="/"
@@ -201,6 +203,24 @@ export const AppLayout: React.FC = () => {
             >
               <GraduationCap className="w-4 h-4" />
               <span>Classes</span>
+            </NavLink>
+
+            <NavLink
+              to="/courses"
+              className={({ isActive }) =>
+                isHomePage
+                  ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white/90 hover:text-white transition-all py-1'
+                  : isClassesPage
+                  ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
+                  : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
+                      isActive
+                        ? 'text-[#026fc3] after:absolute after:-bottom-2.5 after:left-0 after:right-0 after:h-0.5 after:bg-[#026fc3] after:rounded-full'
+                        : 'text-slate-500 hover:text-slate-900'
+                    }`
+              }
+            >
+              <Layers className="w-4 h-4" />
+              <span>Courses</span>
             </NavLink>
 
             <NavLink
@@ -539,6 +559,7 @@ export const AppLayout: React.FC = () => {
         <MobileLiquidBottomNav
           isHomePage={isHomePage}
           isClassesPage={isClassesPage}
+          isCoursesPage={isCoursesPage}
           isLibraryPage={isLibraryPage}
           isProfileActive={mobileProfileOpen || settingsOpen || accountSwitcherOpen}
           onHomeClick={() => {

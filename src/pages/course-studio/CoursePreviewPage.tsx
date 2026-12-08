@@ -222,6 +222,9 @@ export const CoursePreviewPage: React.FC = () => {
     try {
       const data = await courseStudioService.getCourse(id);
       setCourse(data);
+      if ((data as any).can_edit === false) {
+        setIsEditMode(false);
+      }
       setTempCourseTitle(data.title || '');
 
       // Initialize all units as expanded
@@ -631,6 +634,10 @@ export const CoursePreviewPage: React.FC = () => {
 
   // Toggle Mode Handler (Edit vs Student/Preview)
   const handleToggleMode = (nextEditMode: boolean) => {
+    if (nextEditMode && (course as any)?.can_edit === false) {
+      showToast('Read-only: You do not have edit permission for another teacher\'s course.');
+      return;
+    }
     if (!nextEditMode && savingStatus === 'unsaved') {
       handleManualSave();
     }

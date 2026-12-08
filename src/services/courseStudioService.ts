@@ -101,6 +101,21 @@ export const courseStudioService = {
   // 1. COURSE CRUD
   // --------------------------------------------------------------------------
 
+  async getCoursesHub(): Promise<import('@/types/courseStudio').CoursesHubResponse> {
+    const headers = await getAuthHeader();
+    const res = await authenticatedFetch('/api/courses/hub', { headers });
+    let json: any = null;
+    try {
+      json = await res.json();
+    } catch {
+      throw new Error(`Unable to load Courses Hub (HTTP ${res.status}).`);
+    }
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error || `Failed to fetch Courses Hub (HTTP ${res.status}).`);
+    }
+    return json;
+  },
+
   async getCourses(): Promise<Course[]> {
     const headers = await getAuthHeader();
     const res = await authenticatedFetch(`${API_BASE}/courses`, { headers });
@@ -134,11 +149,20 @@ export const courseStudioService = {
         const res = await authenticatedFetch(`${API_BASE}/courses/${courseId}`);
         const json = await res.json();
         if (!res.ok || !json.success) {
-          throw new Error(json.error || 'Failed to fetch course details.');
+          if (res.status === 401 || res.status === 403) {
+            invalidateCourseCache(courseId);
+          }
+          const err: any = new Error(json.error || 'Failed to fetch course details.');
+          err.status = res.status;
+          err.locked = Boolean(json.locked);
+          throw err;
         }
         writeCachedCourse(courseId, json.course);
         return json.course as Course;
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.status === 401 || err?.status === 403) {
+          throw err;
+        }
         const stale = readCachedCourse(courseId);
         if (stale?.course) {
           return stale.course;
