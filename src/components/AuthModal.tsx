@@ -75,14 +75,14 @@ export const AuthModal: React.FC = () => {
 
   if (!authModalOpen) return null;
 
-  // Handle Google Sign In with role preservation
+  // Handle Google Sign In with role preservation (ONLY pass selected role during Signup)
   const handleGoogleAuth = async () => {
     if (isSubmittingGoogleRef.current || loading) return;
     isSubmittingGoogleRef.current = true;
     setLoading(true);
     setError(null);
     try {
-      const res = await signInWithGoogle(role);
+      const res = await signInWithGoogle(mode === 'signup' ? role : undefined);
       if (res.error) {
         if (mode === 'signup') {
           setShowEmailFields(true);
@@ -324,47 +324,49 @@ export const AuthModal: React.FC = () => {
                 />
               </div>
 
-              {/* Role Selection in Name Prompt */}
-              <div className="space-y-1.5 text-left">
-                <label className="text-[11px] font-black uppercase tracking-wider text-slate-500">I am joining as a:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRole('student')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                      role === 'student'
-                        ? 'bg-blue-50/80 border-[#026fc3] ring-2 ring-[#026fc3]/20 shadow-xs'
-                        : 'bg-white border-stone-200/90 hover:bg-stone-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className={`w-6 h-6 rounded-xl flex items-center justify-center ${role === 'student' ? 'bg-[#026fc3] text-white' : 'bg-slate-100 text-slate-600'}`}>
-                        <GraduationCap className="w-3.5 h-3.5" />
+              {/* One-Time Role Selection in Name Prompt (only shown while role is not yet locked) */}
+              {!profile?.role_locked && (
+                <div className="space-y-1.5 text-left">
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-500">I am joining as a:</label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setRole('student')}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                        role === 'student'
+                          ? 'bg-blue-50/80 border-[#026fc3] ring-2 ring-[#026fc3]/20 shadow-xs'
+                          : 'bg-white border-stone-200/90 hover:bg-stone-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className={`w-6 h-6 rounded-xl flex items-center justify-center ${role === 'student' ? 'bg-[#026fc3] text-white' : 'bg-slate-100 text-slate-600'}`}>
+                          <GraduationCap className="w-3.5 h-3.5" />
+                        </div>
+                        <span className={`text-xs font-black ${role === 'student' ? 'text-[#026fc3]' : 'text-slate-700'}`}>Student</span>
                       </div>
-                      <span className={`text-xs font-black ${role === 'student' ? 'text-[#026fc3]' : 'text-slate-700'}`}>Student</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-slate-400">Join classes & learn</span>
-                  </button>
+                      <span className="text-[10px] font-semibold text-slate-400">Join classes & learn</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setRole('teacher')}
-                    className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
-                      role === 'teacher'
-                        ? 'bg-purple-50/80 border-purple-600 ring-2 ring-purple-600/20 shadow-xs'
-                        : 'bg-white border-stone-200/90 hover:bg-stone-50'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div className={`w-6 h-6 rounded-xl flex items-center justify-center ${role === 'teacher' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                        <Sparkles className="w-3.5 h-3.5" />
+                    <button
+                      type="button"
+                      onClick={() => setRole('teacher')}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col gap-1 ${
+                        role === 'teacher'
+                          ? 'bg-purple-50/80 border-purple-600 ring-2 ring-purple-600/20 shadow-xs'
+                          : 'bg-white border-stone-200/90 hover:bg-stone-50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className={`w-6 h-6 rounded-xl flex items-center justify-center ${role === 'teacher' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                          <Sparkles className="w-3.5 h-3.5" />
+                        </div>
+                        <span className={`text-xs font-black ${role === 'teacher' ? 'text-purple-700' : 'text-slate-700'}`}>Teacher</span>
                       </div>
-                      <span className={`text-xs font-black ${role === 'teacher' ? 'text-purple-700' : 'text-slate-700'}`}>Teacher</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-slate-400">Create classes & teach</span>
-                  </button>
+                      <span className="text-[10px] font-semibold text-slate-400">Create classes & teach</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
 
               <button
                 type="submit"

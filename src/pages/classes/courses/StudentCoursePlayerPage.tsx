@@ -50,6 +50,8 @@ import {
 import { BornForTheSkyHeader } from '@/components/course-studio/BornForTheSkyHeader';
 import { BornForTheSkyLesson1View } from '@/components/course-studio/BornForTheSkyLesson1View';
 import { BornForTheSkyDay3View } from '@/components/course-studio/BornForTheSkyDay3View';
+import { FromSkyOceanPlayer } from '@/components/course-studio/FromSkyOceanPlayer';
+import { SKY_OCEAN_COURSE_ID } from '@/data/skyOceanCourseData';
 import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSkeleton';
 import { CourseCoverModal } from '@/components/course-studio/CourseCoverModal';
 import { useAuth } from '@/context/AuthContext';
@@ -851,6 +853,11 @@ export const StudentCoursePlayerPage: React.FC = () => {
       course.title?.toLowerCase().includes('annabelle')
   );
 
+  const isSkyOceanCourse = Boolean(
+    course.id === SKY_OCEAN_COURSE_ID ||
+      course.title?.toLowerCase().includes('from sky to the deep ocean')
+  );
+
   const isBornForTheSkyCourse = Boolean(
     course.id === '774af599-7c7e-46b9-9ad9-832a6f45d105' ||
       course.title?.toLowerCase().includes('born for the sky')
@@ -861,7 +868,9 @@ export const StudentCoursePlayerPage: React.FC = () => {
   // NOTE: Plain computation (not a hook) — this runs after the early returns above,
   // so calling useMemo here would change the hook count between renders (React #310).
   const annabelleDay = selectedEpisode.position || 1;
-  const effectiveThemeId = isBornForTheSkyCustomLesson
+  const effectiveThemeId = isSkyOceanCourse
+    ? 'midnight-navy'
+    : isBornForTheSkyCustomLesson
     ? 'morning-mist'
     : isAnnabelleCourse
     ? // Days 1, 3, 5: Light educational workbook layout with dark, readable text
@@ -888,7 +897,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
       isLearnWithShortsLesson
   );
 
-  const useCinematicHeaderCourse = isAnnabelleCourse || isBitzShortsCourse;
+  const useCinematicHeaderCourse = isAnnabelleCourse || isBitzShortsCourse || isSkyOceanCourse;
 
   const isCreepyLegendsOrVideoCourse = Boolean(
     !useCinematicHeaderCourse && (
@@ -1367,7 +1376,23 @@ export const StudentCoursePlayerPage: React.FC = () => {
               </div>
             ) : (
               <>
-                {isBornForTheSkyCustomLesson && currentEpisodeDay === 1 ? (
+                {isSkyOceanCourse ? (
+                  <FromSkyOceanPlayer
+                    classroomId={classroomId || 'direct'}
+                    chapterIndex={Math.max(0, Math.min(4, currentIndex >= 0 ? currentIndex : 0))}
+                    onSelectChapter={(idx) => {
+                      const target = allEpisodes[idx]?.episode;
+                      if (target) {
+                        setSelectedEpisode(target);
+                        setViewMode('lesson');
+                        mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                      }
+                    }}
+                    onProgressSynced={(completedIds) => {
+                      setCompletedEpisodeIds(new Set(completedIds));
+                    }}
+                  />
+                ) : isBornForTheSkyCustomLesson && currentEpisodeDay === 1 ? (
                   <BornForTheSkyLesson1View
                     key={selectedEpisode.id}
                     blocks={selectedEpisode.blocks || []}
@@ -1445,7 +1470,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
             {/* ============================================================== */}
             {/* FINAL LESSON COMPLETION & NAVIGATION ACTION AREA               */}
             {/* ============================================================== */}
-            {!isLearnWithShortsLesson && (
+            {!isLearnWithShortsLesson && !isSkyOceanCourse && (
             <footer
               data-testid="lesson-final-action-area"
               className="w-full pt-6 sm:pt-8 mt-6 sm:mt-10 border-t border-[var(--theme-border-subtle)] space-y-4"

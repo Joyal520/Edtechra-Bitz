@@ -97,6 +97,13 @@ import {
   areQuestionsSemanticallyDuplicate,
   buildTopicAccurateFallbackQuestions
 } from './server/quizQualityValidator.mjs';
+import {
+  SKY_OCEAN_COURSE_ID,
+  SKY_OCEAN_EPISODE_IDS,
+  CHAPTER_TITLES,
+  scoreSkyOceanChapter,
+  syncChapterLeaderboardPoints
+} from './server/skyOceanScoring.mjs';
 import { computeClassroomAnalytics } from './server/classroomAnalyticsService.mjs';
 import {
   buildLessonFromMaterial,
@@ -1286,7 +1293,7 @@ async function verifyAuthUser(req) {
       // Retrieve user profile
       const { data: profile } = await serverSupabase
         .from('profiles')
-        .select('id, full_name, email, avatar_url, role')
+        .select('id, full_name, email, avatar_url, role, role_locked, text_size')
         .eq('id', user.id)
         .maybeSingle();
 
@@ -1297,7 +1304,8 @@ async function verifyAuthUser(req) {
           full_name: user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Student',
           email: user.email || '',
           avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
-          role: user.email === 'roshanjoyal520@gmail.com' ? 'admin' : 'student'
+          role: user.email === 'roshanjoyal520@gmail.com' ? 'admin' : 'student',
+          role_locked: user.email === 'roshanjoyal520@gmail.com'
         }
       };
 
@@ -2360,6 +2368,16 @@ app.post('/api/profile', async (req, res) => {
       return res.status(401).json({ success: false, error: 'Authentication required to update profile.' });
     }
 
+    // Reject any attempt by a non-administrator to modify role or role_locked via /api/profile
+    if (req.body && (req.body.role !== undefined || req.body.role_locked !== undefined)) {
+      if (authData.profile?.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          error: 'Permission denied: Users cannot modify their own role.'
+        });
+      }
+    }
+
     const { full_name, avatar_url, text_size } = req.body;
     const userId = authData.user.id;
     const updatePayload = {
@@ -2449,7 +2467,7 @@ app.post('/api/profile', async (req, res) => {
   }
 });
 
-// GET /api/profile/me - Retrieve current authenticated profile
+// GET /api/profile/me - Retrieve current authenticated profile (live DB read)
 app.get('/api/profile/me', async (req, res) => {
   try {
     const authData = await verifyAuthUser(req);
@@ -2457,13 +2475,195 @@ app.get('/api/profile/me', async (req, res) => {
       return res.status(401).json({ success: false, error: 'Authentication required.' });
     }
 
+    let liveProfile = authData.profile;
+    if (serverSupabase) {
+      const { data: dbRow, error: dbErr } = await serverSupabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authData.user.id)
+        .maybeSingle();
+      if (!dbErr && dbRow) {
+        liveProfile = dbRow;
+      }
+    }
+
     res.json({
       success: true,
-      data: authData.profile
+      data: liveProfile
     });
   } catch (error) {
     console.error('Error in GET /api/profile/me:', error);
     res.status(500).json({ success: false, error: 'Failed to retrieve profile.' });
+  }
+});
+
+// POST /api/auth/complete-onboarding - Secure one-time role & display-name onboarding
+app.post('/api/auth/complete-onboarding', async (req, res) => {
+  try {
+    const authData = await verifyAuthUser(req);
+    if (!authData) {
+      return res.status(401).json({ success: false, error: 'Authentication required.' });
+    }
+    if (!serverSupabase) {
+      return res.status(500).json({ success: false, error: 'Database connection uninitialized.' });
+    }
+
+    const userId = authData.user.id;
+    const rawName = typeof req.body?.full_name === 'string' ? req.body.full_name.trim() : '';
+    const requestedRoleRaw = typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : '';
+    const sanitizedRole = requestedRoleRaw === 'teacher' ? 'teacher' : 'student';
+
+    const { data: existingProfile, error: readErr } = await serverSupabase
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (readErr) {
+      return res.status(500).json({ success: false, error: 'Failed to read authoritative profile.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    let finalRole = sanitizedRole;
+    const alreadyLocked = Boolean(existingProfile?.role_locked) || existingProfile?.role === 'admin';
+
+    if (alreadyLocked && existingProfile) {
+      // Never overwrite an already-locked role; if caller explicitly tried to self-promote, preserve existing role
+      finalRole = existingProfile.role;
+      if (req.body?.strict_role_change === true && requestedRoleRaw && requestedRoleRaw !== existingProfile.role) {
+        return res.status(403).json({
+          success: false,
+          error: 'Permission denied: Your account role is already locked and can only be changed by an administrator.'
+        });
+      }
+    }
+
+    const effectiveFullName =
+      rawName ||
+      existingProfile?.full_name?.trim() ||
+      authData.user.user_metadata?.full_name?.trim() ||
+      authData.user.user_metadata?.name?.trim() ||
+      authData.user.email?.split('@')[0] ||
+      'Learner';
+
+    const upsertPayload = {
+      id: userId,
+      email: existingProfile?.email || authData.user.email || '',
+      full_name: effectiveFullName,
+      role: finalRole,
+      role_locked: true,
+      updated_at: nowIso
+    };
+
+    const { data: updatedProfile, error: writeErr } = await serverSupabase
+      .from('profiles')
+      .upsert(upsertPayload, { onConflict: 'id' })
+      .select('*')
+      .single();
+
+    if (writeErr || !updatedProfile) {
+      return res.status(500).json({ success: false, error: writeErr?.message || 'Failed to save onboarding profile.' });
+    }
+
+    // Keep auth.users metadata synchronized with the authoritative DB role
+    try {
+      if (serverSupabase.auth?.admin) {
+        await serverSupabase.auth.admin.updateUserById(userId, {
+          user_metadata: {
+            full_name: effectiveFullName,
+            name: effectiveFullName,
+            role: updatedProfile.role,
+            onboarding_completed: true
+          }
+        });
+      }
+    } catch (metaErr) {
+      console.warn('[complete-onboarding] Metadata sync notice:', metaErr.message);
+    }
+
+    _authTokenCache.clear();
+
+    return res.json({
+      success: true,
+      role_was_locked: alreadyLocked,
+      data: updatedProfile
+    });
+  } catch (error) {
+    console.error('Error in POST /api/auth/complete-onboarding:', error);
+    return res.status(500).json({ success: false, error: error.message || 'Failed to complete onboarding.' });
+  }
+});
+
+// POST /api/admin/users/:targetUserId/role - Administrator-controlled role correction
+app.post('/api/admin/users/:targetUserId/role', async (req, res) => {
+  try {
+    const authData = await verifyAuthUser(req);
+    if (!authData) {
+      return res.status(401).json({ success: false, error: 'Authentication required.' });
+    }
+
+    const isAdminCaller =
+      authData.profile?.role === 'admin' ||
+      String(authData.user?.email || '').toLowerCase().trim() === 'roshanjoyal520@gmail.com';
+    if (!isAdminCaller) {
+      return res.status(403).json({
+        success: false,
+        error: 'Access Denied: Only authorised administrators can change user roles.'
+      });
+    }
+
+    if (!serverSupabase) {
+      return res.status(500).json({ success: false, error: 'Database connection uninitialized.' });
+    }
+
+    const { targetUserId } = req.params;
+    const nextRole = typeof req.body?.role === 'string' ? req.body.role.trim().toLowerCase() : '';
+    if (!['student', 'teacher', 'admin'].includes(nextRole)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid role. Supported roles: student, teacher, admin.'
+      });
+    }
+
+    const { data: updatedProfile, error: updateErr } = await serverSupabase
+      .from('profiles')
+      .update({
+        role: nextRole,
+        role_locked: true,
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', targetUserId)
+      .select('*')
+      .maybeSingle();
+
+    if (updateErr) {
+      return res.status(500).json({ success: false, error: updateErr.message });
+    }
+    if (!updatedProfile) {
+      return res.status(404).json({ success: false, error: 'Target user profile not found.' });
+    }
+
+    // Keep auth.users metadata synchronized so no mismatch remains
+    try {
+      if (serverSupabase.auth?.admin) {
+        await serverSupabase.auth.admin.updateUserById(targetUserId, {
+          user_metadata: { role: nextRole }
+        });
+      }
+    } catch (metaErr) {
+      console.warn('[Admin Role Update] Metadata sync notice:', metaErr.message);
+    }
+
+    _authTokenCache.clear();
+
+    return res.json({
+      success: true,
+      message: `Role updated to ${nextRole}.`,
+      data: updatedProfile
+    });
+  } catch (error) {
+    console.error('Error in POST /api/admin/users/:targetUserId/role:', error);
+    return res.status(500).json({ success: false, error: error.message || 'Failed to update user role.' });
   }
 });
 // ============================================================================
@@ -7728,6 +7928,376 @@ app.put('/api/courses/:courseId/extend-deadline', async (req, res) => {
   }
 });
 
+// Helper: fetch classroom leaderboard rankings for From Sky to the Deep Ocean
+async function getSkyOceanClassroomLeaderboard(classroomId, studentId) {
+  if (!classroomId || classroomId === 'direct') {
+    return { entries: [], current_rank: null, total_participants: 0 };
+  }
+  const [{ data: pointsRows }, { data: members }] = await Promise.all([
+    serverSupabase
+      .from('classroom_points')
+      .select('student_id, points, source_id')
+      .eq('classroom_id', classroomId)
+      .in('source_id', SKY_OCEAN_EPISODE_IDS),
+    serverSupabase
+      .from('classroom_members')
+      .select('profile_id, role')
+      .eq('classroom_id', classroomId)
+      .eq('status', 'active')
+  ]);
+
+  const studentIds = [...new Set([
+    ...(members || []).filter(m => m.role !== 'teacher').map(m => m.profile_id),
+    ...(pointsRows || []).map(p => p.student_id)
+  ].filter(Boolean))];
+
+  if (studentIds.length === 0) {
+    return { entries: [], current_rank: null, total_participants: 0 };
+  }
+
+  const [{ data: profiles }, { data: enrollments }] = await Promise.all([
+    serverSupabase.from('profiles').select('id, full_name, name, avatar_url').in('id', studentIds),
+    serverSupabase
+      .from('course_enrollments')
+      .select('student_id, status, progress_percent, final_score')
+      .eq('course_id', SKY_OCEAN_COURSE_ID)
+      .in('student_id', studentIds)
+  ]);
+
+  const profileMap = new Map();
+  (profiles || []).forEach(p => profileMap.set(p.id, p));
+
+  const enrollMap = new Map();
+  (enrollments || []).forEach(e => enrollMap.set(e.student_id, e));
+
+  const scoreByStudent = new Map();
+  (pointsRows || []).forEach(r => {
+    scoreByStudent.set(r.student_id, (scoreByStudent.get(r.student_id) || 0) + Number(r.points || 0));
+  });
+
+  const entries = studentIds
+    .map(sid => {
+      const p = profileMap.get(sid);
+      const enr = enrollMap.get(sid);
+      const pts = Math.min(100, Math.round(scoreByStudent.get(sid) ?? Number(enr?.final_score || 0)));
+      return {
+        student_id: sid,
+        student_name: p?.full_name?.trim() || p?.name?.trim() || 'Student',
+        avatar_url: p?.avatar_url || null,
+        points: pts,
+        max_points: 100,
+        status: enr?.status || (pts > 0 ? 'in_progress' : 'enrolled'),
+        progress_percent: Number(enr?.progress_percent || 0)
+      };
+    })
+    .sort((a, b) => b.points - a.points || a.student_name.localeCompare(b.student_name))
+    .map((entry, idx) => ({ ...entry, rank: idx + 1 }));
+
+  const currentEntry = entries.find(e => e.student_id === studentId);
+  return {
+    entries,
+    current_rank: currentEntry?.rank || null,
+    total_participants: entries.length
+  };
+}
+
+// 0e. GET /api/courses/sky-ocean/state - Load persistent state, 20-pt chapter scores & leaderboard
+app.get('/api/courses/sky-ocean/state', async (req, res) => {
+  try {
+    const authData = await verifyAuthUser(req);
+    if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
+
+    const studentId = authData.user.id;
+    const classroomId = req.query.classroom_id ? String(req.query.classroom_id) : null;
+    const isTeacher = isTeacherOrAdminAuth(authData);
+
+    let effectiveClassroomId = classroomId && classroomId !== 'direct' ? classroomId : null;
+    let enrollment = null;
+
+    if (!isTeacher) {
+      const access = await resolveStudentCourseAccess(SKY_OCEAN_COURSE_ID, studentId, { classroomId });
+      if (!access.allowed && access.state !== 'completed') {
+        return res.status(access.statusCode || 403).json({
+          success: false,
+          access_state: access.state,
+          error: access.error
+        });
+      }
+      effectiveClassroomId = access.assignment?.classroom_id || effectiveClassroomId;
+      enrollment = access.enrollment || null;
+
+      if (!enrollment && access.assignment) {
+        const insertPayload = access.assignment.kind === 'student'
+          ? {
+              course_id: SKY_OCEAN_COURSE_ID,
+              classroom_id: access.assignment.classroom_id || null,
+              student_assignment_id: access.assignment.id,
+              student_id: studentId,
+              status: 'enrolled',
+              total_episodes_count: 5
+            }
+          : {
+              course_id: SKY_OCEAN_COURSE_ID,
+              classroom_id: access.assignment.classroom_id,
+              classroom_assignment_id: access.assignment.id,
+              student_id: studentId,
+              status: 'enrolled',
+              total_episodes_count: 5
+            };
+        const { data: created } = access.assignment.kind === 'student'
+          ? await serverSupabase.from('course_enrollments').insert(insertPayload).select().single()
+          : await serverSupabase
+              .from('course_enrollments')
+              .upsert(insertPayload, { onConflict: 'classroom_assignment_id,student_id' })
+              .select()
+              .single();
+        enrollment = created || null;
+      }
+    }
+
+    let epRows = [];
+    if (enrollment) {
+      const { data } = await serverSupabase
+        .from('course_episode_progress')
+        .select('*')
+        .eq('enrollment_id', enrollment.id);
+      epRows = data || [];
+    }
+
+    const epMap = new Map();
+    epRows.forEach(r => epMap.set(r.episode_id, r));
+
+    const chapters = SKY_OCEAN_EPISODE_IDS.map((epId, idx) => {
+      const row = epMap.get(epId);
+      const score = Math.min(20, Math.round(Number(row?.score || 0)));
+      return {
+        chapter_index: idx,
+        episode_id: epId,
+        title: CHAPTER_TITLES[idx],
+        status: row?.status || 'not_started',
+        score,
+        max_score: 20,
+        percentage: Math.round((score / 20) * 100),
+        breakdown: row?.score_breakdown || {},
+        completed_at: row?.completed_at || null
+      };
+    });
+
+    const totalScore = Math.min(100, chapters.reduce((s, c) => s + c.score, 0));
+    const completedChaptersCount = chapters.filter(c => c.status === 'completed').length;
+    const leaderboard = await getSkyOceanClassroomLeaderboard(effectiveClassroomId, studentId);
+
+    res.json({
+      success: true,
+      is_teacher: isTeacher,
+      classroom_id: effectiveClassroomId || 'direct',
+      enrollment,
+      mystery_state: enrollment?.mystery_state || {},
+      chapters,
+      total_score: totalScore,
+      max_score: 100,
+      completed_chapters_count: completedChaptersCount,
+      is_course_completed: completedChaptersCount >= 5 || enrollment?.status === 'completed',
+      leaderboard
+    });
+  } catch (err) {
+    console.error('Error in GET /api/courses/sky-ocean/state:', err);
+    res.status(500).json({ success: false, error: err.message || 'Failed to load course state.' });
+  }
+});
+
+// 0f. POST /api/courses/sky-ocean/submit-chapter - Authoritative server-side scoring & leaderboard sync
+app.post('/api/courses/sky-ocean/submit-chapter', async (req, res) => {
+  try {
+    const authData = await verifyAuthUser(req);
+    if (!authData) return res.status(401).json({ success: false, error: 'Authentication required.' });
+
+    const studentId = authData.user.id;
+    const { classroom_id = null, chapter_index } = req.body || {};
+
+    if (isTeacherOrAdminAuth(authData)) {
+      const previewScored = scoreSkyOceanChapter(chapter_index, req.body);
+      return res.json({
+        success: true,
+        is_preview: true,
+        chapter: previewScored,
+        total_score: previewScored.points,
+        max_score: 100
+      });
+    }
+
+    const access = await resolveStudentCourseAccess(SKY_OCEAN_COURSE_ID, studentId, { classroomId: classroom_id });
+    if (!access.allowed) {
+      return res.status(access.statusCode || 403).json({
+        success: false,
+        access_state: access.state,
+        error: access.error
+      });
+    }
+
+    const effectiveClassroomId = access.assignment?.classroom_id || (classroom_id !== 'direct' ? classroom_id : null);
+    let enrollment = access.enrollment || null;
+
+    if (!enrollment && access.assignment) {
+      const insertPayload = access.assignment.kind === 'student'
+        ? {
+            course_id: SKY_OCEAN_COURSE_ID,
+            classroom_id: effectiveClassroomId,
+            student_assignment_id: access.assignment.id,
+            student_id: studentId,
+            status: 'in_progress',
+            total_episodes_count: 5
+          }
+        : {
+            course_id: SKY_OCEAN_COURSE_ID,
+            classroom_id: effectiveClassroomId,
+            classroom_assignment_id: access.assignment.id,
+            student_id: studentId,
+            status: 'in_progress',
+            total_episodes_count: 5
+          };
+      const { data: created } = access.assignment.kind === 'student'
+        ? await serverSupabase.from('course_enrollments').insert(insertPayload).select().single()
+        : await serverSupabase
+            .from('course_enrollments')
+            .upsert(insertPayload, { onConflict: 'classroom_assignment_id,student_id' })
+            .select()
+            .single();
+      enrollment = created || null;
+    }
+
+    if (!enrollment) {
+      return res.status(500).json({ success: false, error: 'Could not initialize course enrollment.' });
+    }
+
+    // Server-side authoritative scoring (never trust client-sent points)
+    const scored = scoreSkyOceanChapter(chapter_index, req.body);
+
+    const { data: existingEp } = await serverSupabase
+      .from('course_episode_progress')
+      .select('*')
+      .eq('enrollment_id', enrollment.id)
+      .eq('episode_id', scored.episodeId)
+      .maybeSingle();
+
+    const monotonicPoints = Math.min(20, Math.max(Number(existingEp?.score || 0), scored.points));
+    const finalStatus =
+      existingEp?.status === 'completed' || scored.isCompleted
+        ? 'completed'
+        : (monotonicPoints > 0 || scored.counts.correctGaps > 0 || scored.counts.correctQuestions > 0 ? 'in_progress' : 'not_started');
+
+    const nowIso = new Date().toISOString();
+    await serverSupabase
+      .from('course_episode_progress')
+      .upsert(
+        {
+          enrollment_id: enrollment.id,
+          student_id: studentId,
+          course_id: SKY_OCEAN_COURSE_ID,
+          classroom_id: effectiveClassroomId,
+          episode_id: scored.episodeId,
+          status: finalStatus,
+          score: monotonicPoints,
+          max_score: 20,
+          percentage: Math.round((monotonicPoints / 20) * 100),
+          score_breakdown: scored.breakdown,
+          completed_at: finalStatus === 'completed' ? (existingEp?.completed_at || nowIso) : null,
+          updated_at: nowIso
+        },
+        { onConflict: 'enrollment_id,episode_id' }
+      );
+
+    // Atomic, idempotent leaderboard sync
+    const lbSync = await syncChapterLeaderboardPoints(serverSupabase, {
+      classroomId: effectiveClassroomId,
+      studentId,
+      episodeId: scored.episodeId,
+      chapterIndex: scored.chapterIndex,
+      points: monotonicPoints
+    });
+
+    // Recompute totals across all 5 chapters
+    const { data: allEpRows } = await serverSupabase
+      .from('course_episode_progress')
+      .select('*')
+      .eq('enrollment_id', enrollment.id);
+
+    const epMap = new Map();
+    (allEpRows || []).forEach(r => epMap.set(r.episode_id, r));
+
+    const chapters = SKY_OCEAN_EPISODE_IDS.map((epId, idx) => {
+      const row = epMap.get(epId);
+      const pts = Math.min(20, Math.round(Number(row?.score || 0)));
+      return {
+        chapter_index: idx,
+        episode_id: epId,
+        title: CHAPTER_TITLES[idx],
+        status: row?.status || 'not_started',
+        score: pts,
+        max_score: 20,
+        percentage: Math.round((pts / 20) * 100),
+        breakdown: row?.score_breakdown || {},
+        completed_at: row?.completed_at || null
+      };
+    });
+
+    const totalScore = Math.min(100, chapters.reduce((s, c) => s + c.score, 0));
+    const completedCount = chapters.filter(c => c.status === 'completed').length;
+    const progressPercent = Math.min(100, Math.round((completedCount / 5) * 100));
+    const isCourseCompleted = completedCount >= 5;
+
+    const prevState = enrollment.mystery_state && typeof enrollment.mystery_state === 'object' ? enrollment.mystery_state : {};
+    const mergedMysteryState = {
+      ...prevState,
+      ...(req.body?.mystery_state && typeof req.body.mystery_state === 'object' ? req.body.mystery_state : {}),
+      solved: Boolean(prevState.solved || isCourseCompleted)
+    };
+
+    const { data: updatedEnrollment } = await serverSupabase
+      .from('course_enrollments')
+      .update({
+        progress_percent: progressPercent,
+        completed_episodes_count: completedCount,
+        total_episodes_count: 5,
+        final_score: totalScore,
+        final_max_score: 100,
+        accuracy_percent: totalScore,
+        mastery_percent: totalScore,
+        status: isCourseCompleted ? 'completed' : 'in_progress',
+        completed_at: isCourseCompleted ? (enrollment.completed_at || nowIso) : null,
+        mystery_state: mergedMysteryState,
+        last_activity_at: nowIso,
+        updated_at: nowIso
+      })
+      .eq('id', enrollment.id)
+      .select()
+      .single();
+
+    const leaderboard = await getSkyOceanClassroomLeaderboard(effectiveClassroomId, studentId);
+
+    res.json({
+      success: true,
+      chapter: {
+        ...scored,
+        points: monotonicPoints,
+        status: finalStatus
+      },
+      chapters,
+      total_score: totalScore,
+      max_score: 100,
+      completed_chapters_count: completedCount,
+      is_course_completed: isCourseCompleted,
+      points_awarded_delta: lbSync.points_awarded,
+      enrollment: updatedEnrollment,
+      mystery_state: mergedMysteryState,
+      leaderboard
+    });
+  } catch (err) {
+    console.error('Error in POST /api/courses/sky-ocean/submit-chapter:', err);
+    res.status(500).json({ success: false, error: err.message || 'Failed to score chapter.' });
+  }
+});
+
 // 1. GET /api/course-studio/courses - List courses owned by teacher (Teacher/Admin ONLY)
 app.get('/api/course-studio/courses', async (req, res) => {
   try {
@@ -7973,7 +8543,9 @@ app.get('/api/course-studio/courses/:id', async (req, res) => {
       }
 
       const access = await resolveStudentCourseAccess(courseId, authData.user.id);
-      if (!access.allowed) {
+      const allowCompletedMysterySummary =
+        courseId === SKY_OCEAN_COURSE_ID && access.state === 'completed';
+      if (!access.allowed && !allowCompletedMysterySummary) {
         return res.status(access.statusCode || 403).json({
           success: false,
           access_state: access.state,

@@ -35,6 +35,8 @@ interface AuthContextType {
   updateUserProfile: (payload: { full_name?: string; avatar_url?: string | null; text_size?: string }) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  profileError: string | null;
+  retryProfileResolution: () => Promise<void>;
 }
 
 export const getAppOrigin = (): string => {
@@ -62,15 +64,67 @@ function formatAuthNetworkError(rawMessage: string | undefined, fallback: string
   return msg || fallback;
 }
 
-// Pure helper function: Check if user has completed display name onboarding
+// Tab-scoped, short-lived OAuth signup role state (consumed once on OAuth callback, never persisted in localStorage)
+const OAUTH_SIGNUP_STATE_KEY = 'edtechra_oauth_signup_state';
+const OAUTH_SIGNUP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+
+function saveOAuthSignupRole(role: 'student' | 'teacher'): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const sanitized = role === 'teacher' ? 'teacher' : 'student';
+    window.sessionStorage.setItem(
+      OAUTH_SIGNUP_STATE_KEY,
+      JSON.stringify({ role: sanitized, createdAt: Date.now() })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function consumeOAuthSignupRole(): 'student' | 'teacher' | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(OAUTH_SIGNUP_STATE_KEY);
+    window.sessionStorage.removeItem(OAUTH_SIGNUP_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.createdAt !== 'number') return null;
+    if (Date.now() - parsed.createdAt > OAUTH_SIGNUP_TTL_MS) return null;
+    if (parsed.role === 'teacher' || parsed.role === 'student') {
+      return parsed.role;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearOAuthSignupRole(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(OAUTH_SIGNUP_STATE_KEY);
+  } catch {
+    // ignore
+  }
+  try {
+    window.localStorage.removeItem('edtechra_onboarding_role');
+  } catch {
+    // ignore
+  }
+}
+
+// Pure helper function: Check if user has completed display name & one-time role onboarding
 export const checkIsProfileComplete = (currentUser: User | null, currentProfile: UserProfile | null): boolean => {
-  if (!currentUser) return false;
+  if (!currentUser || !currentProfile) return false;
+  if (currentProfile.role_locked === false && currentProfile.role !== 'admin') {
+    return false;
+  }
   const fullName = currentProfile?.full_name?.trim() || currentUser.user_metadata?.full_name?.trim() || currentUser.user_metadata?.name?.trim();
   if (!fullName) return false;
   
   const emailPrefix = currentUser.email?.split('@')[0]?.trim().toLowerCase();
   if (emailPrefix && fullName.toLowerCase() === emailPrefix) {
-    if (currentUser.user_metadata?.onboarding_completed) return true;
+    if (currentUser.user_metadata?.onboarding_completed || currentProfile.role_locked) return true;
     return false;
   }
   return true;
@@ -84,6 +138,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>('signup');
   const [oauthErrorMessage, setOauthErrorMessage] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [pendingIntent, setPendingIntentState] = useState<AuthIntent>(null);
 
   // Keep a ref of pendingIntent to avoid stale closures during asynchronous auth flows
@@ -121,27 +176,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile?.role === 'admin'
   );
 
-  // Safely fetch or resolve user profile from Supabase
+  // Authoritative profile resolution from public.profiles with retry & server fallback.
+  // Never silently grants 'teacher' when profile creation or retrieval fails.
   const fetchUserProfile = useCallback(async (currentUser: User): Promise<UserProfile | null> => {
     if (!supabase) return null;
 
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('id', currentUser.id)
-        .maybeSingle();
-
-      if (error) {
-        console.warn('[Supabase Profile Query] Notice:', error.message);
-      }
-
+    const mapDbRowToProfile = (data: any): UserProfile => {
       const metaName = currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || '';
       const effectiveName = data?.full_name?.trim() || metaName.trim() || '';
-
       const isUserAdmin = currentUser.email?.toLowerCase().trim() === 'roshanjoyal520@gmail.com';
-      // Treat public.profiles.role in Supabase as the single authoritative source of truth.
-      // Never override an existing database role with user_metadata or default to 'teacher'.
       const dbRole = data?.role;
       const resolvedRole: 'student' | 'teacher' | 'admin' = isUserAdmin
         ? 'admin'
@@ -149,56 +192,128 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ? dbRole
           : 'student');
 
-      if (data) {
-        const userProfile: UserProfile = {
-          id: data.id,
-          email: data.email || currentUser.email || '',
-          full_name: effectiveName || data.full_name || '',
-          name: effectiveName || data.full_name || '',
-          avatar_url: data.avatar_url || currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
-          avatarUrl: data.avatar_url || currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
-          text_size: data.text_size || localStorage.getItem('edtechra_text_size') || 'medium',
-          role: resolvedRole,
-          created_at: data.created_at || currentUser.created_at,
-          updated_at: data.updated_at
-        };
-        saveCurrentAccount({
-          id: userProfile.id,
-          email: userProfile.email,
-          full_name: userProfile.full_name,
-          avatar_url: userProfile.avatar_url,
-          role: userProfile.role
-        });
-        return userProfile;
+      const userProfile: UserProfile = {
+        id: data.id,
+        email: data.email || currentUser.email || '',
+        full_name: effectiveName || data.full_name || '',
+        name: effectiveName || data.full_name || '',
+        avatar_url: data.avatar_url || currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
+        avatarUrl: data.avatar_url || currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
+        text_size: data.text_size || (typeof window !== 'undefined' ? localStorage.getItem('edtechra_text_size') : null) || 'medium',
+        role: resolvedRole,
+        role_locked: isUserAdmin ? true : Boolean(data.role_locked),
+        created_at: data.created_at || currentUser.created_at,
+        updated_at: data.updated_at
+      };
+      saveCurrentAccount({
+        id: userProfile.id,
+        email: userProfile.email,
+        full_name: userProfile.full_name,
+        avatar_url: userProfile.avatar_url,
+        role: userProfile.role
+      });
+      return userProfile;
+    };
+
+    const retryDelays = [0, 350, 900];
+    let lastErrMessage = '';
+
+    for (const delay of retryDelays) {
+      if (delay > 0) {
+        await new Promise((r) => setTimeout(r, delay));
+      }
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+
+        if (!error && data) {
+          setProfileError(null);
+          return mapDbRowToProfile(data);
+        }
+        if (error) {
+          lastErrMessage = error.message;
+        }
+      } catch (err: any) {
+        lastErrMessage = err?.message || 'Profile lookup failed';
+      }
+    }
+
+    // Server-side fallback via /api/profile/me
+    try {
+      const res = await authenticatedFetch('/api/profile/me');
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.success && json?.data?.id) {
+          setProfileError(null);
+          return mapDbRowToProfile(json.data);
+        }
+      }
+    } catch (apiErr: any) {
+      lastErrMessage = apiErr?.message || lastErrMessage;
+    }
+
+    console.error('[AuthContext] Failed to resolve authoritative profile:', lastErrMessage);
+    setProfileError(
+      'Unable to verify your account profile and role from the database. Please check your connection and click Retry.'
+    );
+    return null;
+  }, []);
+
+  // Apply one-time signup role for brand-new Google OAuth accounts (only when role_locked === false)
+  const applyOneTimeOnboardingRole = useCallback(
+    async (
+      currentUser: User,
+      initialProfile: UserProfile | null,
+      intendedRole: 'student' | 'teacher' | null,
+      explicitFullName?: string
+    ): Promise<UserProfile | null> => {
+      if (!intendedRole) return initialProfile;
+      if (initialProfile && (initialProfile.role_locked || initialProfile.role === 'admin')) {
+        return initialProfile;
       }
 
-      // Fallback profile if record doesn't exist yet
-      const fallbackName = effectiveName || currentUser.email?.split('@')[0] || '';
-      const fallbackProfile: UserProfile = {
-        id: currentUser.id,
-        email: currentUser.email || '',
-        full_name: fallbackName,
-        name: fallbackName,
-        avatar_url: currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
-        avatarUrl: currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || '',
-        text_size: (typeof window !== 'undefined' ? localStorage.getItem('edtechra_text_size') : null) || 'medium',
-        role: resolvedRole,
-        created_at: currentUser.created_at
-      };
+      const candidateName =
+        (explicitFullName || initialProfile?.full_name || currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || '').trim() ||
+        currentUser.email?.split('@')[0] ||
+        'Learner';
 
-      saveCurrentAccount({
-        id: fallbackProfile.id,
-        email: fallbackProfile.email,
-        full_name: fallbackProfile.full_name,
-        avatar_url: fallbackProfile.avatar_url,
-        role: fallbackProfile.role
-      });
-      return fallbackProfile;
-    } catch (err) {
-      console.error('[AuthContext] Unexpected error resolving user profile:', err);
-      return null;
-    }
-  }, []);
+      try {
+        const res = await authenticatedFetch('/api/auth/complete-onboarding', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: candidateName,
+            role: intendedRole
+          })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.success && json?.data?.id) {
+            return await fetchUserProfile(currentUser);
+          }
+        }
+      } catch (apiErr) {
+        console.warn('[AuthContext] /api/auth/complete-onboarding fallback to RPC:', apiErr);
+      }
+
+      if (supabase) {
+        try {
+          await supabase.rpc('complete_user_onboarding', {
+            p_full_name: candidateName,
+            p_role: intendedRole
+          });
+        } catch (rpcErr) {
+          console.warn('[AuthContext] complete_user_onboarding RPC notice:', rpcErr);
+        }
+      }
+
+      return await fetchUserProfile(currentUser);
+    },
+    [fetchUserProfile]
+  );
 
   const refreshProfile = useCallback(async () => {
     if (user) {
@@ -207,8 +322,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user, fetchUserProfile]);
 
-  // Execute and clear any pending navigation/action after successful login/onboarding
-  const executePendingIntent = useCallback(() => {
+  const retryProfileResolution = useCallback(async () => {
+    if (!supabase) return;
+    setProfileError(null);
+    const { data } = await supabase.auth.getSession();
+    const activeUser = data?.session?.user || user;
+    if (activeUser) {
+      const p = await fetchUserProfile(activeUser);
+      if (p) {
+        setProfile(p);
+      }
+    }
+  }, [user, fetchUserProfile]);
+
+  // Execute pending navigation/action, or perform authoritative role-based redirect on explicit login/signup
+  const executePendingIntent = useCallback((options?: { redirectByRole?: boolean; resolvedRole?: 'student' | 'teacher' | 'admin' }) => {
     let intentToRun = pendingIntentRef.current;
     if (!intentToRun) {
       try {
@@ -226,8 +354,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       if (intentToRun.type === 'navigate' && intentToRun.path) {
         window.dispatchEvent(new CustomEvent('edtechra:navigate', { detail: intentToRun.path }));
+        return;
       } else if (intentToRun.type === 'action' && intentToRun.action === 'upload') {
         window.dispatchEvent(new CustomEvent('edtechra:open_upload_modal'));
+        return;
+      }
+    }
+
+    if (options?.redirectByRole && options?.resolvedRole && typeof window !== 'undefined') {
+      const pathname = window.location.pathname;
+      if (pathname === '/' || pathname === '/auth' || pathname === '/login' || pathname === '/signup') {
+        window.dispatchEvent(new CustomEvent('edtechra:navigate', { detail: '/courses' }));
       }
     }
   }, [setPendingIntent]);
@@ -251,70 +388,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       : (role === 'student' ? 'student' : (profile?.role === 'teacher' ? 'teacher' : 'student'));
 
     try {
-      // 1. Call secure complete_user_onboarding stored procedure
-      if (trimmed && supabase) {
+      const verifiedProfile = await applyOneTimeOnboardingRole(user, profile, effectiveRole, trimmed);
+      if (!verifiedProfile) {
+        return { error: 'Unable to verify your saved profile. Please retry.' };
+      }
+
+      if (profile?.role_locked) {
         try {
-          await supabase.rpc('complete_user_onboarding', {
-            p_full_name: trimmed,
-            p_role: effectiveRole
+          await authenticatedFetch('/api/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ full_name: trimmed })
           });
-        } catch (rpcErr) {
-          console.warn('[AuthContext] complete_user_onboarding RPC notice:', rpcErr);
+        } catch (nameErr) {
+          console.warn('[AuthContext] Name update notice:', nameErr);
         }
       }
 
-      // 2. Upsert into public.profiles table
-      const { error: dbError } = await supabase
-        .from('profiles')
-        .upsert(
-          {
-            id: user.id,
-            email: user.email,
-            full_name: trimmed,
-            role: effectiveRole,
-            updated_at: new Date().toISOString()
-          },
-          { onConflict: 'id' }
-        );
+      const finalProfile = (await fetchUserProfile(user)) || verifiedProfile;
+      setProfile(finalProfile);
 
-      if (dbError) {
-        console.warn('[AuthContext] Database profile upsert notice:', dbError.message);
-      }
-
-      // 3. Update Supabase Auth metadata
-      try {
-        await supabase.auth.updateUser({
-          data: {
-            full_name: trimmed,
-            name: trimmed,
-            role: effectiveRole,
-            onboarding_completed: true
-          }
-        });
-      } catch (metaErr) {
-        console.warn('[AuthContext] Auth metadata update notice:', metaErr);
-      }
-
-      // 4. Update local state
-      const targetRole = user.email?.toLowerCase().trim() === 'roshanjoyal520@gmail.com'
-        ? 'admin'
-        : effectiveRole;
-
-      setProfile((prev) => ({
-        id: user.id,
-        email: user.email || '',
-        full_name: trimmed,
-        name: trimmed,
-        avatar_url: prev?.avatar_url || user.user_metadata?.avatar_url || '',
-        avatarUrl: prev?.avatarUrl || user.user_metadata?.avatar_url || '',
-        role: targetRole,
-        created_at: prev?.created_at || user.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }));
-
-      // 5. Close modal and execute pending destination
       closeAuthModal();
-      executePendingIntent();
+      executePendingIntent({ redirectByRole: true, resolvedRole: finalProfile.role });
 
       return {};
     } catch (err: any) {
@@ -616,26 +711,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isMounted) return;
 
         if (currentSession?.user) {
-          // Clean hash fragment or query params containing auth tokens to avoid repetitive clock-skew warnings
-          if (typeof window !== 'undefined' && (window.location.hash.includes('access_token=') || window.location.search.includes('code='))) {
+          const isOAuthCallbackUrl =
+            typeof window !== 'undefined' &&
+            (window.location.hash.includes('access_token=') || window.location.search.includes('code='));
+
+          if (isOAuthCallbackUrl) {
             window.history.replaceState({}, document.title, window.location.pathname);
           }
 
           setSession(currentSession);
           setUser(currentSession.user);
 
-          const userProfile = await fetchUserProfile(currentSession.user);
+          const pendingOAuthRole = consumeOAuthSignupRole();
+          let userProfile = await fetchUserProfile(currentSession.user);
+          if (pendingOAuthRole && (!userProfile || userProfile.role_locked === false)) {
+            userProfile = await applyOneTimeOnboardingRole(currentSession.user, userProfile, pendingOAuthRole);
+          }
+
           if (isMounted) {
             setProfile(userProfile);
             setAuthState('authenticated');
 
-            const isComplete = checkIsProfileComplete(currentSession.user, userProfile);
-            if (!isComplete) {
-              setAuthModalMode('name_prompt');
-              setAuthModalOpen(true);
-            } else {
-              setAuthModalOpen(false);
-              executePendingIntent();
+            if (userProfile) {
+              const isComplete = checkIsProfileComplete(currentSession.user, userProfile);
+              if (!isComplete) {
+                setAuthModalMode('name_prompt');
+                setAuthModalOpen(true);
+              } else {
+                setAuthModalOpen(false);
+                executePendingIntent({
+                  redirectByRole: Boolean(isOAuthCallbackUrl || pendingOAuthRole),
+                  resolvedRole: userProfile.role
+                });
+              }
             }
           }
         } else {
@@ -676,26 +784,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(newSession.user);
 
             if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
-              const userProfile = await fetchUserProfile(newSession.user);
-
-              // Clear any stale onboarding role key without ever mutating an existing user's role
-              try {
-                localStorage.removeItem('edtechra_onboarding_role');
-              } catch (e) {
-                // ignore
+              const pendingOAuthRole = event === 'SIGNED_IN' ? consumeOAuthSignupRole() : null;
+              let userProfile = await fetchUserProfile(newSession.user);
+              if (pendingOAuthRole && (!userProfile || userProfile.role_locked === false)) {
+                userProfile = await applyOneTimeOnboardingRole(newSession.user, userProfile, pendingOAuthRole);
               }
 
               if (isMounted) {
                 setProfile(userProfile);
                 setAuthState('authenticated');
 
-                const isComplete = checkIsProfileComplete(newSession.user, userProfile);
-                if (!isComplete) {
-                  setAuthModalMode('name_prompt');
-                  setAuthModalOpen(true);
-                } else {
-                  setAuthModalOpen(false);
-                  executePendingIntent();
+                if (userProfile) {
+                  const isComplete = checkIsProfileComplete(newSession.user, userProfile);
+                  if (!isComplete) {
+                    setAuthModalMode('name_prompt');
+                    setAuthModalOpen(true);
+                  } else {
+                    setAuthModalOpen(false);
+                    executePendingIntent({
+                      redirectByRole: Boolean(pendingOAuthRole),
+                      resolvedRole: userProfile.role
+                    });
+                  }
                 }
               }
             }
@@ -717,7 +827,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => {
       isMounted = false;
     };
-  }, [fetchUserProfile, executePendingIntent]);
+  }, [fetchUserProfile, applyOneTimeOnboardingRole, executePendingIntent]);
 
   // Sign In with Email & Password
   const signInWithEmail = async (email: string, password: string): Promise<{ error?: string }> => {
@@ -753,23 +863,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (data.user && data.session) {
-        try {
-          localStorage.removeItem('edtechra_onboarding_role');
-        } catch (e) {
-          // ignore
-        }
+        clearOAuthSignupRole();
         setSession(data.session);
         setUser(data.user);
         setAuthState('authenticated');
 
         const userProfile = await fetchUserProfile(data.user);
         setProfile(userProfile);
+        if (!userProfile) {
+          return { error: 'Signed in, but could not verify your profile role. Please click Retry.' };
+        }
 
         const isComplete = checkIsProfileComplete(data.user, userProfile);
         if (!isComplete) {
           setAuthModalMode('name_prompt');
           return {};
         }
+
+        closeAuthModal();
+        executePendingIntent({ redirectByRole: true, resolvedRole: userProfile.role });
+        return {};
       }
 
       closeAuthModal();
@@ -862,46 +975,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Case 1: Session was returned immediately (Email confirmation disabled or auto-confirmed)
       if (data.user && data.session) {
-        try {
-          localStorage.removeItem('edtechra_onboarding_role');
-        } catch (e) {
-          // ignore
-        }
+        clearOAuthSignupRole();
         setSession(data.session);
         setUser(data.user);
         setAuthState('authenticated');
 
-        let userProfile = await fetchUserProfile(data.user);
-
         if (trimmedName) {
           try {
-            await supabase.from('profiles').upsert(
-              {
-                id: data.user.id,
-                email: data.user.email,
-                full_name: trimmedName,
-                role: sanitizedRole,
-                updated_at: new Date().toISOString()
-              },
-              { onConflict: 'id' }
-            );
-            userProfile = {
-              ...(userProfile || {
-                id: data.user.id,
-                email: data.user.email || '',
-                role: sanitizedRole,
-                created_at: new Date().toISOString()
-              }),
-              full_name: trimmedName,
-              name: trimmedName,
-              role: userProfile?.role || sanitizedRole
-            };
+            await supabase
+              .from('profiles')
+              .update({ full_name: trimmedName, updated_at: new Date().toISOString() })
+              .eq('id', data.user.id);
           } catch (e) {
-            console.warn('[AuthContext] Error upserting signup name:', e);
+            console.warn('[AuthContext] Error updating signup display name:', e);
           }
         }
 
+        // Retrieve actual stored role from authoritative public.profiles row
+        const userProfile = await fetchUserProfile(data.user);
         setProfile(userProfile);
+
+        if (!userProfile) {
+          return {
+            error: 'Account created, but we could not verify your profile role yet. Please retry.',
+            sessionEstablished: true
+          };
+        }
 
         const isComplete = checkIsProfileComplete(data.user, userProfile);
         if (!isComplete) {
@@ -910,7 +1009,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         closeAuthModal();
-        executePendingIntent();
+        executePendingIntent({ redirectByRole: true, resolvedRole: userProfile.role });
         return { message: 'Account created successfully!', sessionEstablished: true };
       }
 
@@ -924,17 +1023,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Sign In with Google OAuth
-  const signInWithGoogle = async (_role?: 'student' | 'teacher'): Promise<{ error?: string }> => {
+  // Sign In with Google OAuth (signupRole is ONLY passed when initiated from Signup screen)
+  const signInWithGoogle = async (signupRole?: 'student' | 'teacher'): Promise<{ error?: string }> => {
     if (!supabase) return { error: 'Supabase is not configured' };
 
     try {
-      // Never persist role overrides in localStorage; public.profiles.role is authoritative.
-      try {
-        localStorage.removeItem('edtechra_onboarding_role');
-      } catch (e) {
-        // ignore
-      }
+      clearOAuthSignupRole();
+      const intendedSignupRole: 'student' | 'teacher' | null =
+        signupRole === 'teacher' ? 'teacher' : signupRole === 'student' ? 'student' : null;
 
       // Guard against ISP-level *.supabase.co blocks (where top-level browser OAuth callback would time out)
       const directReachable = await checkDirectSupabaseReachable(4500);
@@ -955,15 +1051,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setSession(idTokenData.session);
               setUser(idTokenData.user);
               setAuthState('authenticated');
-              const userProfile = await fetchUserProfile(idTokenData.user);
+              let userProfile = await fetchUserProfile(idTokenData.user);
+              if (intendedSignupRole && (!userProfile || userProfile.role_locked === false)) {
+                userProfile = await applyOneTimeOnboardingRole(idTokenData.user, userProfile, intendedSignupRole);
+              }
               setProfile(userProfile);
+              if (!userProfile) {
+                return { error: 'Signed in with Google, but profile verification failed. Please click Retry.' };
+              }
               const isComplete = checkIsProfileComplete(idTokenData.user, userProfile);
               if (!isComplete) {
                 setAuthModalMode('name_prompt');
                 setAuthModalOpen(true);
               } else {
                 setAuthModalOpen(false);
-                executePendingIntent();
+                executePendingIntent({ redirectByRole: true, resolvedRole: userProfile.role });
               }
               return {};
             }
@@ -982,6 +1084,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
+      if (intendedSignupRole) {
+        saveOAuthSignupRole(intendedSignupRole);
+      }
+
       console.log('[OAuth] Google sign-in started');
       const redirectUrl = `${getAppOrigin()}`;
 
@@ -997,6 +1103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
+        clearOAuthSignupRole();
         console.error('[OAuth] Google sign-in error:', error);
         return { error: formatAuthNetworkError(error.message, 'Google Sign-In failed to initialize.') };
       }
@@ -1004,6 +1111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.log('[OAuth] Google sign-in redirect initiated:', data?.url);
       return {};
     } catch (err: any) {
+      clearOAuthSignupRole();
       console.error('[OAuth] Google sign-in exception:', err);
       return { error: formatAuthNetworkError(err?.message, 'Google Sign-In failed to initialize.') };
     }
@@ -1052,14 +1160,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.warn('[AuthContext] SignOut error:', err);
       }
     }
-    try {
-      localStorage.removeItem('edtechra_onboarding_role');
-    } catch (e) {
-      // ignore
-    }
+    clearOAuthSignupRole();
     setSession(null);
     setUser(null);
     setProfile(null);
+    setProfileError(null);
     setAuthState('unauthenticated');
     setPendingIntent(null);
     setOauthErrorMessage(null);
@@ -1095,7 +1200,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         updateProfileName,
         updateUserProfile,
         signOut,
-        refreshProfile
+        refreshProfile,
+        profileError,
+        retryProfileResolution
       }}
     >
       {children}

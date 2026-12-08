@@ -111,6 +111,7 @@ export interface UserProfile {
   avatar_url?: string | null;
   avatarUrl?: string; // UI alias
   role: 'student' | 'teacher' | 'admin';
+  role_locked?: boolean;
   created_at: string;
   updated_at?: string;
   text_size?: 'small' | 'medium' | 'large' | 'extra-large' | string;
@@ -136,6 +137,7 @@ export interface AdminUserListItem {
   full_name: string | null;
   avatar_url: string | null;
   role: 'student' | 'teacher' | 'admin';
+  role_locked?: boolean;
   created_at: string;
   last_sign_in_at?: string | null;
 }

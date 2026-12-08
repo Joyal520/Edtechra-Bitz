@@ -23,6 +23,7 @@ import {
   BookOpen
 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import { authenticatedFetch } from '@/lib/apiAuth';
 import { useAuth } from '@/context/AuthContext';
 import { AdminStats, AdminUserListItem, YouTubeVideo } from '@/types';
 import { youtubeClient, SyncStatusData } from '@/services/youtubeClient';
@@ -55,8 +56,9 @@ export const AdminPage: React.FC = () => {
 
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
-  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'admin'>('all');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'teacher' | 'admin'>('all');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+  const [updatingRoleUserId, setUpdatingRoleUserId] = useState<string | null>(null);
 
   // User details visibility state
   const [revealedUserIds, setRevealedUserIds] = useState<Set<string>>(new Set());
@@ -191,6 +193,54 @@ export const AdminPage: React.FC = () => {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  const handleAdminRoleChange = async (targetUser: AdminUserListItem, nextRole: 'student' | 'teacher' | 'admin') => {
+    if (targetUser.role === nextRole) return;
+    const confirmed = window.confirm(
+      `Change role for ${targetUser.full_name || targetUser.email || targetUser.id} from "${targetUser.role}" to "${nextRole}"?\n\nThis preserves their account ID, session history, and classroom data.`
+    );
+    if (!confirmed) return;
+
+    setUpdatingRoleUserId(targetUser.id);
+    setError(null);
+    try {
+      let updated = false;
+      try {
+        const res = await authenticatedFetch(`/api/admin/users/${targetUser.id}/role`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: nextRole })
+        });
+        const json = await res.json();
+        if (res.ok && json?.success) {
+          updated = true;
+        } else if (!res.ok) {
+          throw new Error(json?.error || `HTTP ${res.status}`);
+        }
+      } catch (apiErr) {
+        if (supabase) {
+          const { error: rpcErr } = await supabase.rpc('admin_set_user_role', {
+            p_target_user_id: targetUser.id,
+            p_new_role: nextRole
+          });
+          if (rpcErr) throw rpcErr;
+          updated = true;
+        } else {
+          throw apiErr;
+        }
+      }
+
+      if (updated) {
+        setUsers((prev) =>
+          prev.map((item) => (item.id === targetUser.id ? { ...item, role: nextRole } : item))
+        );
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update user role.');
+    } finally {
+      setUpdatingRoleUserId(null);
+    }
+  };
 
   return (
     <div className="w-full max-w-6xl mx-auto px-3 sm:px-6 py-6 sm:py-10 space-y-6 sm:space-y-8">
@@ -755,7 +805,7 @@ export const AdminPage: React.FC = () => {
 
             {/* Role Filter */}
             <div className="flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl">
-              {(['all', 'student', 'admin'] as const).map((r) => (
+              {(['all', 'student', 'teacher', 'admin'] as const).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRoleFilter(r)}
@@ -886,19 +936,40 @@ export const AdminPage: React.FC = () => {
                         </div>
                       </td>
 
-                      {/* Role Pill */}
+                      {/* Role Pill + Administrator Role Correction Control */}
                       <td className="py-3 px-3">
-                        {isAdminRole ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-200">
-                            <ShieldCheck className="w-3 h-3 text-purple-600" />
-                            admin
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                            <GraduationCap className="w-3 h-3 text-emerald-600" />
-                            student
-                          </span>
-                        )}
+                        <div className="flex items-center gap-2">
+                          {isAdminRole ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-purple-100 text-purple-800 border border-purple-200">
+                              <ShieldCheck className="w-3 h-3 text-purple-600" />
+                              admin
+                            </span>
+                          ) : u.role === 'teacher' ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-sky-50 text-[#026fc3] border border-sky-200">
+                              <Sparkles className="w-3 h-3 text-[#026fc3]" />
+                              teacher
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <GraduationCap className="w-3 h-3 text-emerald-600" />
+                              student
+                            </span>
+                          )}
+
+                          <select
+                            aria-label={`Change role for ${u.email || u.id}`}
+                            value={u.role}
+                            disabled={updatingRoleUserId === u.id || u.id === profile?.id}
+                            onChange={(e) =>
+                              handleAdminRoleChange(u, e.target.value as 'student' | 'teacher' | 'admin')
+                            }
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-white text-[10px] font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#026fc3]/30 disabled:opacity-50 cursor-pointer"
+                          >
+                            <option value="student">Set Student</option>
+                            <option value="teacher">Set Teacher</option>
+                            <option value="admin">Set Admin</option>
+                          </select>
+                        </div>
                       </td>
 
                       {/* Created At */}

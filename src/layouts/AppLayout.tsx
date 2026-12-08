@@ -52,7 +52,7 @@ export const AppLayout: React.FC = () => {
     location.pathname.includes('/library/controller') ||
     isLiveQuizRoute;
 
-  const { user, profile, isAdmin, isLoading, signOut, openAuthModal } = useAuth();
+  const { user, profile, isAdmin, isLoading, profileError, retryProfileResolution, signOut, openAuthModal } = useAuth();
 
   const {
     canInstall,
@@ -520,6 +520,22 @@ export const AppLayout: React.FC = () => {
                 <span>Log Out</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Profile Resolution Error Banner (never silently falls back to teacher privileges) */}
+      {user && profileError && (
+        <div className="w-full bg-rose-50 border-b border-rose-200 px-4 py-2.5 z-40">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <span className="font-bold text-rose-800">{profileError}</span>
+            <button
+              type="button"
+              onClick={() => retryProfileResolution()}
+              className="self-start sm:self-auto px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-black cursor-pointer"
+            >
+              Retry Profile
+            </button>
           </div>
         </div>
       )}
