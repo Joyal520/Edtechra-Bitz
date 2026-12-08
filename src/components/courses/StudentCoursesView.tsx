@@ -6,12 +6,12 @@ import {
   Lock,
   Play,
   Search,
-  Sparkles,
   TrendingUp,
   UserCheck,
   Calendar,
   Clock,
-  Trophy
+  Trophy,
+  GraduationCap
 } from 'lucide-react';
 import { Course, StudentHubCourse } from '@/types/courseStudio';
 import { CourseCoverImage } from '@/utils/courseCover';
@@ -385,19 +385,35 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* MY LEARNING SUMMARY DASHBOARD */}
-      <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8 space-y-6">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#026fc3] text-[11px] font-black uppercase tracking-wider border border-sky-200/70">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Student Dashboard</span>
+      {/* MY LEARNING HERO HEADER */}
+      <section className="space-y-5">
+        <div
+          className="relative overflow-hidden rounded-3xl bg-[#04132a] border border-sky-400/25 shadow-lg bg-cover bg-right sm:bg-center min-h-[176px] sm:min-h-[210px] flex items-center"
+          style={{ backgroundImage: "url('/images/student-learning-header.webp')" }}
+        >
+          {/* Left-to-right readability gradient & subtle glowing accents */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#04132a]/95 via-[#04132a]/80 sm:via-[#04132a]/60 to-transparent pointer-events-none" />
+          <div className="absolute -left-10 -bottom-10 w-56 h-56 rounded-full bg-sky-500/20 blur-3xl pointer-events-none" />
+          <div className="absolute left-1/3 -top-12 w-48 h-48 rounded-full bg-cyan-400/15 blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 w-full p-6 sm:p-8 md:p-10 max-w-xl">
+            <div className="flex items-start gap-3.5 sm:gap-4">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-400 to-orange-500 text-[#04132a] flex items-center justify-center shadow-[0_6px_20px_rgba(251,191,36,0.35)] shrink-0">
+                <GraduationCap className="w-6 h-6 sm:w-7 sm:h-7 stroke-[2.25]" />
+              </div>
+              <div className="space-y-1.5 min-w-0">
+                <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-white tracking-tight leading-tight">
+                  My{' '}
+                  <span className="bg-gradient-to-r from-sky-400 via-cyan-300 to-teal-300 bg-clip-text text-transparent">
+                    Learning
+                  </span>
+                </h1>
+                <p className="text-xs sm:text-sm text-sky-100/85 font-medium leading-relaxed">
+                  Access your assigned courses, track your progress and complete your learning goals.
+                </p>
+              </div>
+            </div>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            My Learning
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium">
-            Access your assigned courses within their active learning window and track your completion.
-          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
