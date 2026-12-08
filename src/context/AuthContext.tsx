@@ -117,9 +117,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isTeacher = Boolean(
     isAdmin ||
     profile?.role === 'teacher' ||
-    profile?.role === 'admin' ||
-    user?.user_metadata?.role === 'teacher' ||
-    user?.user_metadata?.role === 'admin'
+    profile?.role === 'admin'
   );
 
   // Safely fetch or resolve user profile from Supabase
@@ -141,14 +139,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const effectiveName = data?.full_name?.trim() || metaName.trim() || '';
 
       const isUserAdmin = currentUser.email?.toLowerCase().trim() === 'roshanjoyal520@gmail.com';
-      const metaRole = currentUser.user_metadata?.role;
+      // Treat public.profiles.role in Supabase as the single authoritative source of truth.
+      // Never override an existing database role with user_metadata or default to 'teacher'.
+      const dbRole = data?.role;
       const resolvedRole: 'student' | 'teacher' | 'admin' = isUserAdmin
         ? 'admin'
-        : (data?.role === 'admin' || metaRole === 'admin'
-          ? 'admin'
-          : (data?.role === 'teacher' || metaRole === 'teacher'
-            ? 'teacher'
-            : (data?.role || 'student')));
+        : (dbRole === 'admin' || dbRole === 'teacher' || dbRole === 'student'
+          ? dbRole
+          : 'student');
 
       if (data) {
         const userProfile: UserProfile = {
@@ -249,7 +247,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const effectiveRole: 'student' | 'teacher' = role === 'teacher'
       ? 'teacher'
-      : (role === 'student' ? 'student' : (profile?.role === 'teacher' || user.user_metadata?.role === 'teacher' ? 'teacher' : 'student'));
+      : (role === 'student' ? 'student' : (profile?.role === 'teacher' ? 'teacher' : 'student'));
 
     try {
       // 1. Call secure complete_user_onboarding stored procedure
@@ -677,30 +675,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             setUser(newSession.user);
 
             if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
-              let userProfile = await fetchUserProfile(newSession.user);
+              const userProfile = await fetchUserProfile(newSession.user);
 
-              // Check if user has a pending onboarding role from Google OAuth redirect
+              // Clear any stale onboarding role key without ever mutating an existing user's role
               try {
-                const savedRole = localStorage.getItem('edtechra_onboarding_role');
-                if (savedRole && (savedRole === 'student' || savedRole === 'teacher')) {
-                  if (!userProfile?.role || userProfile.role === 'student') {
-                    if (savedRole === 'teacher' && supabase) {
-                      const candidateName = (userProfile?.full_name || newSession.user.user_metadata?.full_name || '').trim();
-                      if (candidateName) {
-                        try {
-                          await supabase.rpc('complete_user_onboarding', {
-                            p_full_name: candidateName,
-                            p_role: 'teacher'
-                          });
-                          userProfile = await fetchUserProfile(newSession.user);
-                        } catch {
-                          // RPC failure fallback
-                        }
-                      }
-                    }
-                  }
-                  localStorage.removeItem('edtechra_onboarding_role');
-                }
+                localStorage.removeItem('edtechra_onboarding_role');
               } catch (e) {
                 // ignore
               }
@@ -773,6 +752,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       if (data.user && data.session) {
+        try {
+          localStorage.removeItem('edtechra_onboarding_role');
+        } catch (e) {
+          // ignore
+        }
         setSession(data.session);
         setUser(data.user);
         setAuthState('authenticated');
@@ -877,6 +861,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       // Case 1: Session was returned immediately (Email confirmation disabled or auto-confirmed)
       if (data.user && data.session) {
+        try {
+          localStorage.removeItem('edtechra_onboarding_role');
+        } catch (e) {
+          // ignore
+        }
         setSession(data.session);
         setUser(data.user);
         setAuthState('authenticated');
@@ -935,21 +924,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Sign In with Google OAuth
-  const signInWithGoogle = async (role?: 'student' | 'teacher'): Promise<{ error?: string }> => {
+  const signInWithGoogle = async (_role?: 'student' | 'teacher'): Promise<{ error?: string }> => {
     if (!supabase) return { error: 'Supabase is not configured' };
 
     try {
-      if (role) {
-        try {
-          localStorage.setItem('edtechra_onboarding_role', role);
-        } catch (e) {
-          // ignore
-        }
+      // Never persist role overrides in localStorage; public.profiles.role is authoritative.
+      try {
+        localStorage.removeItem('edtechra_onboarding_role');
+      } catch (e) {
+        // ignore
       }
 
       // Guard against ISP-level *.supabase.co blocks (where top-level browser OAuth callback would time out)
       const directReachable = await checkDirectSupabaseReachable(2500);
       if (!directReachable) {
+        try {
+          localStorage.removeItem('edtechra_onboarding_role');
+        } catch (e) {
+          // ignore
+        }
         return {
           error:
             'Google Sign-In redirect is currently blocked by your internet provider (ISP restriction on supabase.co). Please continue with Email & Password below—email login works seamlessly through EdTechra.'
@@ -1025,6 +1018,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err) {
         console.warn('[AuthContext] SignOut error:', err);
       }
+    }
+    try {
+      localStorage.removeItem('edtechra_onboarding_role');
+    } catch (e) {
+      // ignore
     }
     setSession(null);
     setUser(null);

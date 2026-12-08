@@ -60,13 +60,10 @@ export const AuthModal: React.FC = () => {
       setNameInput(currentName);
     }
 
-    try {
-      const savedRole = localStorage.getItem('edtechra_onboarding_role');
-      if (savedRole === 'teacher' || profile?.role === 'teacher' || user?.user_metadata?.role === 'teacher') {
-        setRole('teacher');
-      }
-    } catch (e) {
-      // ignore
+    if (profile?.role === 'teacher') {
+      setRole('teacher');
+    } else {
+      setRole('student');
     }
 
     if (authModalMode === 'name_prompt') {

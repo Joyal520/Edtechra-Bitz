@@ -110,8 +110,12 @@ export const CoursesPage: React.FC = () => {
     );
   }
 
-  const showTeacherExperience =
-    hubData?.role === 'teacher' || hubData?.role === 'admin' || (!hubData && (isTeacher || isAdmin));
+  const isAuthoritativeTeacher =
+    hubData
+      ? (hubData.role === 'teacher' || hubData.role === 'admin')
+      : (isTeacher || isAdmin);
+
+  const isInitialHydration = authLoading || (loading && !hubData && !error);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
@@ -132,13 +136,26 @@ export const CoursesPage: React.FC = () => {
         </div>
       )}
 
-      {showTeacherExperience ? (
+      {isInitialHydration ? (
+        <div className="space-y-6 animate-pulse">
+          <div className="h-44 rounded-3xl bg-white border border-slate-200/80" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {[1, 2, 3].map(n => (
+              <div key={n} className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-4">
+                <div className="aspect-video rounded-xl bg-slate-200" />
+                <div className="h-5 bg-slate-200 rounded w-3/4" />
+                <div className="h-4 bg-slate-100 rounded w-1/2" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : isAuthoritativeTeacher ? (
         <TeacherCoursesView
           courses={(hubData?.role === 'teacher' || hubData?.role === 'admin' ? hubData.courses : []) as TeacherHubCourse[]}
           studioDraftsCount={
             hubData?.role === 'teacher' || hubData?.role === 'admin' ? hubData.studio_drafts_count : 0
           }
-          loading={loading || authLoading}
+          loading={loading}
           onCreateCourse={handleOpenCreateCourse}
           onAssignCourse={handleAssignCourse}
         />
@@ -150,11 +167,11 @@ export const CoursesPage: React.FC = () => {
               : { assigned_count: 0, completed_count: 0, overall_progress_percent: 0 }
           }
           courses={(hubData?.role === 'student' ? hubData.courses : []) as StudentHubCourse[]}
-          loading={loading || authLoading}
+          loading={loading}
         />
       )}
 
-      {showTeacherExperience && (
+      {!isInitialHydration && isAuthoritativeTeacher && (
         <>
           <CreateCourseModal
             isOpen={createCourseModalOpen}
