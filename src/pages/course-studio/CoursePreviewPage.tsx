@@ -67,6 +67,9 @@ import {
 import { BornForTheSkyHeader } from '@/components/course-studio/BornForTheSkyHeader';
 import { BornForTheSkyLesson1View } from '@/components/course-studio/BornForTheSkyLesson1View';
 import { BornForTheSkyDay3View } from '@/components/course-studio/BornForTheSkyDay3View';
+import { FromSkyOceanPlayer } from '@/components/course-studio/FromSkyOceanPlayer';
+import { SKY_OCEAN_COURSE_ID } from '@/data/skyOceanCourseData';
+import { supabase } from '@/lib/supabase';
 import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSkeleton';
 import { TextScale } from '@/utils/courseTextFormatting';
 import { getThemePreset, DEFAULT_THEME_ID } from '@/utils/courseThemes';
@@ -100,7 +103,8 @@ export const CoursePreviewPage: React.FC = () => {
     if (typeof window !== 'undefined' && window.location.pathname.endsWith('/preview')) return false;
     if (
       courseId === 'e10c7ee9-0012-4000-8000-000000000012' ||
-      courseId === 'ca2e41a8-e929-43a6-940b-ab5ab00bc535'
+      courseId === 'ca2e41a8-e929-43a6-940b-ab5ab00bc535' ||
+      courseId === SKY_OCEAN_COURSE_ID
     ) {
       return false;
     }
@@ -183,7 +187,48 @@ export const CoursePreviewPage: React.FC = () => {
 
   // Student Progress Simulation & Celebration
   const [completedEpisodeIds, setCompletedEpisodeIds] = useState<Set<string>>(new Set());
+  const [skyOceanChapterScores, setSkyOceanChapterScores] = useState<Record<number, { score: number; maxScore: number; status?: string }>>({});
   const [celebrationOpen, setCelebrationOpen] = useState(false);
+
+  const fetchSkyOceanScores = async () => {
+    try {
+      if (!supabase) return;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) return;
+      const res = await fetch('/api/courses/sky-ocean/state?classroomId=direct', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.chapters)) {
+        const next: Record<number, { score: number; maxScore: number; status?: string }> = {};
+        const doneIds = new Set<string>();
+        data.chapters.forEach((ch: any) => {
+          next[ch.chapterIndex] = {
+            score: ch.score ?? 0,
+            maxScore: ch.maxScore ?? 20,
+            status: ch.status
+          };
+          if (ch.status === 'completed' && ch.episodeId) {
+            doneIds.add(ch.episodeId);
+          }
+        });
+        setSkyOceanChapterScores(next);
+        if (doneIds.size > 0) {
+          setCompletedEpisodeIds(doneIds);
+        }
+      }
+    } catch {
+      // Non-fatal in preview
+    }
+  };
+
+  useEffect(() => {
+    if (course?.id === SKY_OCEAN_COURSE_ID || course?.title?.toLowerCase().includes('from sky to the deep ocean')) {
+      fetchSkyOceanScores();
+    }
+  }, [course?.id, user?.id]);
   const [lastCompletedTitle, setLastCompletedTitle] = useState('');
   const [lastCompletedPos, setLastCompletedPos] = useState(1);
   const [lastCompletedPoints, setLastCompletedPoints] = useState(10);
@@ -846,13 +891,19 @@ export const CoursePreviewPage: React.FC = () => {
     course.id === '774af599-7c7e-46b9-9ad9-832a6f45d105' ||
       course.title?.toLowerCase().includes('born for the sky')
   );
+  const isSkyOceanCourse = Boolean(
+    course.id === SKY_OCEAN_COURSE_ID ||
+      course.title?.toLowerCase().includes('from sky to the deep ocean')
+  );
   const currentEpisodeDay = selectedEpisode?.position || (currentInfo?.epIndex ?? 1);
   const isBornForTheSkyCustomLesson = !isEditMode && isBornForTheSkyCourse && currentEpisodeDay !== 2;
 
   // NOTE: Plain computation (not a hook) — this runs after the early returns above,
   // so calling useMemo here would change the hook count between renders (React #310).
   const annabelleDay = selectedEpisode?.position || 1;
-  const effectiveThemeId = isBornForTheSkyCustomLesson
+  const effectiveThemeId = isSkyOceanCourse
+    ? 'midnight-navy'
+    : isBornForTheSkyCustomLesson
     ? 'morning-mist'
     : isAnnabelleCourse && selectedEpisode
       ? // Days 1, 3, 5: Light educational workbook layout with dark, readable text
@@ -879,7 +930,7 @@ export const CoursePreviewPage: React.FC = () => {
       isLearnWithShortsLesson
   );
 
-  const useCinematicHeaderCourse = isAnnabelleCourse || isBitzShortsCourse;
+  const useCinematicHeaderCourse = isAnnabelleCourse || isBitzShortsCourse || isSkyOceanCourse;
 
   const isCreepyLegendsOrVideoCourse = Boolean(
     !useCinematicHeaderCourse && (
@@ -1676,6 +1727,7 @@ export const CoursePreviewPage: React.FC = () => {
                       mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                     onOpenCoverModal={() => setCoverModalOpen(true)}
+                    chapterScores={isSkyOceanCourse ? skyOceanChapterScores : undefined}
                   />
                 ) : isBornForTheSkyCustomLesson && selectedEpisode ? (
                   <BornForTheSkyHeader
@@ -1720,7 +1772,7 @@ export const CoursePreviewPage: React.FC = () => {
               >
 
               {/* EDITORIAL LESSON HEADER (Hidden in student mode for Learn with Shorts so Stage 1 Intro Screen stands alone) */}
-              {!isEditMode && isLearnWithShortsLesson ? (
+              {!isEditMode && (isLearnWithShortsLesson || isSkyOceanCourse) ? (
                 <div id="lesson-content-anchor" />
               ) : (
               <header
@@ -1825,6 +1877,22 @@ export const CoursePreviewPage: React.FC = () => {
                   isLessonCompleted={isEpisodeCompleted}
                   onProgressChange={handleProgressChange}
                 />
+              ) : !isEditMode && isSkyOceanCourse ? (
+                <FromSkyOceanPlayer
+                  classroomId="direct"
+                  chapterIndex={Math.max(0, Math.min(4, (selectedEpisode?.position || currentInfo?.epIndex || 1) - 1))}
+                  onSelectChapter={(idx) => {
+                    const target = allEpisodes[idx]?.episode;
+                    if (target) {
+                      setSelectedEpisode(target);
+                      mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }
+                  }}
+                  onProgressSynced={(completedIds) => {
+                    setCompletedEpisodeIds(new Set(completedIds));
+                    fetchSkyOceanScores();
+                  }}
+                />
               ) : (
               /* UNIFIED CONTENT ENGINE (ONE ENGINE FOR BOTH EDIT & STUDENT MODES) */
               <CourseContentRenderer
@@ -1881,7 +1949,7 @@ export const CoursePreviewPage: React.FC = () => {
               {/* ============================================================== */}
               {/* FINAL LESSON COMPLETION & NAVIGATION ACTION AREA               */}
               {/* ============================================================== */}
-              {(!isLearnWithShortsLesson || isEditMode) && (
+              {((!isLearnWithShortsLesson && !isSkyOceanCourse) || isEditMode) && (
               <footer
                 data-testid="lesson-final-action-area"
                 className="w-full pt-6 sm:pt-8 mt-6 sm:mt-10 pb-6 border-t border-[var(--theme-border-subtle)] space-y-4"

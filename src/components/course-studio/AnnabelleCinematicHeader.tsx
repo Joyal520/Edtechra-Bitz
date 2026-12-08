@@ -29,6 +29,7 @@ interface AnnabelleCinematicHeaderProps {
   progressPercent: number;
   onSelectEpisode: (episode: CourseEpisode, isLocked?: boolean, unlockMessage?: string | null) => void;
   onOpenCoverModal?: () => void;
+  chapterScores?: Record<number, { score: number; maxScore: number; status?: string }>;
 }
 
 export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> = ({
@@ -39,7 +40,8 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
   totalCount,
   progressPercent,
   onSelectEpisode,
-  onOpenCoverModal
+  onOpenCoverModal,
+  chapterScores
 }) => {
   const dayNavScrollRef = useRef<HTMLDivElement>(null);
   const activeDayBtnRef = useRef<HTMLButtonElement>(null);
@@ -53,6 +55,11 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
       course.id === 'e10c7ee9-0020-4000-8000-000000000020' ||
       course.title?.toLowerCase().includes('strange mysteries') ||
       course.title?.toLowerCase().includes('extraordinary mysteries')
+  );
+
+  const isSkyOceanCourse = Boolean(
+    course.id === 'e10c7ee9-0025-4000-8000-000000000025' ||
+      course.title?.toLowerCase().includes('from sky to the deep ocean')
   );
 
   const rawCoverUrl =
@@ -128,14 +135,18 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
                 {isBitzShortsCourse ? 'English (A1–A2)' : course.grade_level || 'A1–A2'}
               </span>
               <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-slate-950/70 border border-indigo-400/40 text-indigo-200 text-[10px] sm:text-[11px] font-black uppercase tracking-wider backdrop-blur-md shadow-xs">
-                {isBitzShortsCourse ? `${totalCount || 10} Micro Lessons` : '7 Days'}
+                {isSkyOceanCourse ? `${totalCount || 5} Chapters` : isBitzShortsCourse ? `${totalCount || 10} Micro Lessons` : '7 Days'}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/70 border border-emerald-400/40 text-emerald-200 text-[10px] sm:text-[11px] font-black backdrop-blur-md shadow-xs">
                 <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-                <span>{isBitzShortsCourse ? 'Mysteries & Science' : '100 Marks / 400 Pts'}</span>
+                <span>{isSkyOceanCourse ? '100 Points' : isBitzShortsCourse ? 'Mysteries & Science' : '100 Marks / 400 Pts'}</span>
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/70 border border-sky-400/35 text-sky-200 text-[10px] sm:text-[11px] font-black backdrop-blur-md shadow-xs">
-                <span>{completedCount}/{totalCount} Completed ({progressPercent}%)</span>
+                <span>
+                  {isSkyOceanCourse
+                    ? `${completedCount}/${totalCount || 5} Chapters (${progressPercent}%)`
+                    : `${completedCount}/${totalCount} Completed (${progressPercent}%)`}
+                </span>
               </span>
             </div>
 
@@ -156,7 +167,9 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
           <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-4 sm:gap-6 pt-5 sm:pt-8">
             <div className="space-y-1.5 max-w-2xl text-left">
               <p className="text-[11px] sm:text-xs font-black uppercase tracking-widest text-sky-300 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
-                {isBitzShortsCourse
+                {isSkyOceanCourse
+                  ? `English • ${course.grade_level || 'A1–A2'} • A Mystery Reading Adventure`
+                  : isBitzShortsCourse
                   ? `English (A1–A2) • ${totalCount || 10} Micro Lessons • Mysteries & Science`
                   : `${course.subject || 'English Language'} • ${totalCount} Days`}
               </p>
@@ -175,10 +188,10 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
             <div className="shrink-0 w-full sm:w-auto self-start md:self-end bg-gradient-to-b from-[#2b1d12]/95 to-[#1a110a]/95 border-2 border-amber-500/60 rounded-2xl px-4 sm:px-5 py-2.5 sm:py-3 shadow-[0_10px_25px_rgba(0,0,0,0.7)] backdrop-blur-md sm:min-w-[250px] text-left">
               <div className="flex items-center justify-between gap-3 mb-0.5 sm:mb-1">
                 <span className="px-2.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] sm:text-[11px] font-black uppercase tracking-wider shadow-xs">
-                  Day {currentDayNumber}
+                  {isSkyOceanCourse ? `Chapter ${String(currentDayNumber).padStart(2, '0')}` : `Day ${currentDayNumber}`}
                 </span>
                 <span className="text-[11px] font-bold text-amber-300/95">
-                  Lesson {currentDayNumber} of {totalCount}
+                  {isSkyOceanCourse ? `Chapter ${currentDayNumber} of ${totalCount || 5}` : `Lesson ${currentDayNumber} of ${totalCount}`}
                 </span>
               </div>
               <p className="text-sm sm:text-base font-black text-amber-50 tracking-tight line-clamp-1">
@@ -268,7 +281,7 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
                           : 'text-sky-400/90'
                       }`}
                     >
-                      Day {item.dayNumber}
+                      {isSkyOceanCourse ? `Chapter ${String(item.dayNumber).padStart(2, '0')}` : `Day ${item.dayNumber}`}
                     </span>
                     {isEpCompleted && (
                       <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300">
@@ -279,6 +292,15 @@ export const AnnabelleCinematicHeader: React.FC<AnnabelleCinematicHeaderProps> =
                   <p className="text-xs font-extrabold truncate leading-snug">
                     {item.cleanTitle}
                   </p>
+                  {isSkyOceanCourse && (
+                    <p
+                      className={`text-[10px] font-bold mt-0.5 ${
+                        isCurrent ? 'text-sky-100/90' : 'text-slate-400'
+                      }`}
+                    >
+                      Score: {chapterScores?.[item.dayNumber - 1]?.score ?? 0}/{chapterScores?.[item.dayNumber - 1]?.maxScore ?? 20}
+                    </p>
+                  )}
                 </div>
               </button>
             );
