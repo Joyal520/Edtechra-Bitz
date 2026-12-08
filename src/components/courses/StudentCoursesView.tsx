@@ -5,12 +5,13 @@ import {
   CheckCircle2,
   Lock,
   Play,
-  RotateCcw,
   Search,
   Sparkles,
   TrendingUp,
   UserCheck,
-  Calendar
+  Calendar,
+  Clock,
+  Trophy
 } from 'lucide-react';
 import { Course, StudentHubCourse } from '@/types/courseStudio';
 import { CourseCoverImage } from '@/utils/courseCover';
@@ -25,14 +26,27 @@ interface StudentCoursesViewProps {
   loading: boolean;
 }
 
-function formatCompletionDate(iso: string | null): string {
-  if (!iso) return 'Completed';
+function formatDate(iso?: string | null): string {
+  if (!iso) return '';
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return 'Completed';
+  if (isNaN(d.getTime())) return '';
   return d.toLocaleDateString(undefined, {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
+  });
+}
+
+function formatDateTime(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
   });
 }
 
@@ -66,16 +80,18 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
     });
   }, [courses, search, selectedSubject]);
 
-  const continueLearningCourses = useMemo(
-    () =>
-      filtered.filter(
-        c => c.access_state === 'assigned' && c.progress_percent > 0 && c.progress_percent < 100
-      ),
+  const inProgressCourses = useMemo(
+    () => filtered.filter(c => c.access_state === 'in_progress'),
     [filtered]
   );
 
-  const assignedCourses = useMemo(
-    () => filtered.filter(c => c.access_state === 'assigned'),
+  const upcomingCourses = useMemo(
+    () => filtered.filter(c => c.access_state === 'upcoming'),
+    [filtered]
+  );
+
+  const expiredCourses = useMemo(
+    () => filtered.filter(c => c.access_state === 'expired'),
     [filtered]
   );
 
@@ -90,18 +106,17 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
   );
 
   const openCoursePlayer = (course: StudentHubCourse) => {
-    if (course.access_state === 'locked' || !course.classroom_id) return;
+    if (course.access_state !== 'in_progress' || !course.classroom_id) return;
     navigate(`/classes/${course.classroom_id}/courses/${course.id}`);
   };
 
-  const renderAssignedCard = (course: StudentHubCourse) => {
-    const isInProgress = course.progress_percent > 0 && course.progress_percent < 100;
+  const renderInProgressCard = (course: StudentHubCourse) => {
     const pct = Math.min(100, Math.max(0, Math.round(course.progress_percent)));
 
     return (
       <article
         key={course.id}
-        className="group bg-white rounded-2xl border border-slate-200/85 shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col"
+        className="group bg-white rounded-2xl border border-sky-200/90 shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col"
       >
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
           <CourseCoverImage
@@ -109,17 +124,10 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
           />
           <div className="absolute top-3 left-3">
-            {isInProgress ? (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                In Progress
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-[#026fc3] border border-sky-200/80 shadow-2xs">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#026fc3]" />
-                Assigned
-              </span>
-            )}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-50 text-[#026fc3] border border-sky-200 shadow-2xs">
+              <span>🔵</span>
+              <span>IN PROGRESS</span>
+            </span>
           </div>
         </div>
 
@@ -142,23 +150,24 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
               <UserCheck className="w-3.5 h-3.5 text-slate-400" />
               <span>{course.teacher_name}</span>
             </p>
+
+            {course.due_date && (
+              <p className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-amber-500" />
+                <span>Deadline: {formatDateTime(course.due_date)}</span>
+              </p>
+            )}
           </div>
 
           <div className="space-y-3 pt-3 border-t border-slate-100">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-600">Progress</span>
-                <span className={`font-black ${isInProgress ? 'text-indigo-600' : 'text-[#026fc3]'}`}>
-                  {pct}%
-                </span>
+                <span className="font-black text-[#026fc3]">{pct}%</span>
               </div>
               <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    isInProgress
-                      ? 'bg-gradient-to-r from-[#026fc3] to-indigo-500'
-                      : 'bg-[#026fc3]'
-                  }`}
+                  className="h-full rounded-full bg-gradient-to-r from-[#026fc3] to-indigo-500 transition-all duration-500"
                   style={{ width: `${pct}%` }}
                 />
               </div>
@@ -167,11 +176,7 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             <button
               type="button"
               onClick={() => openCoursePlayer(course)}
-              className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-white transition-colors cursor-pointer ${
-                isInProgress
-                  ? 'bg-indigo-600 hover:bg-indigo-700'
-                  : 'bg-[#026fc3] hover:bg-[#025ca5]'
-              }`}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-white bg-[#026fc3] hover:bg-[#025ca5] transition-colors cursor-pointer"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>Continue Learning</span>
@@ -182,20 +187,105 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
     );
   };
 
-  const renderCompletedCard = (course: StudentHubCourse) => (
+  const renderUpcomingCard = (course: StudentHubCourse) => (
     <article
       key={course.id}
-      className="group bg-white rounded-2xl border border-emerald-200/80 shadow-2xs hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 overflow-hidden flex flex-col"
+      className="bg-white rounded-2xl border border-amber-200/90 shadow-2xs overflow-hidden flex flex-col"
     >
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
         <CourseCoverImage
           course={course as unknown as Course}
-          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+          className="w-full h-full object-cover opacity-85"
         />
         <div className="absolute top-3 left-3">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            Completed
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs">
+            <span>🕒</span>
+            <span>UPCOMING</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+        <div className="space-y-2">
+          <span className="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">
+            {course.subject || 'General'}
+          </span>
+          <h3 className="text-base font-black text-slate-900 line-clamp-2 leading-snug">
+            {course.title}
+          </h3>
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <UserCheck className="w-3.5 h-3.5 text-slate-400" />
+            <span>{course.teacher_name}</span>
+          </p>
+        </div>
+
+        <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 flex items-start gap-2 text-xs text-amber-900 font-semibold">
+          <Calendar className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <span>
+            Opens on {formatDateTime(course.available_from) || 'scheduled date'}. Lessons will unlock automatically.
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+
+  const renderExpiredCard = (course: StudentHubCourse) => (
+    <article
+      key={course.id}
+      className="bg-white rounded-2xl border border-rose-200/90 shadow-2xs overflow-hidden flex flex-col"
+    >
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+        <CourseCoverImage
+          course={course as unknown as Course}
+          className="w-full h-full object-cover grayscale opacity-75"
+        />
+        <div className="absolute inset-0 bg-slate-900/25" />
+        <div className="absolute top-3 left-3">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs">
+            <span>⏰</span>
+            <span>EXPIRED</span>
+          </span>
+        </div>
+      </div>
+
+      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+            <span className="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70">
+              {course.subject || 'General'}
+            </span>
+            {course.due_date && (
+              <span className="text-rose-600">
+                Ended {formatDate(course.due_date)}
+              </span>
+            )}
+          </div>
+          <h3 className="text-base font-black text-slate-900 line-clamp-2 leading-snug">
+            {course.title}
+          </h3>
+        </div>
+
+        <div className="p-3 rounded-xl bg-rose-50/90 border border-rose-200 text-xs text-rose-800 font-semibold leading-relaxed">
+          ⏰ Your access to this course has expired. Please contact your teacher if you need more time.
+        </div>
+      </div>
+    </article>
+  );
+
+  const renderCompletedCard = (course: StudentHubCourse) => (
+    <article
+      key={course.id}
+      className="bg-white rounded-2xl border border-emerald-200 shadow-2xs overflow-hidden flex flex-col"
+    >
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-slate-100">
+        <CourseCoverImage
+          course={course as unknown as Course}
+          className="w-full h-full object-cover"
+        />
+        <div className="absolute top-3 left-3">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+            <span>🏆</span>
+            <span>COMPLETED</span>
           </span>
         </div>
       </div>
@@ -208,17 +298,31 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             </span>
             <span className="text-slate-500 inline-flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              {formatCompletionDate(course.completed_at)}
+              {formatDate(course.completed_at) || 'Completed'}
             </span>
           </div>
 
           <h3 className="text-base font-black text-slate-900 line-clamp-2 leading-snug">
             {course.title}
           </h3>
+
+          {course.final_score !== null && course.final_score !== undefined && course.final_max_score ? (
+            <p className="text-xs font-bold text-emerald-700 inline-flex items-center gap-1.5">
+              <Trophy className="w-3.5 h-3.5" />
+              <span>Final Score: {course.final_score} / {course.final_max_score}</span>
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-3 pt-3 border-t border-slate-100">
-          <div className="space-y-1.5">
+          <div className="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 space-y-1">
+            <p className="text-xs font-black text-emerald-800">🏆 YOU COMPLETED THIS COURSE!</p>
+            <p className="text-[11px] text-emerald-700 font-medium leading-relaxed">
+              Congratulations! You have successfully completed this course. Your learning journey is complete.
+            </p>
+          </div>
+
+          <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-slate-600">Progress</span>
               <span className="font-black text-emerald-600">100%</span>
@@ -228,14 +332,10 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => openCoursePlayer(course)}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Review Course</span>
-          </button>
+          <div className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black text-emerald-800 bg-emerald-100/80 border border-emerald-200 select-none">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span>Course Completed</span>
+          </div>
         </div>
       </div>
     </article>
@@ -258,9 +358,9 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
           </div>
         </div>
         <div className="absolute top-3 left-3">
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800/85 text-slate-200 border border-slate-600/60">
-            <Lock className="w-3 h-3" />
-            Locked
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-800/85 text-slate-200 border border-slate-600/60">
+            <span>🔒</span>
+            <span>LOCKED</span>
           </span>
         </div>
       </div>
@@ -276,9 +376,8 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
           </h3>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-100 border border-slate-200/80 flex items-start gap-2 text-xs text-slate-500 font-medium">
-          <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-          <span>This course is currently locked. Ask your teacher to assign it to you.</span>
+        <div className="p-3 rounded-xl bg-slate-100 border border-slate-200/80 text-xs text-slate-600 font-semibold leading-relaxed">
+          🔒 This course hasn&apos;t been assigned to you yet. Please contact your teacher.
         </div>
       </div>
     </article>
@@ -286,23 +385,19 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
 
   return (
     <div className="space-y-8">
-      {/* ===================================================================== */}
-      {/* MY LEARNING SUMMARY DASHBOARD                                         */}
-      {/* ===================================================================== */}
+      {/* MY LEARNING SUMMARY DASHBOARD */}
       <section className="bg-white rounded-3xl border border-slate-200/80 shadow-xs p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#026fc3] text-[11px] font-black uppercase tracking-wider border border-sky-200/70">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Student Dashboard</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              My Learning
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 font-medium">
-              Access your assigned courses, track your completion, and explore the EdTechra course catalogue.
-            </p>
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#026fc3] text-[11px] font-black uppercase tracking-wider border border-sky-200/70">
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Student Dashboard</span>
           </div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            My Learning
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium">
+            Access your assigned courses within their active learning window and track your completion.
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -387,48 +482,65 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
         </div>
       ) : (
         <div className="space-y-10">
-          {/* 1. CONTINUE LEARNING */}
-          {continueLearningCourses.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                  Continue Learning
-                </h2>
-                <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200/70">
-                  {continueLearningCourses.length} In Progress
-                </span>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {continueLearningCourses.map(renderAssignedCard)}
-              </div>
-            </section>
-          )}
-
-          {/* 2. MY ASSIGNED COURSES */}
+          {/* 1. IN PROGRESS / ASSIGNED COURSES */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
-                My Assigned Courses
+                Active Assigned Courses
               </h2>
               <span className="text-xs font-bold text-[#026fc3] bg-sky-50 px-2.5 py-0.5 rounded-full border border-sky-200/70">
-                {assignedCourses.length} Assigned
+                {inProgressCourses.length} Active
               </span>
             </div>
-            {assignedCourses.length === 0 ? (
+            {inProgressCourses.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200/80 p-8 text-center space-y-2">
-                <p className="text-sm font-bold text-slate-700">No active assigned courses yet</p>
+                <p className="text-sm font-bold text-slate-700">No active courses right now</p>
                 <p className="text-xs text-slate-500">
-                  When your teacher assigns a course to your class, it will appear here ready for you to start.
+                  When your teacher assigns an open course to you, it will appear here.
                 </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {assignedCourses.map(renderAssignedCard)}
+                {inProgressCourses.map(renderInProgressCard)}
               </div>
             )}
           </section>
 
-          {/* 3. COMPLETED COURSES */}
+          {/* 2. UPCOMING COURSES */}
+          {upcomingCourses.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                  Upcoming Courses
+                </h2>
+                <span className="text-xs font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/70">
+                  {upcomingCourses.length} Upcoming
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {upcomingCourses.map(renderUpcomingCard)}
+              </div>
+            </section>
+          )}
+
+          {/* 3. EXPIRED COURSES */}
+          {expiredCourses.length > 0 && (
+            <section className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                  Expired Courses
+                </h2>
+                <span className="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full border border-rose-200/70">
+                  {expiredCourses.length} Expired
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {expiredCourses.map(renderExpiredCard)}
+              </div>
+            </section>
+          )}
+
+          {/* 4. COMPLETED COURSES */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
@@ -440,7 +552,7 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             </div>
             {completedCourses.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 text-center text-xs text-slate-500 font-medium">
-                Complete all required lessons and activities in an assigned course to earn your completion badge.
+                Complete all required lessons, quizzes, and activities in an assigned course to earn your completion badge.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -449,7 +561,7 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             )}
           </section>
 
-          {/* 4. EXPLORE COURSES (LOCKED COURSES) */}
+          {/* 5. LOCKED COURSES */}
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -457,7 +569,7 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
                   Explore Courses
                 </h2>
                 <p className="text-xs text-slate-500 font-medium">
-                  Browse other courses in the EdTechra catalogue. Ask your teacher to assign any course you would like to take.
+                  Unassigned courses in the EdTechra catalogue are locked until assigned by your teacher.
                 </p>
               </div>
               <span className="text-xs font-bold text-slate-600 bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200">
@@ -466,7 +578,7 @@ export const StudentCoursesView: React.FC<StudentCoursesViewProps> = ({
             </div>
             {lockedCourses.length === 0 ? (
               <div className="bg-white rounded-2xl border border-slate-200/80 p-6 text-center text-xs text-slate-500 font-medium">
-                You already have access to all published courses in the catalogue!
+                All published courses in the catalogue have been assigned to you.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -1724,17 +1724,32 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
       lesson_id: cleanEpisodeId
     });
 
-    // 2. Resolve student enrollment and verify assignment status
-    const { data: assignment } = await supabaseClient
-      .from('course_classroom_assignments')
+    // 2. Resolve student enrollment and verify assignment status (classroom or direct student assignment)
+    const isDirectAssignment = !cleanClassroomId || cleanClassroomId === 'direct';
+    const { data: classAssignment } = !isDirectAssignment
+      ? await supabaseClient
+          .from('course_classroom_assignments')
+          .select('*')
+          .eq('course_id', cleanCourseId)
+          .eq('classroom_id', cleanClassroomId)
+          .maybeSingle()
+      : { data: null };
+
+    const { data: directAssignments } = await supabaseClient
+      .from('course_student_assignments')
       .select('*')
       .eq('course_id', cleanCourseId)
-      .eq('classroom_id', cleanClassroomId)
-      .maybeSingle();
+      .eq('student_id', cleanStudentId)
+      .eq('status', 'active')
+      .order('assigned_at', { ascending: false });
+
+    const studentAssignment = (directAssignments || [])[0] || null;
+    const assignment = classAssignment || studentAssignment;
+    const usingStudentAssignment = !classAssignment && Boolean(studentAssignment);
 
     if (!assignment) {
-      const notAssignedErr = new Error('Course is not actively assigned to this classroom.');
-      notAssignedErr.statusCode = 404;
+      const notAssignedErr = new Error('Course is not actively assigned to you.');
+      notAssignedErr.statusCode = 403;
       throw notAssignedErr;
     }
 
@@ -1753,14 +1768,26 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
 
     const resolvedConfig = resolveClassAssignmentConfig(assignment, courseRow);
 
-    let { data: enrollment } = await supabaseClient
-      .from('course_enrollments')
-      .select('*')
-      .eq('classroom_assignment_id', assignment.id)
-      .eq('student_id', cleanStudentId)
-      .maybeSingle();
+    let enrollment = null;
+    if (usingStudentAssignment) {
+      const { data: saEnr } = await supabaseClient
+        .from('course_enrollments')
+        .select('*')
+        .eq('student_assignment_id', studentAssignment.id)
+        .eq('student_id', cleanStudentId)
+        .maybeSingle();
+      enrollment = saEnr || null;
+    } else {
+      const { data: caEnr } = await supabaseClient
+        .from('course_enrollments')
+        .select('*')
+        .eq('classroom_assignment_id', assignment.id)
+        .eq('student_id', cleanStudentId)
+        .maybeSingle();
+      enrollment = caEnr || null;
+    }
 
-    if (!enrollment) {
+    if (!enrollment && !usingStudentAssignment && !isDirectAssignment) {
       const { data: legacyEnrollment } = await supabaseClient
         .from('course_enrollments')
         .select('*')
@@ -1777,18 +1804,31 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
         .select('id')
         .eq('course_id', cleanCourseId);
 
-      const { data: created } = await supabaseClient
-        .from('course_enrollments')
-        .upsert({
-          course_id: cleanCourseId,
-          classroom_id: cleanClassroomId,
-          classroom_assignment_id: assignment.id,
-          student_id: cleanStudentId,
-          status: 'in_progress',
-          total_episodes_count: (allEpisodes || []).length
-        }, { onConflict: 'classroom_assignment_id,student_id' })
-        .select()
-        .single();
+      const insertPayload = usingStudentAssignment
+        ? {
+            course_id: cleanCourseId,
+            classroom_id: studentAssignment.classroom_id || null,
+            student_assignment_id: studentAssignment.id,
+            student_id: cleanStudentId,
+            status: 'in_progress',
+            total_episodes_count: (allEpisodes || []).length
+          }
+        : {
+            course_id: cleanCourseId,
+            classroom_id: cleanClassroomId,
+            classroom_assignment_id: assignment.id,
+            student_id: cleanStudentId,
+            status: 'in_progress',
+            total_episodes_count: (allEpisodes || []).length
+          };
+
+      const { data: created } = usingStudentAssignment
+        ? await supabaseClient.from('course_enrollments').insert(insertPayload).select().single()
+        : await supabaseClient
+            .from('course_enrollments')
+            .upsert(insertPayload, { onConflict: 'classroom_assignment_id,student_id' })
+            .select()
+            .single();
 
       enrollment = created;
     }
@@ -1799,13 +1839,17 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
       throw enrollErr;
     }
 
+    const effectiveClassroomId = (!cleanClassroomId || cleanClassroomId === 'direct')
+      ? (enrollment.classroom_id || null)
+      : cleanClassroomId;
+
     // Ensure student is registered in classroom_members so they appear on the leaderboard
-    if (!isTeacherOrAdmin) {
+    if (!isTeacherOrAdmin && effectiveClassroomId) {
       try {
         await supabaseClient
           .from('classroom_members')
           .upsert({
-            classroom_id: cleanClassroomId,
+            classroom_id: effectiveClassroomId,
             profile_id: cleanStudentId,
             role: 'student',
             status: 'active'
@@ -1830,19 +1874,23 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
         .eq('enrollment_id', enrollment.id)
         .eq('episode_id', cleanEpisodeId)
         .maybeSingle(),
-      supabaseClient
-        .from('classroom_points')
-        .select('id, points, created_at')
-        .eq('classroom_id', cleanClassroomId)
-        .eq('student_id', cleanStudentId)
-        .eq('source_type', 'activity')
-        .eq('source_id', cleanEpisodeId)
-        .order('created_at', { ascending: true }),
-      supabaseClient
-        .from('classroom_points')
-        .select('points, created_at')
-        .eq('classroom_id', cleanClassroomId)
-        .eq('student_id', cleanStudentId),
+      effectiveClassroomId
+        ? supabaseClient
+            .from('classroom_points')
+            .select('id, points, created_at')
+            .eq('classroom_id', effectiveClassroomId)
+            .eq('student_id', cleanStudentId)
+            .eq('source_type', 'activity')
+            .eq('source_id', cleanEpisodeId)
+            .order('created_at', { ascending: true })
+        : Promise.resolve({ data: [] }),
+      effectiveClassroomId
+        ? supabaseClient
+            .from('classroom_points')
+            .select('points, created_at')
+            .eq('classroom_id', effectiveClassroomId)
+            .eq('student_id', cleanStudentId)
+        : Promise.resolve({ data: [] }),
       supabaseClient
         .from('course_questions')
         .select('id, question_text, points, episode_id, course_id, skill, concept, difficulty')
@@ -2116,7 +2164,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
           enrollment_id: enrollment.id,
           student_id: cleanStudentId,
           course_id: cleanCourseId,
-          classroom_id: cleanClassroomId,
+          classroom_id: effectiveClassroomId,
           episode_id: cleanEpisodeId,
           status: 'completed',
           score: numScore,
@@ -2157,6 +2205,8 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
         status: enrollmentStatus,
         current_episode_id: cleanEpisodeId,
         completed_at: progressPercent >= 100 ? (enrollment.completed_at || nowIso) : null,
+        final_score: progressPercent >= 100 ? totalEarnedAcrossEps : enrollment.final_score ?? null,
+        final_max_score: progressPercent >= 100 ? totalMaxAcrossEps : enrollment.final_max_score ?? null,
         last_activity_at: nowIso
       })
       .eq('id', enrollment.id)

@@ -13,6 +13,7 @@ import { TeacherCoursesView } from '@/components/courses/TeacherCoursesView';
 import { StudentCoursesView } from '@/components/courses/StudentCoursesView';
 import { CreateCourseModal } from '@/components/course-studio/CreateCourseModal';
 import { CoursePublishModal } from '@/components/course-studio/CoursePublishModal';
+import { CourseManagementModal } from '@/components/courses/CourseManagementModal';
 
 export const CoursesPage: React.FC = () => {
   const { user, isTeacher, isAdmin, isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth();
@@ -24,6 +25,7 @@ export const CoursesPage: React.FC = () => {
 
   const [createCourseModalOpen, setCreateCourseModalOpen] = useState(false);
   const [publishTargetCourse, setPublishTargetCourse] = useState<Course | null>(null);
+  const [manageTargetCourse, setManageTargetCourse] = useState<TeacherHubCourse | null>(null);
 
   const loadHub = useCallback(async () => {
     setLoading(true);
@@ -67,7 +69,11 @@ export const CoursesPage: React.FC = () => {
     setCreateCourseModalOpen(true);
   };
 
-  const handleAssignCourse = async (hubCourse: TeacherHubCourse) => {
+  const handleAssignCourse = (hubCourse: TeacherHubCourse) => {
+    setManageTargetCourse(hubCourse);
+  };
+
+  const handleOpenClassroomPublish = async (hubCourse: TeacherHubCourse) => {
     try {
       const fullCourse = await courseStudioService.getCourse(hubCourse.id);
       setPublishTargetCourse(fullCourse);
@@ -168,6 +174,16 @@ export const CoursesPage: React.FC = () => {
                 loadHub();
                 setPublishTargetCourse(null);
               }}
+            />
+          )}
+
+          {manageTargetCourse && (
+            <CourseManagementModal
+              isOpen={Boolean(manageTargetCourse)}
+              course={manageTargetCourse}
+              onClose={() => setManageTargetCourse(null)}
+              onOpenClassroomPublish={() => handleOpenClassroomPublish(manageTargetCourse)}
+              onUpdated={loadHub}
             />
           )}
         </>

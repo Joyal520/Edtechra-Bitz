@@ -455,17 +455,29 @@ export const ClassroomCoursesSection: React.FC<Props> = ({
                           <span>{isTeacher ? `Preview (Opens ${availLabel})` : `Opens ${availLabel}`}</span>
                         </button>
                       ) : isCompleted ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleCardClick();
-                          }}
-                          className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                          <span>Review Course</span>
-                        </button>
+                        isTeacher ? (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleCardClick();
+                            }}
+                            className="w-full py-2.5 px-4 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-black shadow-2xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                            <span>Preview Course</span>
+                          </button>
+                        ) : (
+                          <div className="w-full py-2.5 px-4 bg-emerald-50 text-emerald-800 border border-emerald-200/90 rounded-xl text-xs font-black flex items-center justify-center gap-2 select-none">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                            <span>Course Completed</span>
+                          </div>
+                        )
+                      ) : isPastDue && !isTeacher ? (
+                        <div className="w-full py-2.5 px-4 bg-rose-50 text-rose-700 border border-rose-200 rounded-xl text-xs font-black flex items-center justify-center gap-2 select-none">
+                          <Clock className="w-4 h-4 text-rose-600" />
+                          <span>⏰ Expired</span>
+                        </div>
                       ) : hasStarted ? (
                         <button
                           type="button"

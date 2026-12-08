@@ -6,6 +6,7 @@ import { ClassesPage } from '@/pages/classes/ClassesPage';
 import { ClassroomDetailPage } from '@/pages/classes/ClassroomDetailPage';
 import { AuthPage } from '@/pages/AuthPage';
 import { AdminRoute } from '@/routes/AdminRoute';
+import { TeacherRoute } from '@/routes/TeacherRoute';
 import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSkeleton';
 
 // Lazy-loaded feature bundles for fast initial page load & code splitting
@@ -71,11 +72,39 @@ export const AppRoutes: React.FC = () => {
           <Route path="classes/:classroomId/live-quiz/host/:sessionId" element={<LiveQuizHostPage />} />
           <Route path="classes/:classroomId/live-quiz/play/:sessionId" element={<LiveQuizPlayPage />} />
 
-          {/* Course Studio (Teacher-Level Studio) Routes */}
-          <Route path="course-studio" element={<CourseStudioDashboardPage />} />
-          <Route path="course-studio/:courseId" element={<CourseEditorPage />} />
-          <Route path="course-studio/:courseId/preview" element={<CoursePreviewPage />} />
-          <Route path="course-studio/:courseId/analytics" element={<CourseAnalyticsPage />} />
+          {/* Course Studio (Teacher-Level Studio) Routes — Strictly guarded for Teachers/Admins */}
+          <Route
+            path="course-studio"
+            element={
+              <TeacherRoute>
+                <CourseStudioDashboardPage />
+              </TeacherRoute>
+            }
+          />
+          <Route
+            path="course-studio/:courseId"
+            element={
+              <TeacherRoute>
+                <CourseEditorPage />
+              </TeacherRoute>
+            }
+          />
+          <Route
+            path="course-studio/:courseId/preview"
+            element={
+              <TeacherRoute>
+                <CoursePreviewPage />
+              </TeacherRoute>
+            }
+          />
+          <Route
+            path="course-studio/:courseId/analytics"
+            element={
+              <TeacherRoute>
+                <CourseAnalyticsPage />
+              </TeacherRoute>
+            }
+          />
 
           {/* Student Classroom Course Player */}
           <Route path="classes/:classroomId/courses/:courseId" element={<StudentCoursePlayerPage />} />

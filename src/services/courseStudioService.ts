@@ -116,6 +116,62 @@ export const courseStudioService = {
     return json;
   },
 
+  async getCourseManagement(courseId: string): Promise<import('@/types/courseStudio').CourseManagementResponse> {
+    const headers = await getAuthHeader();
+    const res = await authenticatedFetch(`/api/courses/${courseId}/management`, { headers });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error || 'Failed to load course management data.');
+    }
+    return json;
+  },
+
+  async assignCourseToStudents(
+    courseId: string,
+    payload: {
+      student_ids: string[];
+      classroom_id?: string | null;
+      available_from?: string;
+      due_date?: string | null;
+      reassign?: boolean;
+      reassigned_from_id?: string | null;
+    }
+  ): Promise<any> {
+    const headers = await getAuthHeader();
+    const res = await authenticatedFetch(`/api/courses/${courseId}/assign-students`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error || 'Failed to assign course to students.');
+    }
+    return json;
+  },
+
+  async extendCourseDeadline(
+    courseId: string,
+    payload: {
+      assignment_type: 'classroom' | 'student';
+      assignment_id: string;
+      due_date: string | null;
+      available_from?: string;
+    }
+  ): Promise<any> {
+    const headers = await getAuthHeader();
+    const res = await authenticatedFetch(`/api/courses/${courseId}/extend-deadline`, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.success) {
+      throw new Error(json?.error || 'Failed to extend deadline.');
+    }
+    return json;
+  },
+
   async getCourses(): Promise<Course[]> {
     const headers = await getAuthHeader();
     const res = await authenticatedFetch(`${API_BASE}/courses`, { headers });
@@ -154,7 +210,17 @@ export const courseStudioService = {
           }
           const err: any = new Error(json.error || 'Failed to fetch course details.');
           err.status = res.status;
+          err.access_state = json.access_state;
           err.locked = Boolean(json.locked);
+          err.upcoming = Boolean(json.upcoming);
+          err.expired = Boolean(json.expired);
+          err.completed = Boolean(json.completed);
+          err.available_from = json.available_from || null;
+          err.due_date = json.due_date || null;
+          err.completed_at = json.completed_at || null;
+          err.final_score = json.final_score ?? null;
+          err.final_max_score = json.final_max_score ?? null;
+          err.course_title = json.course_title || null;
           throw err;
         }
         writeCachedCourse(courseId, json.course);

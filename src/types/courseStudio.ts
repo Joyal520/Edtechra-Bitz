@@ -911,7 +911,7 @@ export interface TeacherHubCourse {
   updated_at: string;
 }
 
-export type StudentCourseAccessState = 'assigned' | 'locked' | 'completed';
+export type StudentCourseAccessState = 'locked' | 'upcoming' | 'in_progress' | 'expired' | 'completed';
 
 export interface StudentHubCourse {
   id: string;
@@ -930,8 +930,56 @@ export interface StudentHubCourse {
   progress_percent: number;
   completed_episodes_count: number;
   completed_at: string | null;
+  final_score?: number | null;
+  final_max_score?: number | null;
+  available_from?: string | null;
+  due_date?: string | null;
   assigned_at: string | null;
   last_activity_at?: string | null;
+}
+
+export type StudentMonitorStatus = 'not_started' | 'in_progress' | 'completed' | 'expired' | 'upcoming';
+
+export interface CourseMonitorRow {
+  row_key: string;
+  assignment_type: 'classroom' | 'student';
+  assignment_id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string;
+  avatar_url?: string | null;
+  classroom_id: string | null;
+  classroom_title: string;
+  assigned_at: string;
+  available_from: string | null;
+  due_date: string | null;
+  reassigned_from_id?: string | null;
+  progress_percent: number;
+  completed_episodes_count: number;
+  total_episodes_count: number;
+  completed_at: string | null;
+  final_score?: number | null;
+  final_max_score?: number | null;
+  monitor_status: StudentMonitorStatus;
+  has_missing_required_activities: boolean;
+}
+
+export interface AvailableCourseStudent {
+  id: string;
+  full_name: string;
+  email: string;
+  avatar_url?: string | null;
+  classroom_id: string;
+  classroom_title: string;
+}
+
+export interface CourseManagementResponse {
+  success: true;
+  server_time: string;
+  classroom_assignments: any[];
+  student_assignments: any[];
+  available_students: AvailableCourseStudent[];
+  student_progress_rows: CourseMonitorRow[];
 }
 
 export interface CoursesHubTeacherResponse {

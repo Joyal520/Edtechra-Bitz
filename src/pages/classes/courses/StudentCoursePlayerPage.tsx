@@ -64,6 +64,16 @@ export const StudentCoursePlayerPage: React.FC = () => {
   const [studentName, setStudentName] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [accessBlockInfo, setAccessBlockInfo] = useState<{
+    state: 'locked' | 'upcoming' | 'expired' | 'completed';
+    courseTitle?: string | null;
+    availableFrom?: string | null;
+    dueDate?: string | null;
+    completedAt?: string | null;
+    finalScore?: number | null;
+    finalMaxScore?: number | null;
+    message: string;
+  } | null>(null);
   const [selectedEpisode, setSelectedEpisode] = useState<CourseEpisode | null>(null);
   const [viewMode, setViewMode] = useState<'lesson' | 'roadmap'>('lesson');
   const [showDrawer, setShowDrawer] = useState(false);
@@ -205,6 +215,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
       setLoading(true);
     }
     setLoadError(null);
+    setAccessBlockInfo(null);
 
     try {
       // Run course fetch, student progress (including attempts), and user profile lookup in parallel!
@@ -335,7 +346,29 @@ export const StudentCoursePlayerPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Failed to load course player:', err);
-      if (!cachedCourse) {
+      if (err?.status === 401 || err?.status === 403) {
+        setCourse(null);
+        setSelectedEpisode(null);
+        const state: 'locked' | 'upcoming' | 'expired' | 'completed' =
+          err?.completed || err?.access_state === 'completed'
+            ? 'completed'
+            : err?.expired || err?.access_state === 'expired'
+            ? 'expired'
+            : err?.upcoming || err?.access_state === 'upcoming'
+            ? 'upcoming'
+            : 'locked';
+        setAccessBlockInfo({
+          state,
+          courseTitle: err?.course_title || null,
+          availableFrom: err?.available_from || null,
+          dueDate: err?.due_date || null,
+          completedAt: err?.completed_at || null,
+          finalScore: err?.final_score ?? null,
+          finalMaxScore: err?.final_max_score ?? null,
+          message: err?.message || 'Access restricted.'
+        });
+        setLoadError(err?.message || 'Access restricted.');
+      } else if (!cachedCourse) {
         setLoadError(err.message || 'Access restricted. You do not have permission to access this course.');
       }
     } finally {
@@ -704,28 +737,109 @@ export const StudentCoursePlayerPage: React.FC = () => {
     return <CoursePlayerSkeleton />;
   }
 
-  if (loadError || !course || !selectedEpisode) {
+  if (accessBlockInfo?.state === 'completed') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-emerald-50/70 via-[#fcfaf6] to-white flex flex-col items-center justify-center p-6 text-center font-sans">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-emerald-200 shadow-xl p-8 space-y-5">
+          <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center mx-auto text-3xl shadow-xs">
+            🏆
+          </div>
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black uppercase tracking-wider">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              Course Completed
+            </span>
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900">
+              🏆 YOU COMPLETED THIS COURSE!
+            </h1>
+            {accessBlockInfo.courseTitle && (
+              <p className="text-sm font-bold text-[#026fc3]">{accessBlockInfo.courseTitle}</p>
+            )}
+            <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
+              Congratulations! You have successfully completed this course. Your learning journey is complete.
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200/80 space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-slate-600">Progress</span>
+              <span className="font-black text-emerald-700">100%</span>
+            </div>
+            {accessBlockInfo.completedAt && (
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-600">Completion Date</span>
+                <span className="font-black text-slate-800">
+                  {new Date(accessBlockInfo.completedAt).toLocaleDateString()}
+                </span>
+              </div>
+            )}
+            {accessBlockInfo.finalScore !== null && accessBlockInfo.finalScore !== undefined && accessBlockInfo.finalMaxScore ? (
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-slate-600">Final Score</span>
+                <span className="font-black text-emerald-700">
+                  {accessBlockInfo.finalScore} / {accessBlockInfo.finalMaxScore}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('/courses')}
+            className="w-full px-6 py-3 bg-[#026fc3] hover:bg-[#03589e] text-white text-xs font-black rounded-xl shadow-sm cursor-pointer transition-all inline-flex items-center justify-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Courses</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError || accessBlockInfo || !course || !selectedEpisode) {
+    const isExpired = accessBlockInfo?.state === 'expired';
+    const isUpcoming = accessBlockInfo?.state === 'upcoming';
     return (
       <div className="min-h-screen bg-[#fcfaf6] flex flex-col items-center justify-center p-6 text-center space-y-4 font-sans">
-        <div className="w-16 h-16 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center shadow-xs">
-          <Lock className="w-8 h-8" />
+        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shadow-xs border ${
+          isExpired
+            ? 'bg-rose-50 text-rose-600 border-rose-200'
+            : isUpcoming
+            ? 'bg-amber-50 text-amber-600 border-amber-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200'
+        }`}>
+          {isExpired || isUpcoming ? <Clock className="w-8 h-8" /> : <Lock className="w-8 h-8" />}
         </div>
         <div className="space-y-1.5 max-w-md">
           <h2 className="text-xl font-black text-slate-900">
-            {loadError ? 'Access Restricted' : 'Course Not Available'}
+            {isExpired
+              ? '⏰ Course Access Expired'
+              : isUpcoming
+              ? '🕒 Course Not Open Yet'
+              : '🔒 Course Locked'}
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed">
-            {loadError || 'This course is currently unavailable or has not been assigned to your classroom.'}
+            {accessBlockInfo?.message || loadError || "🔒 This course hasn't been assigned to you yet. Please contact your teacher."}
           </p>
+          {isExpired && accessBlockInfo?.dueDate && (
+            <p className="text-xs font-bold text-rose-600 pt-1">
+              Deadline was: {new Date(accessBlockInfo.dueDate).toLocaleString()}
+            </p>
+          )}
+          {isUpcoming && accessBlockInfo?.availableFrom && (
+            <p className="text-xs font-bold text-amber-700 pt-1">
+              Opens on: {new Date(accessBlockInfo.availableFrom).toLocaleString()}
+            </p>
+          )}
         </div>
         <div className="pt-2">
           <button
             type="button"
-            onClick={() => navigate(`/classes/${classroomId}`)}
+            onClick={() => navigate('/courses')}
             className="px-6 py-2.5 bg-[#026fc3] hover:bg-[#03589e] text-white text-xs font-black rounded-xl shadow-md cursor-pointer transition-all inline-flex items-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Return to Classroom</span>
+            <span>Back to Courses</span>
           </button>
         </div>
       </div>
