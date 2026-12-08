@@ -3,6 +3,7 @@ import { User, Session, EmailOtpType } from '@supabase/supabase-js';
 import { supabase, checkDirectSupabaseReachable } from '@/lib/supabase';
 import { UserProfile, AuthModalMode, AuthIntent, AuthState } from '@/types';
 import { saveCurrentAccount } from '@/utils/accountSwitcher';
+import { requestGoogleIdToken } from '@/utils/googleIdentity';
 import { authenticatedFetch } from '@/lib/apiAuth';
 
 interface AuthContextType {
@@ -936,13 +937,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
 
       // Guard against ISP-level *.supabase.co blocks (where top-level browser OAuth callback would time out)
-      const directReachable = await checkDirectSupabaseReachable(2500);
+      const directReachable = await checkDirectSupabaseReachable(4500);
       if (!directReachable) {
-        try {
-          localStorage.removeItem('edtechra_onboarding_role');
-        } catch (e) {
-          // ignore
+        const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
+        if (googleClientId) {
+          try {
+            const { credential, rawNonce } = await requestGoogleIdToken(googleClientId);
+            const { data: idTokenData, error: idTokenErr } = await supabase.auth.signInWithIdToken({
+              provider: 'google',
+              token: credential,
+              nonce: rawNonce
+            });
+            if (idTokenErr) {
+              return { error: formatAuthNetworkError(idTokenErr.message, 'Google Sign-In failed. Please try Email & Password.') };
+            }
+            if (idTokenData?.user && idTokenData?.session) {
+              setSession(idTokenData.session);
+              setUser(idTokenData.user);
+              setAuthState('authenticated');
+              const userProfile = await fetchUserProfile(idTokenData.user);
+              setProfile(userProfile);
+              const isComplete = checkIsProfileComplete(idTokenData.user, userProfile);
+              if (!isComplete) {
+                setAuthModalMode('name_prompt');
+                setAuthModalOpen(true);
+              } else {
+                setAuthModalOpen(false);
+                executePendingIntent();
+              }
+              return {};
+            }
+          } catch (gisErr: any) {
+            return {
+              error:
+                gisErr?.message ||
+                'Google Sign-In could not complete. Please continue with Email & Password below.'
+            };
+          }
         }
+
         return {
           error:
             'Google Sign-In redirect is currently blocked by your internet provider (ISP restriction on supabase.co). Please continue with Email & Password below—email login works seamlessly through EdTechra.'

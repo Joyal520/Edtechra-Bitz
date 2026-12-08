@@ -198,9 +198,11 @@ async function resilientSupabaseFetch(
 
 /**
  * Checks whether the user's browser can reach *.supabase.co directly (needed for top-level browser OAuth redirects).
+ * Always performs a fresh probe instead of short-circuiting on a sticky sessionStorage proxy flag,
+ * so a single slow request earlier in the tab never falsely blocks Google Sign-In.
  */
-export async function checkDirectSupabaseReachable(timeoutMs = 2500): Promise<boolean> {
-  if (!supabaseUrl || forceProxyEnv || _proxyModeActive) {
+export async function checkDirectSupabaseReachable(timeoutMs = 4500): Promise<boolean> {
+  if (!supabaseUrl || forceProxyEnv) {
     return false;
   }
   const healthUrl = `${supabaseUrl.replace(/\/+$/, '')}/auth/v1/health`;
@@ -217,7 +219,6 @@ export async function checkDirectSupabaseReachable(timeoutMs = 2500): Promise<bo
     const res = await probe.promise;
     return res.status > 0 && res.status < 500;
   } catch {
-    activateProxyMode();
     return false;
   }
 }
