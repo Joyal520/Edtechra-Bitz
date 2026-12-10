@@ -121,6 +121,36 @@ export const StudentCoursePlayerPage: React.FC = () => {
   const [totalClassroomPoints, setTotalClassroomPoints] = useState<number | undefined>(undefined);
   const [celebratedIds, setCelebratedIds] = useState<Set<string>>(new Set());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [skyOceanChapterScores, setSkyOceanChapterScores] = useState<Record<number, { score: number; maxScore: number; status?: string }>>({});
+
+  const fetchSkyOceanScores = React.useCallback(async () => {
+    try {
+      if (!supabase) return;
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) return;
+      const res = await fetch(
+        `/api/courses/sky-ocean/state?classroom_id=${encodeURIComponent(classroomId || 'direct')}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.chapters)) {
+        const next: Record<number, { score: number; maxScore: number; status?: string }> = {};
+        data.chapters.forEach((ch: any) => {
+          const idx = ch.chapter_index ?? ch.chapterIndex ?? 0;
+          next[idx] = {
+            score: ch.score ?? 0,
+            maxScore: ch.max_score ?? ch.maxScore ?? 20,
+            status: ch.status
+          };
+        });
+        setSkyOceanChapterScores(next);
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [classroomId]);
 
   const mainScrollRef = useRef<HTMLElement>(null);
   const completingEpisodeRef = useRef(false);
@@ -149,8 +179,9 @@ export const StudentCoursePlayerPage: React.FC = () => {
   useEffect(() => {
     if (courseId && classroomId) {
       loadCourseAndProgress(courseId, classroomId);
+      fetchSkyOceanScores();
     }
-  }, [courseId, classroomId, user?.id]);
+  }, [courseId, classroomId, user?.id, fetchSkyOceanScores]);
 
   const applyAttemptsList = React.useCallback((attempts: any[]) => {
     const answersMap: Record<string, string> = {};
@@ -1240,6 +1271,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
                     mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   onOpenCoverModal={isTeacherPreview ? () => setCoverModalOpen(true) : undefined}
+                  chapterScores={isSkyOceanCourse ? skyOceanChapterScores : undefined}
                 />
               ) : isBornForTheSkyCustomLesson ? (
                 <BornForTheSkyHeader
@@ -1390,6 +1422,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
                     }}
                     onProgressSynced={(completedIds) => {
                       setCompletedEpisodeIds(new Set(completedIds));
+                      fetchSkyOceanScores();
                     }}
                   />
                 ) : isBornForTheSkyCustomLesson && currentEpisodeDay === 1 ? (

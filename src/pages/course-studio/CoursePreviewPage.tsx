@@ -196,7 +196,7 @@ export const CoursePreviewPage: React.FC = () => {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
       if (!token) return;
-      const res = await fetch('/api/courses/sky-ocean/state?classroomId=direct', {
+      const res = await fetch('/api/courses/sky-ocean/state?classroom_id=direct', {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (!res.ok) return;
@@ -205,13 +205,15 @@ export const CoursePreviewPage: React.FC = () => {
         const next: Record<number, { score: number; maxScore: number; status?: string }> = {};
         const doneIds = new Set<string>();
         data.chapters.forEach((ch: any) => {
-          next[ch.chapterIndex] = {
+          const idx = ch.chapter_index ?? ch.chapterIndex ?? 0;
+          const epId = ch.episode_id ?? ch.episodeId;
+          next[idx] = {
             score: ch.score ?? 0,
-            maxScore: ch.maxScore ?? 20,
+            maxScore: ch.max_score ?? ch.maxScore ?? 20,
             status: ch.status
           };
-          if (ch.status === 'completed' && ch.episodeId) {
-            doneIds.add(ch.episodeId);
+          if (ch.status === 'completed' && epId) {
+            doneIds.add(epId);
           }
         });
         setSkyOceanChapterScores(next);
@@ -1880,7 +1882,7 @@ export const CoursePreviewPage: React.FC = () => {
               ) : !isEditMode && isSkyOceanCourse ? (
                 <FromSkyOceanPlayer
                   classroomId="direct"
-                  chapterIndex={Math.max(0, Math.min(4, (selectedEpisode?.position || currentInfo?.epIndex || 1) - 1))}
+                  chapterIndex={Math.max(0, Math.min(4, currentIndex >= 0 ? currentIndex : 0))}
                   onSelectChapter={(idx) => {
                     const target = allEpisodes[idx]?.episode;
                     if (target) {

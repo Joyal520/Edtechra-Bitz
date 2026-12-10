@@ -360,6 +360,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
 
   // Reset narration completely when chapter changes
   useEffect(() => {
+    setSubView('story');
     stopAudioCompletely();
     setActiveSentenceIdx(0);
     setActiveWordIdx(-1);
