@@ -65,6 +65,7 @@ interface LeaderboardEntry {
 
 interface MysteryState {
   gap_words?: Record<string, string>;
+  gap_locked?: Record<string, boolean>;
   quiz_answers?: Record<string, any>;
   vocab_answers?: Record<string, string>;
   investigation_notes?: Record<string, string>;
@@ -205,6 +206,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
 
   const [mysteryState, setMysteryState] = useState<MysteryState>({
     gap_words: {},
+    gap_locked: {},
     quiz_answers: {},
     vocab_answers: {},
     investigation_notes: {},
@@ -555,15 +557,34 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   // ========================================================================
   const handleGapChange = (gapWord: string, value: string) => {
     const key = `${chapterIndex}:${gapWord}`;
+    if (mysteryState.gap_locked?.[key]) return;
+    const isExactMatch = value.trim().toLowerCase() === gapWord.toLowerCase();
     const nextState: MysteryState = {
       ...mysteryState,
-      gap_words: { ...(mysteryState.gap_words || {}), [key]: value }
+      gap_words: { ...(mysteryState.gap_words || {}), [key]: value },
+      gap_locked: isExactMatch
+        ? { ...(mysteryState.gap_locked || {}), [key]: true }
+        : mysteryState.gap_locked
     };
     setMysteryState(nextState);
 
-    if (value.trim().toLowerCase() === gapWord.toLowerCase()) {
+    if (isExactMatch) {
       syncChapterToServer(chapterIndex, nextState, false);
     }
+  };
+
+  const handleGapCommit = (gapWord: string) => {
+    const key = `${chapterIndex}:${gapWord}`;
+    if (mysteryState.gap_locked?.[key]) return;
+    const val = (mysteryState.gap_words?.[key] || '').trim();
+    if (!val) return;
+    const nextState: MysteryState = {
+      ...mysteryState,
+      gap_words: { ...(mysteryState.gap_words || {}), [key]: val },
+      gap_locked: { ...(mysteryState.gap_locked || {}), [key]: true }
+    };
+    setMysteryState(nextState);
+    syncChapterToServer(chapterIndex, nextState, false);
   };
 
   const handleSelectQuizOption = (qIdx: number, optIdx: number) => {
@@ -572,38 +593,37 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
     const key = `${chapterIndex}-${qIdx}`;
 
     if (expected === 'o') return;
+    // Once answered, do not allow changing the answer
+    if (mysteryState.quiz_answers?.[key] !== undefined) return;
+
     const isCorrect = optIdx === expected;
     setActivityFeedback(prev => ({
       ...prev,
-      [key]: isCorrect ? 'Correct! Points recorded.' : 'Not yet. Look for a clue in the story and try again.'
+      [key]: isCorrect ? 'Correct! Points recorded.' : 'Incorrect. Answer locked.'
     }));
 
-    if (isCorrect) {
-      const nextState: MysteryState = {
-        ...mysteryState,
-        quiz_answers: { ...(mysteryState.quiz_answers || {}), [key]: optIdx }
-      };
-      setMysteryState(nextState);
-      syncChapterToServer(chapterIndex, nextState, false);
-    }
+    const nextState: MysteryState = {
+      ...mysteryState,
+      quiz_answers: { ...(mysteryState.quiz_answers || {}), [key]: optIdx }
+    };
+    setMysteryState(nextState);
+    syncChapterToServer(chapterIndex, nextState, false);
   };
 
   const handleOrderTap = (qIdx: number, optIdx: number) => {
     const key = `${chapterIndex}-${qIdx}`;
-    const nextSeq = [...orderSelection, optIdx];
-    const expectedIdx = orderSelection.length;
-    if (optIdx !== expectedIdx) {
-      setOrderSelection([]);
-      setActivityFeedback(prev => ({
-        ...prev,
-        [key]: 'Not yet. Start again from the first event.'
-      }));
-      return;
-    }
+    // Once answered, do not allow changing the answer
+    if (Array.isArray(mysteryState.quiz_answers?.[key])) return;
+    if (orderSelection.includes(optIdx)) return;
 
+    const nextSeq = [...orderSelection, optIdx];
     setOrderSelection(nextSeq);
     if (nextSeq.length === 4) {
-      setActivityFeedback(prev => ({ ...prev, [key]: 'Correct order! Points recorded.' }));
+      const isCorrect = nextSeq[0] === 0 && nextSeq[1] === 1 && nextSeq[2] === 2 && nextSeq[3] === 3;
+      setActivityFeedback(prev => ({
+        ...prev,
+        [key]: isCorrect ? 'Correct order! Points recorded.' : 'Incorrect order. Answer locked.'
+      }));
       const nextState: MysteryState = {
         ...mysteryState,
         quiz_answers: { ...(mysteryState.quiz_answers || {}), [key]: nextSeq }
@@ -615,22 +635,23 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
 
   const handleVocabChallengeAnswer = (vIdx: number, chosenWord: string) => {
     const key = `w${chapterIndex}-${vIdx}`;
+    // Once answered, do not allow changing the answer
+    if (mysteryState.vocab_answers?.[key]) return;
+
     const targetWord = SKY_OCEAN_VOCAB[chapterIndex][vIdx][0];
     const isCorrect = chosenWord.toLowerCase() === targetWord.toLowerCase();
 
     setActivityFeedback(prev => ({
       ...prev,
-      [key]: isCorrect ? `Correct! "${targetWord}"` : 'Try another word.'
+      [key]: isCorrect ? `Correct! "${targetWord}"` : `Incorrect. "${chosenWord}" locked.`
     }));
 
-    if (isCorrect) {
-      const nextState: MysteryState = {
-        ...mysteryState,
-        vocab_answers: { ...(mysteryState.vocab_answers || {}), [key]: chosenWord }
-      };
-      setMysteryState(nextState);
-      syncChapterToServer(chapterIndex, nextState, false);
-    }
+    const nextState: MysteryState = {
+      ...mysteryState,
+      vocab_answers: { ...(mysteryState.vocab_answers || {}), [key]: chosenWord }
+    };
+    setMysteryState(nextState);
+    syncChapterToServer(chapterIndex, nextState, false);
   };
 
   const handleSaveInvestigation = async () => {
@@ -991,6 +1012,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                             const key = `${chapterIndex}:${tok.gapWord}`;
                             const val = mysteryState.gap_words?.[key] || '';
                             const isCorrect = val.trim().toLowerCase() === tok.gapWord.toLowerCase();
+                            const isLocked = isCorrect || Boolean(mysteryState.gap_locked?.[key]);
                             return (
                               <span
                                 key={tIdx}
@@ -1002,13 +1024,23 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                                 <input
                                   type="text"
                                   value={val}
-                                  readOnly={isCorrect}
+                                  readOnly={isLocked}
+                                  disabled={isLocked}
                                   onChange={e => handleGapChange(tok.gapWord!, e.target.value)}
+                                  onBlur={() => handleGapCommit(tok.gapWord!)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleGapCommit(tok.gapWord!);
+                                    }
+                                  }}
                                   aria-label={`Missing word (${tok.gapWord.length} letters)`}
                                   style={{ width: `${Math.max(5, tok.gapWord.length + 1.5)}ch` }}
                                   className={`h-8 px-2 text-center text-sm sm:text-base font-bold rounded-lg border-b-2 focus:outline-none transition-colors ${
                                     isCorrect
                                       ? 'bg-emerald-700/80 border-emerald-300 text-white'
+                                      : isLocked
+                                      ? 'bg-rose-800/80 border-rose-400 text-white'
                                       : 'bg-cyan-500/15 border-[#43e0d4] text-white focus:bg-cyan-500/25'
                                   }`}
                                 />
@@ -1078,7 +1110,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                   Chapter {chapterIndex + 1} Activities (Max 20 pts)
                 </h3>
                 <p className="text-slate-400">
-                  Reading (8 pts) • Vocabulary Challenge (4 pts) • Gap Fill (4 pts) • Investigation (4 pts)
+                  Reading &amp; Grammar (10 pts) • Vocabulary Challenge (5 pts) • Gap Fill (5 pts)
                 </p>
               </div>
               <span className="px-3 py-1 rounded-full bg-cyan-500/15 text-[#43e0d4] font-black border border-cyan-400/30">
@@ -1115,17 +1147,30 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
 
                   <div className="grid grid-cols-1 gap-2">
                     {(isOrder ? [2, 0, 3, 1] : options.map((_, idx) => idx)).map(optIdx => {
+                      const isLocked = isOrder
+                        ? Array.isArray(savedVal) && savedVal.length === 4
+                        : savedVal !== undefined;
                       const isChosen = isOrder
                         ? orderSelection.includes(optIdx) || (Array.isArray(savedVal) && savedVal.includes(optIdx))
                         : Number(savedVal) === optIdx;
+                      const isCorrectChoice = isOrder
+                        ? Array.isArray(savedVal) && savedVal.length === 4 && savedVal[0] === 0 && savedVal[1] === 1 && savedVal[2] === 2 && savedVal[3] === 3
+                        : optIdx === expected;
                       return (
                         <button
                           key={optIdx}
                           type="button"
+                          disabled={isLocked}
                           onClick={() => (isOrder ? handleOrderTap(qIdx, optIdx) : handleSelectQuizOption(qIdx, optIdx))}
-                          className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                          className={`w-full text-left px-4 py-3 rounded-xl border text-xs sm:text-sm font-bold transition-all ${
+                            isLocked ? 'cursor-default' : 'cursor-pointer'
+                          } ${
                             isChosen
-                              ? 'bg-emerald-700/70 border-emerald-400 text-white'
+                              ? isLocked && !isCorrectChoice
+                                ? 'bg-rose-800/70 border-rose-400 text-white'
+                                : 'bg-emerald-700/70 border-emerald-400 text-white'
+                              : isLocked
+                              ? 'bg-[#0c2a3d]/60 border-[#1f5666]/60 text-slate-400'
                               : 'bg-[#0c2a3d] border-[#1f5666] text-slate-100 hover:bg-[#133b54]'
                           }`}
                         >
@@ -1156,7 +1201,9 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                           <button
                             key={oIdx}
                             type="button"
+                            disabled={chosen !== undefined}
                             onClick={() => {
+                              if (chosen !== undefined) return;
                               const nextState: MysteryState = {
                                 ...mysteryState,
                                 final_answers: { ...(mysteryState.final_answers || {}), [`f-${fIdx}`]: oIdx }
@@ -1164,7 +1211,9 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                               setMysteryState(nextState);
                               syncChapterToServer(chapterIndex, nextState, false);
                             }}
-                            className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left cursor-pointer ${
+                            className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold text-left ${
+                              chosen !== undefined ? 'cursor-default' : 'cursor-pointer'
+                            } ${
                               chosen === oIdx
                                 ? oIdx === exp
                                   ? 'bg-emerald-700/70 border-emerald-400 text-white'
@@ -1182,46 +1231,25 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
               </div>
             )}
 
-            {/* Chapter Investigation Note (4 pts) */}
-            <div className="p-5 rounded-2xl bg-[#0b2236] border border-[#17475a] space-y-3">
-              <h4 className="text-sm font-black text-white">
-                Chapter {chapterIndex + 1} Investigation Clue &amp; Reflection (4 pts)
-              </h4>
-              <p className="text-xs text-cyan-200/90 italic">Clue: &ldquo;{SKY_OCEAN_CLUES[chapterIndex]}&rdquo;</p>
-              <textarea
-                rows={3}
-                value={mysteryState.investigation_notes?.[String(chapterIndex)] || ''}
-                onChange={e =>
-                  setMysteryState(prev => ({
-                    ...prev,
-                    investigation_notes: {
-                      ...(prev.investigation_notes || {}),
-                      [String(chapterIndex)]: e.target.value
-                    }
-                  }))
-                }
-                placeholder="Write your detective theory or evidence (at least 3 words)..."
-                className="w-full rounded-xl bg-[#061425] border border-[#1f5666] p-3 text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#43e0d4]"
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Save & Navigation */}
+            <div className="p-4 rounded-2xl bg-[#0b2236] border border-[#17475a] flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                disabled={savingChapter}
+                onClick={handleSaveInvestigation}
+                className="px-5 py-2.5 rounded-xl bg-[#43e0d4] text-[#04202a] text-xs font-black hover:brightness-110 cursor-pointer disabled:opacity-50"
+              >
+                {savingChapter ? 'Validating & Saving...' : 'Save Chapter Progress & Sync Score'}
+              </button>
+              {chapterIndex < 4 && (
                 <button
                   type="button"
-                  disabled={savingChapter}
-                  onClick={handleSaveInvestigation}
-                  className="px-5 py-2.5 rounded-xl bg-[#43e0d4] text-[#04202a] text-xs font-black hover:brightness-110 cursor-pointer disabled:opacity-50"
+                  onClick={() => onSelectChapter(chapterIndex + 1)}
+                  className="px-4 py-2.5 rounded-xl bg-[#0c2a3d] border border-[#1f5666] text-xs font-bold text-white hover:bg-[#143d57] cursor-pointer"
                 >
-                  {savingChapter ? 'Validating & Saving...' : 'Save Chapter Progress & Sync Score'}
+                  Next Chapter →
                 </button>
-                {chapterIndex < 4 && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectChapter(chapterIndex + 1)}
-                    className="px-4 py-2.5 rounded-xl bg-[#0c2a3d] border border-[#1f5666] text-xs font-bold text-white hover:bg-[#143d57] cursor-pointer"
-                  >
-                    Next Chapter →
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           </div>
         ) : subView === 'vocab' ? (
@@ -1232,10 +1260,10 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
             <div className="p-4 rounded-2xl bg-[#0b2236] border border-[#17475a] flex items-center justify-between">
               <div>
                 <h3 className="text-base font-black text-white">Chapter {chapterIndex + 1} Vocabulary Challenge</h3>
-                <p className="text-xs text-slate-400">Match all 5 vocabulary words to earn up to 4 points.</p>
+                <p className="text-xs text-slate-400">Match all 5 vocabulary words to earn up to 5 points.</p>
               </div>
               <span className="text-xs font-black text-[#43e0d4]">
-                {currentChapterSummary.breakdown?.vocabulary ?? 0}/4 pts
+                {currentChapterSummary.breakdown?.vocabulary ?? 0}/5 pts
               </span>
             </div>
 
@@ -1261,20 +1289,33 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
                       {vIdx + 1}. Which word means &ldquo;{def.toLowerCase()}&rdquo;?
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {sortedChoices.map(choice => (
-                        <button
-                          key={choice}
-                          type="button"
-                          onClick={() => handleVocabChallengeAnswer(vIdx, choice)}
-                          className={`px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
-                            chosen === choice
-                              ? 'bg-emerald-700/80 border-emerald-400 text-white'
-                              : 'bg-[#0c2a3d] border-[#1f5666] text-slate-200 hover:bg-[#143d57]'
-                          }`}
-                        >
-                          {choice}
-                        </button>
-                      ))}
+                      {sortedChoices.map(choice => {
+                        const targetWord = SKY_OCEAN_VOCAB[chapterIndex][vIdx][0];
+                        const isLocked = Boolean(chosen);
+                        const isThisChosen = chosen === choice;
+                        const isCorrectChoice = choice.toLowerCase() === targetWord.toLowerCase();
+                        return (
+                          <button
+                            key={choice}
+                            type="button"
+                            disabled={isLocked}
+                            onClick={() => handleVocabChallengeAnswer(vIdx, choice)}
+                            className={`px-3 py-2 rounded-xl border text-xs font-bold ${
+                              isLocked ? 'cursor-default' : 'cursor-pointer'
+                            } ${
+                              isThisChosen
+                                ? isCorrectChoice
+                                  ? 'bg-emerald-700/80 border-emerald-400 text-white'
+                                  : 'bg-rose-800/80 border-rose-400 text-white'
+                                : isLocked
+                                ? 'bg-[#0c2a3d]/60 border-[#1f5666]/60 text-slate-400'
+                                : 'bg-[#0c2a3d] border-[#1f5666] text-slate-200 hover:bg-[#143d57]'
+                            }`}
+                          >
+                            {choice}
+                          </button>
+                        );
+                      })}
                     </div>
                     {activityFeedback[key] && (
                       <p className="text-[11px] font-bold text-[#43e0d4]">{activityFeedback[key]}</p>

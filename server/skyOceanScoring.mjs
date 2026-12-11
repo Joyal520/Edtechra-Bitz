@@ -62,19 +62,23 @@ export function scoreSkyOceanChapter(chapterIndex, payload = {}) {
   const notebookLinks = Array.isArray(payload.notebook_links) ? payload.notebook_links : [];
   const finalAnswers = payload.final_answers && typeof payload.final_answers === 'object' ? payload.final_answers : {};
 
-  // 1. Interactive Activities (Gap Fill): max 4 pts
+  // 1. Interactive Activities (Gap Fill): max 5 pts
   const targetGaps = CHAPTER_GAPS[ch];
   let correctGaps = 0;
+  let answeredGaps = 0;
   targetGaps.forEach((word) => {
     const val = String(gapWords[`${ch}:${word}`] ?? gapWords[word] ?? '').trim().toLowerCase();
+    if (val !== '') {
+      answeredGaps += 1;
+    }
     if (val === word.toLowerCase()) {
       correctGaps += 1;
     }
   });
-  const interactivePoints = Math.min(4, Math.round((correctGaps / targetGaps.length) * 4));
-  const allGapsDone = correctGaps === targetGaps.length;
+  const interactivePoints = Math.min(5, Math.round((correctGaps / targetGaps.length) * 5));
+  const allGapsAnswered = answeredGaps === targetGaps.length;
 
-  // 2. Reading Comprehension: max 8 pts
+  // 2. Reading Comprehension & Grammar: max 10 pts
   const keys = CHAPTER_QUESTION_KEYS[ch];
   let correctQuestions = 0;
   let answeredQuestions = 0;
@@ -93,10 +97,10 @@ export function scoreSkyOceanChapter(chapterIndex, payload = {}) {
       }
     }
   });
-  const readingPoints = Math.min(8, Math.round((correctQuestions / keys.length) * 8));
+  const readingPoints = Math.min(10, Math.round((correctQuestions / keys.length) * 10));
   const allQuestionsAnswered = answeredQuestions === keys.length;
 
-  // 3. Vocabulary Challenge: max 4 pts
+  // 3. Vocabulary Challenge: max 5 pts
   const vocabList = CHAPTER_VOCAB_WORDS[ch];
   let correctVocab = 0;
   let answeredVocab = 0;
@@ -109,36 +113,16 @@ export function scoreSkyOceanChapter(chapterIndex, payload = {}) {
       }
     }
   });
-  const vocabPoints = Math.min(4, Math.round((correctVocab / vocabList.length) * 4));
-
-  // 4. Chapter Investigation: max 4 pts (open-ended reflection >= 3 words, or Ch 5 final investigation / notebook links)
-  const wordCount = investigationNote.split(/\s+/).filter(Boolean).length;
-  let investigationPoints = 0;
-  let investigationDone = false;
-
-  if (ch === 4) {
-    let finalCorrect = 0;
-    FINAL_INVESTIGATION_KEYS.forEach((exp, idx) => {
-      if (Number(finalAnswers[`f-${idx}`]) === exp) finalCorrect += 1;
-    });
-    if (wordCount >= 3 || notebookLinks.length > 0 || finalCorrect > 0) {
-      const basePts = wordCount >= 3 || notebookLinks.length > 0 ? 2 : 0;
-      const finalPts = Math.round((finalCorrect / FINAL_INVESTIGATION_KEYS.length) * 2);
-      investigationPoints = Math.min(4, Math.max(wordCount >= 3 ? 4 : 0, basePts + finalPts));
-      investigationDone = wordCount >= 3 || finalCorrect === FINAL_INVESTIGATION_KEYS.length;
-    }
-  } else if (wordCount >= 3 || notebookLinks.length > 0) {
-    investigationPoints = 4;
-    investigationDone = true;
-  }
+  const vocabPoints = Math.min(5, Math.round((correctVocab / vocabList.length) * 5));
+  const allVocabAnswered = answeredVocab === vocabList.length;
 
   const totalChapterPoints = Math.min(
     20,
-    readingPoints + vocabPoints + interactivePoints + investigationPoints
+    readingPoints + vocabPoints + interactivePoints
   );
 
-  // Chapter becomes Completed only when all required activities are finished
-  const isChapterCompleted = Boolean(allGapsDone && allQuestionsAnswered && investigationDone);
+  // Chapter becomes Completed once all required activities are submitted
+  const isChapterCompleted = Boolean(allGapsAnswered && allQuestionsAnswered && allVocabAnswered);
 
   return {
     chapterIndex: ch,
@@ -150,13 +134,11 @@ export function scoreSkyOceanChapter(chapterIndex, payload = {}) {
     isCompleted: isChapterCompleted,
     breakdown: {
       reading: readingPoints,
-      reading_max: 8,
+      reading_max: 10,
       vocabulary: vocabPoints,
-      vocabulary_max: 4,
+      vocabulary_max: 5,
       interactive: interactivePoints,
-      interactive_max: 4,
-      investigation: investigationPoints,
-      investigation_max: 4
+      interactive_max: 5
     },
     counts: {
       correctGaps,
