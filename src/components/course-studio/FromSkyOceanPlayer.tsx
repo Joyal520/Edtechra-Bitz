@@ -181,6 +181,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   const [subView, setSubView] = useState<'story' | 'activities' | 'vocab' | 'notebook' | 'leaderboard' | 'summary'>('story');
 
   // Audio & Sync State
+  const playerRootRef = useRef<HTMLDivElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const clipEndRef = useRef<number>(SKY_OCEAN_AUDIO_TIMINGS.e[chapterIndex]);
@@ -272,7 +273,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
 
   // Persist chapter answers to server (idempotent, server-validated 20-pt scoring + leaderboard sync)
   const syncChapterToServer = useCallback(
-    async (chIdx: number, nextMysteryState: MysteryState, showNotification = false) => {
+    async (chIdx: number, nextMysteryState: MysteryState, showNotification = false): Promise<boolean> => {
       setSavingChapter(true);
       try {
         const headers = await getAuthHeaders();
@@ -293,28 +294,88 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
         });
         const json = await res.json();
         if (res.ok && json?.success) {
+          let effectiveTotal = Number(json.total_score || 0);
+
           if (Array.isArray(json.chapters)) {
             setChapters(json.chapters);
             const completedIds = json.chapters
               .filter((c: ChapterSummary) => c.status === 'completed')
               .map((c: ChapterSummary) => c.episode_id);
-            onProgressSynced?.(completedIds, Number(json.total_score || 0));
+            onProgressSynced?.(completedIds, effectiveTotal);
+            setIsCourseCompleted(Boolean(json.is_course_completed));
+          } else if (json.chapter) {
+            // Preview mode returns scored single chapter without DB chapters array
+            const scored = json.chapter;
+            setChapters(prev => {
+              const base: ChapterSummary[] =
+                prev.length === 5
+                  ? [...prev]
+                  : SKY_OCEAN_TITLES.map((title, idx) => ({
+                      chapter_index: idx,
+                      episode_id: '',
+                      title,
+                      status: 'not_started' as const,
+                      score: 0,
+                      max_score: 20,
+                      percentage: 0
+                    }));
+              const existing = base[chIdx] || {
+                chapter_index: chIdx,
+                episode_id: scored.episodeId || '',
+                title: SKY_OCEAN_TITLES[chIdx],
+                status: 'not_started' as const,
+                score: 0,
+                max_score: 20,
+                percentage: 0
+              };
+              base[chIdx] = {
+                ...existing,
+                episode_id: existing.episode_id || scored.episodeId || '',
+                status: scored.isCompleted ? 'completed' : 'in_progress',
+                score: Number(scored.points || 0),
+                max_score: Number(scored.maxPoints || 20),
+                percentage: Number(scored.percentage || 0),
+                breakdown: scored.breakdown
+              };
+              const sum = base.reduce((acc, c) => acc + Number(c.score || 0), 0);
+              effectiveTotal = sum;
+              setTotalScore(sum);
+              const allDone = base.every(c => c.status === 'completed');
+              setIsCourseCompleted(allDone);
+              const completedIds = base.filter(c => c.status === 'completed' && c.episode_id).map(c => c.episode_id);
+              onProgressSynced?.(completedIds, sum);
+              return base;
+            });
           }
-          setTotalScore(Number(json.total_score || 0));
-          setIsCourseCompleted(Boolean(json.is_course_completed));
+
+          if (Array.isArray(json.chapters)) {
+            setTotalScore(effectiveTotal);
+          }
           if (json.leaderboard) {
             setLeaderboardEntries(json.leaderboard.entries || []);
             setCurrentRank(json.leaderboard.current_rank || null);
           }
           if (showNotification) {
             setScoreToast(
-              `Chapter ${chIdx + 1} Score: ${json.chapter?.points ?? 0}/20 • Total: ${json.total_score ?? 0}/100`
+              `Chapter ${chIdx + 1} Saved: ${json.chapter?.points ?? 0}/20 pts • Course Total: ${effectiveTotal}/100`
             );
-            setTimeout(() => setScoreToast(null), 4000);
+            setTimeout(() => setScoreToast(null), 5000);
           }
+          return true;
+        } else {
+          if (showNotification) {
+            setScoreToast(json?.error || 'Could not save chapter progress. Please try again.');
+            setTimeout(() => setScoreToast(null), 5000);
+          }
+          return false;
         }
       } catch (err) {
         console.error('Failed to sync chapter score:', err);
+        if (showNotification) {
+          setScoreToast('Network error while saving chapter progress.');
+          setTimeout(() => setScoreToast(null), 5000);
+        }
+        return false;
       } finally {
         setSavingChapter(false);
       }
@@ -655,7 +716,11 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   };
 
   const handleSaveInvestigation = async () => {
-    await syncChapterToServer(chapterIndex, mysteryState, true);
+    const ok = await syncChapterToServer(chapterIndex, mysteryState, true);
+    if (ok && chapterIndex === 4) {
+      setSubView('summary');
+      playerRootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handleAddNotebookLink = () => {
@@ -677,7 +742,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   const coursePct = Math.round((completedCount / 5) * 100);
 
   return (
-    <div className="bg-[#061425] text-[#e8f6f8] rounded-3xl border border-cyan-500/25 shadow-2xl overflow-hidden font-sans">
+    <div ref={playerRootRef} className="bg-[#061425] text-[#e8f6f8] rounded-3xl border border-cyan-500/25 shadow-2xl overflow-hidden font-sans">
       {/* Top Chapter Status & Score Strip */}
       <div className="bg-[#081c2f] border-b border-cyan-500/20 px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1">
@@ -716,7 +781,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
             { id: 'vocab', label: 'Vocabulary', icon: BookOpen },
             { id: 'notebook', label: 'Notebook', icon: Compass },
             { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
-            ...(isCourseCompleted ? [{ id: 'summary' as const, label: 'Summary', icon: Award }] : [])
+            ...(isCourseCompleted || chapterIndex === 4 ? [{ id: 'summary' as const, label: 'Summary', icon: Award }] : [])
           ] as const).map(tab => {
             const Icon = tab.icon;
             const active = subView === tab.id;
@@ -1232,23 +1297,43 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
             )}
 
             {/* Save & Navigation */}
-            <div className="p-4 rounded-2xl bg-[#0b2236] border border-[#17475a] flex flex-wrap items-center justify-between gap-2">
-              <button
-                type="button"
-                disabled={savingChapter}
-                onClick={handleSaveInvestigation}
-                className="px-5 py-2.5 rounded-xl bg-[#43e0d4] text-[#04202a] text-xs font-black hover:brightness-110 cursor-pointer disabled:opacity-50"
-              >
-                {savingChapter ? 'Validating & Saving...' : 'Save Chapter Progress & Sync Score'}
-              </button>
-              {chapterIndex < 4 && (
+            <div className="p-4 rounded-2xl bg-[#0b2236] border border-[#17475a] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
-                  onClick={() => onSelectChapter(chapterIndex + 1)}
-                  className="px-4 py-2.5 rounded-xl bg-[#0c2a3d] border border-[#1f5666] text-xs font-bold text-white hover:bg-[#143d57] cursor-pointer"
+                  disabled={savingChapter}
+                  onClick={handleSaveInvestigation}
+                  className="px-5 py-2.5 rounded-xl bg-[#43e0d4] text-[#04202a] text-xs font-black hover:brightness-110 cursor-pointer disabled:opacity-50"
                 >
-                  Next Chapter →
+                  {savingChapter
+                    ? 'Validating & Saving...'
+                    : chapterIndex === 4
+                    ? 'Save Final Chapter & View Summary'
+                    : 'Save Chapter Progress & Sync Score'}
                 </button>
+                {chapterIndex < 4 ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectChapter(chapterIndex + 1)}
+                    className="px-4 py-2.5 rounded-xl bg-[#0c2a3d] border border-[#1f5666] text-xs font-bold text-white hover:bg-[#143d57] cursor-pointer"
+                  >
+                    Next Chapter →
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubView('summary');
+                      playerRootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="px-4 py-2.5 rounded-xl bg-[#0c2a3d] border border-[#1f5666] text-xs font-bold text-white hover:bg-[#143d57] cursor-pointer"
+                  >
+                    View Final Summary →
+                  </button>
+                )}
+              </div>
+              {scoreToast && (
+                <p className="text-xs font-bold text-emerald-300">✓ {scoreToast}</p>
               )}
             </div>
           </div>
