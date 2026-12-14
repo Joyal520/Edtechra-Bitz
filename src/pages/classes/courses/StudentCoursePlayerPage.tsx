@@ -1164,14 +1164,21 @@ export const StudentCoursePlayerPage: React.FC = () => {
         </div>
       </header>
 
-      {/* Non-blocking Toast Message */}
+      {/* Floating Non-blocking Toast Message */}
       {toastMessage && (
-        <div className="bg-amber-500 text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-30 animate-in fade-in duration-150 reader-meta shrink-0">
-          <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4" />
-            <span>{toastMessage}</span>
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-slate-900/95 backdrop-blur-md border border-amber-400/35 text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200 reader-meta">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
+            <span className="text-xs sm:text-sm font-semibold leading-snug text-slate-100">{toastMessage}</span>
           </div>
-          <button type="button" onClick={() => setToastMessage(null)} className="font-bold px-2 py-0.5 cursor-pointer">
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            aria-label="Dismiss notification"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+          >
             ✕
           </button>
         </div>
@@ -1387,31 +1394,41 @@ export const StudentCoursePlayerPage: React.FC = () => {
             )}
 
             {isCurrentEpisodeLocked ? (
-              <div className="py-14 sm:py-20 text-center space-y-4 max-w-md mx-auto surface-card rounded-3xl p-6 sm:p-8 border border-[var(--theme-border-primary)] shadow-sm">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto shadow-xs border border-amber-500/30">
-                  <Lock className="w-8 h-8" />
-                </div>
-                <div className="space-y-2">
-                  <h3 className="text-xl font-black text-theme-primary">This Lesson is Locked</h3>
-                  <p className="text-xs sm:text-sm text-theme-secondary font-medium leading-relaxed">
-                    {currentRoadmapItem?.unlock_message || 'Daily Lesson Unlock is active for this course. This lesson will unlock tomorrow.'}
-                  </p>
-                  {currentRoadmapItem?.release_date_str && (
-                    <p className="text-xs font-bold text-amber-400">
-                      Unlocks {currentRoadmapItem.release_date_str}
-                      {currentRoadmapItem.next_unlock_countdown ? ` (${currentRoadmapItem.next_unlock_countdown})` : ''}
+              <div className="py-10 sm:py-16 px-4">
+                <div className="relative max-w-md mx-auto rounded-3xl overflow-hidden bg-gradient-to-b from-slate-900/95 to-slate-950/95 border border-white/15 shadow-2xl p-7 sm:p-9 text-center space-y-5">
+                  <div className="w-16 h-16 rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center mx-auto border border-amber-400/30 shadow-[0_0_24px_rgba(251,191,36,0.18)]">
+                    <Lock className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-2">
+                    <span className="inline-block px-3 py-1 rounded-full bg-white/10 text-amber-300 text-[10px] font-extrabold uppercase tracking-[0.16em]">
+                      Scheduled Unlock
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                      This Lesson is Locked
+                    </h3>
+                    <p className="text-sm text-slate-300 font-medium leading-relaxed">
+                      {currentRoadmapItem?.unlock_message || 'Daily Lesson Unlock is active for this course. This lesson will unlock tomorrow.'}
                     </p>
-                  )}
-                </div>
-                <div className="pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('roadmap')}
-                    className="px-6 py-2.5 bg-[#026fc3] hover:bg-[#03589e] text-white text-xs font-black rounded-xl shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
-                  >
-                    <span>View Course Roadmap</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                    {currentRoadmapItem?.release_date_str && (
+                      <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-400/10 border border-amber-400/25 text-xs font-bold text-amber-300 mt-1">
+                        <Calendar className="w-3.5 h-3.5" />
+                        <span>
+                          Unlocks {currentRoadmapItem.release_date_str}
+                          {currentRoadmapItem.next_unlock_countdown ? ` • ${currentRoadmapItem.next_unlock_countdown}` : ''}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode('roadmap')}
+                      className="w-full sm:w-auto px-6 py-3 bg-[#026fc3] hover:bg-[#0381e2] text-white text-xs sm:text-sm font-black rounded-2xl shadow-lg transition-all active:scale-[0.99] cursor-pointer inline-flex items-center justify-center gap-2"
+                    >
+                      <span>View Course Roadmap</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : (

@@ -1584,17 +1584,36 @@ export const CoursePreviewPage: React.FC = () => {
         </div>
       )}
 
-      {/* Non-blocking Toast Notification */}
+      {/* Floating Non-blocking Toast Notification */}
       {toastMessage && (
-        <div className="bg-[#026fc3] text-white px-4 py-2 text-xs sm:text-sm font-bold flex items-center justify-between shadow-md z-30 animate-in fade-in duration-150 reader-meta shrink-0">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-300" />
-            <span>{toastMessage}</span>
+        <div
+          className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 shadow-2xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2 duration-200 reader-meta border ${
+            toastMessage.toLowerCase().includes('lock') || toastMessage.toLowerCase().includes('unlock')
+              ? 'border-amber-400/35'
+              : 'border-sky-400/35'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
+                toastMessage.toLowerCase().includes('lock') || toastMessage.toLowerCase().includes('unlock')
+                  ? 'bg-amber-500/20 border-amber-400/30 text-amber-300'
+                  : 'bg-emerald-500/20 border-emerald-400/30 text-emerald-300'
+              }`}
+            >
+              {toastMessage.toLowerCase().includes('lock') || toastMessage.toLowerCase().includes('unlock') ? (
+                <Lock className="w-4 h-4" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4" />
+              )}
+            </div>
+            <span className="text-xs sm:text-sm font-semibold leading-snug text-slate-100">{toastMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="font-bold px-2 py-0.5 cursor-pointer hover:opacity-80"
+            aria-label="Dismiss notification"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
           >
             ✕
           </button>
