@@ -14,7 +14,9 @@ import {
   Lock,
   ChevronRight,
   Compass,
-  Link2
+  Link2,
+  ArrowLeft,
+  Check
 } from 'lucide-react';
 import {
   SKY_OCEAN_AUDIO_TIMINGS,
@@ -80,6 +82,7 @@ interface FromSkyOceanPlayerProps {
   chapterIndex: number;
   onSelectChapter: (idx: number) => void;
   onProgressSynced?: (completedChapterIds: string[], totalScore: number) => void;
+  onBack?: () => void;
 }
 
 interface ParsedSentence {
@@ -176,7 +179,8 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   classroomId,
   chapterIndex,
   onSelectChapter,
-  onProgressSynced
+  onProgressSynced,
+  onBack
 }) => {
   const [subView, setSubView] = useState<'story' | 'activities' | 'vocab' | 'notebook' | 'leaderboard' | 'summary'>('story');
 
@@ -742,7 +746,468 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
   const coursePct = Math.round((completedCount / 5) * 100);
 
   return (
-    <div ref={playerRootRef} className="bg-[#061425] text-[#e8f6f8] rounded-3xl border border-cyan-500/25 shadow-2xl overflow-hidden font-sans">
+    <div ref={playerRootRef} className="bg-[#061425] text-[#e8f6f8] md:rounded-3xl md:border md:border-cyan-500/25 md:shadow-2xl overflow-hidden font-sans">
+      {/* ==================================================================== */}
+      {/* MOBILE STORYBOOK EXPERIENCE (< md):                                  */}
+      {/* Chapter Title -> Full-Width Image -> Play/Pause -> Story -> Quiz     */}
+      {/* ==================================================================== */}
+      <div className="md:hidden">
+        {/* SECTION 1: Simple Chapter Header */}
+        <header className="flex items-center gap-3 px-4 py-3 bg-[#061425]">
+          <button
+            type="button"
+            onClick={() => {
+              if (subView === 'leaderboard' || subView === 'summary') {
+                setSubView('story');
+                return;
+              }
+              if (onBack) onBack();
+              else window.history.back();
+            }}
+            aria-label="Back"
+            className="w-10 h-10 -ml-1 rounded-full flex items-center justify-center text-slate-200 hover:bg-white/10 active:scale-95 transition-all cursor-pointer shrink-0"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#43e0d4]">
+              CHAPTER {String(chapterIndex + 1).padStart(2, '0')}
+            </p>
+            <h1 className="text-lg font-black text-white truncate leading-tight">
+              {SKY_OCEAN_TITLES[chapterIndex]}
+            </h1>
+          </div>
+        </header>
+
+        {loadingState ? (
+          <div className="py-16 px-4 text-center text-sm font-bold text-cyan-200/75">
+            Loading story...
+          </div>
+        ) : subView === 'summary' ? (
+          <div className="px-4 py-6 space-y-5 text-center">
+            <div className="w-14 h-14 rounded-2xl bg-[#43e0d4]/15 text-[#43e0d4] flex items-center justify-center mx-auto">
+              <Trophy className="w-7 h-7" />
+            </div>
+            <div>
+              <p className="text-xs font-black uppercase tracking-widest text-[#43e0d4]">CONGRATULATIONS!</p>
+              <h2 className="text-xl font-black text-white mt-1">FROM SKY TO THE DEEP OCEAN</h2>
+              <p className="text-3xl font-black text-[#43e0d4] mt-3">{totalScore}/100</p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 text-left">
+              {chapters.map(c => (
+                <div key={c.episode_id || c.chapter_index} className="p-3 rounded-2xl bg-[#0b2236] border border-white/10">
+                  <p className="text-[11px] font-bold text-cyan-300">Chapter 0{c.chapter_index + 1}</p>
+                  <p className="text-base font-black text-white">{c.score}/20</p>
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setSubView('leaderboard')}
+                className="w-full h-12 rounded-2xl bg-[#43e0d4] text-[#04202a] text-sm font-black cursor-pointer"
+              >
+                VIEW LEADERBOARD
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubView('story')}
+                className="w-full h-12 rounded-2xl bg-[#0e273d] text-white text-sm font-bold cursor-pointer"
+              >
+                Back to Chapter
+              </button>
+            </div>
+          </div>
+        ) : subView === 'leaderboard' ? (
+          <div className="px-4 py-5 space-y-4">
+            <h2 className="text-lg font-black text-white">Course Leaderboard</h2>
+            {leaderboardEntries.length === 0 ? (
+              <p className="text-sm text-slate-300 py-6">Complete chapter activities to appear on the leaderboard.</p>
+            ) : (
+              <div className="space-y-2">
+                {leaderboardEntries.map(entry => (
+                  <div
+                    key={entry.student_id}
+                    className="p-3.5 rounded-2xl bg-[#0b2236] flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-8 h-8 rounded-xl bg-[#061425] text-[#43e0d4] flex items-center justify-center text-xs font-black shrink-0">
+                        #{entry.rank}
+                      </span>
+                      <p className="text-sm font-bold text-white truncate">{entry.student_name}</p>
+                    </div>
+                    <span className="text-sm font-black text-[#43e0d4] shrink-0">
+                      {entry.points}/{entry.max_points}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div>
+            {/* SECTION 2: Full-Width Chapter Image */}
+            <div className="w-full overflow-hidden">
+              <img
+                src={SKY_OCEAN_CHAPTER_IMAGES[chapterIndex]}
+                alt={SKY_OCEAN_TITLES[chapterIndex]}
+                className="w-full aspect-[4/3] max-h-[320px] object-cover block"
+              />
+            </div>
+
+            {/* SECTION 3: Audio Controls (ONLY Play and Pause) */}
+            <div className="flex items-center justify-center gap-3 px-4 py-4">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isPlaying) handlePlayOrResume();
+                }}
+                aria-label="Play narration"
+                className={`inline-flex items-center justify-center gap-2 min-w-[120px] h-12 px-6 rounded-full text-sm font-black transition-all active:scale-95 cursor-pointer ${
+                  isPlaying
+                    ? 'bg-[#43e0d4]/20 text-[#43e0d4] border border-[#43e0d4]/50 shadow-[0_0_20px_rgba(67,224,212,0.25)]'
+                    : 'bg-[#43e0d4] text-[#04202a] shadow-lg hover:brightness-110'
+                }`}
+              >
+                <Play className={`w-4 h-4 fill-current ${isPlaying ? 'animate-pulse' : ''}`} />
+                <span>Play</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPlaying) handlePlayOrResume();
+                }}
+                aria-label="Pause narration"
+                className={`inline-flex items-center justify-center gap-2 min-w-[120px] h-12 px-6 rounded-full text-sm font-black transition-all active:scale-95 cursor-pointer ${
+                  !isPlaying && hasPausedPosition
+                    ? 'bg-white/15 text-white border border-white/30'
+                    : 'bg-[#0e273d] text-slate-200 border border-white/15 hover:bg-[#143450]'
+                }`}
+              >
+                <Pause className="w-4 h-4" />
+                <span>Pause</span>
+              </button>
+            </div>
+
+            {/* SECTION 4: Story Content (Full Mobile Width, Clean Storybook Typography) */}
+            <article className="px-4 pb-8 space-y-5 text-[18px] leading-[1.75] text-[#f1f7fa]">
+              {paragraphs.map((pSents, pIdx) => (
+                <p key={pIdx} className="leading-[1.75]">
+                  {pSents.map(sent => {
+                    const isActiveSent = sent.index === activeSentenceIdx;
+                    return (
+                      <span
+                        key={sent.index}
+                        onClick={() => handleSentenceClick(sent.index)}
+                        className={`inline rounded-md px-0.5 transition-colors cursor-pointer ${
+                          isActiveSent && (isPlaying || hasPausedPosition)
+                            ? 'bg-[#15566a]/90 text-white'
+                            : ''
+                        }`}
+                      >
+                        {sent.tokens.map((tok, tIdx) => {
+                          const isHotWord = isActiveSent && isPlaying && tok.wordIdx !== undefined && tok.wordIdx === activeWordIdx;
+
+                          if (tok.type === 'text') {
+                            return <React.Fragment key={tIdx}>{tok.text}</React.Fragment>;
+                          }
+
+                          if (tok.type === 'gap' && tok.gapWord) {
+                            const key = `${chapterIndex}:${tok.gapWord}`;
+                            const val = mysteryState.gap_words?.[key] || '';
+                            const isCorrect = val.trim().toLowerCase() === tok.gapWord.toLowerCase();
+                            const isLocked = isCorrect || Boolean(mysteryState.gap_locked?.[key]);
+                            return (
+                              <span
+                                key={tIdx}
+                                onClick={e => e.stopPropagation()}
+                                className="inline-block mx-1 align-baseline"
+                              >
+                                <input
+                                  type="text"
+                                  value={val}
+                                  readOnly={isLocked}
+                                  disabled={isLocked}
+                                  onChange={e => handleGapChange(tok.gapWord!, e.target.value)}
+                                  onBlur={() => handleGapCommit(tok.gapWord!)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      handleGapCommit(tok.gapWord!);
+                                    }
+                                  }}
+                                  aria-label={`Missing word (${tok.gapWord.length} letters)`}
+                                  style={{ width: `${Math.max(5, tok.gapWord.length + 1.5)}ch` }}
+                                  className={`h-8 px-2 text-center text-base font-bold rounded-lg border-b-2 focus:outline-none transition-colors ${
+                                    isCorrect
+                                      ? 'bg-emerald-700/80 border-emerald-300 text-white'
+                                      : isLocked
+                                      ? 'bg-rose-800/80 border-rose-400 text-white'
+                                      : 'bg-cyan-500/15 border-[#43e0d4] text-white focus:bg-cyan-500/25'
+                                  }`}
+                                />
+                              </span>
+                            );
+                          }
+
+                          if (tok.type === 'vocab') {
+                            return (
+                              <button
+                                key={tIdx}
+                                type="button"
+                                onClick={e => {
+                                  e.stopPropagation();
+                                  openWordPopup(tok.text);
+                                }}
+                                className={`inline px-0.5 border-b-2 border-dotted border-[#6ff3e6] cursor-pointer rounded ${
+                                  isHotWord
+                                    ? 'bg-[#ffd60a] text-slate-950 font-bold'
+                                    : 'text-[#6ff3e6]'
+                                }`}
+                              >
+                                {tok.text}
+                              </button>
+                            );
+                          }
+
+                          return (
+                            <span
+                              key={tIdx}
+                              className={
+                                isHotWord
+                                  ? 'inline-block px-0.5 rounded bg-[#ffd60a] text-slate-950 font-bold'
+                                  : undefined
+                              }
+                            >
+                              {tok.text}
+                            </span>
+                          );
+                        })}{' '}
+                      </span>
+                    );
+                  })}
+                </p>
+              ))}
+            </article>
+
+            {/* SECTION 5: Interactive Questions (Directly After the Story) */}
+            <section className="px-4 pt-6 pb-10 border-t border-white/10 space-y-8">
+              <div className="space-y-6">
+                {SKY_OCEAN_QUESTIONS[chapterIndex].map((q, qIdx) => {
+                  const [prompt, options, expected] = q;
+                  const key = `${chapterIndex}-${qIdx}`;
+                  const savedVal = mysteryState.quiz_answers?.[key];
+                  const isOrder = expected === 'o';
+                  const isLocked = isOrder
+                    ? Array.isArray(savedVal) && savedVal.length === 4
+                    : savedVal !== undefined;
+                  const isCorrectFinal = isOrder
+                    ? Array.isArray(savedVal) && savedVal.length === 4 && savedVal[0] === 0 && savedVal[1] === 1 && savedVal[2] === 2 && savedVal[3] === 3
+                    : Number(savedVal) === expected;
+
+                  return (
+                    <div key={qIdx} className="space-y-3">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#43e0d4]">
+                          Question {qIdx + 1} of {SKY_OCEAN_QUESTIONS[chapterIndex].length}
+                        </span>
+                        <h3 className="text-[17px] font-extrabold text-white leading-snug">
+                          {prompt}
+                        </h3>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {(isOrder ? [2, 0, 3, 1] : options.map((_, idx) => idx)).map(optIdx => {
+                          const isChosen = isOrder
+                            ? orderSelection.includes(optIdx) || (Array.isArray(savedVal) && savedVal.includes(optIdx))
+                            : Number(savedVal) === optIdx;
+                          const isRightBtn = isOrder ? isCorrectFinal : optIdx === expected;
+
+                          return (
+                            <button
+                              key={optIdx}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => (isOrder ? handleOrderTap(qIdx, optIdx) : handleSelectQuizOption(qIdx, optIdx))}
+                              className={`w-full min-h-[52px] px-4 py-3.5 rounded-2xl text-left text-[15px] font-semibold transition-all flex items-center justify-between gap-3 ${
+                                isLocked ? 'cursor-default' : 'active:scale-[0.99] cursor-pointer'
+                              } ${
+                                isChosen
+                                  ? isLocked && !isRightBtn
+                                    ? 'bg-rose-500/20 border-2 border-rose-400 text-rose-100'
+                                    : 'bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100'
+                                  : isLocked && !isOrder && isRightBtn
+                                  ? 'bg-emerald-500/10 border border-emerald-400/40 text-emerald-200'
+                                  : 'bg-[#0c2238] border border-white/10 text-slate-100 hover:bg-[#12304d]'
+                              }`}
+                            >
+                              <span>{options[optIdx]}</span>
+                              {isChosen && isLocked && isRightBtn && (
+                                <Check className="w-5 h-5 text-emerald-400 shrink-0 animate-in zoom-in-75 duration-200" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {isLocked && (
+                        <p className={`text-xs font-bold ${isCorrectFinal ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {isCorrectFinal
+                            ? '✓ Correct! Great job.'
+                            : isOrder
+                            ? 'Not quite — sequence locked.'
+                            : `Not quite. The correct answer is "${options[Number(expected)]}".`}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Vocabulary Check */}
+              <div className="space-y-6 pt-4 border-t border-white/10">
+                {SKY_OCEAN_VOCAB[chapterIndex].map(([targetWord, def], vIdx) => {
+                  const key = `w${chapterIndex}-${vIdx}`;
+                  const chosen = mysteryState.vocab_answers?.[key];
+                  const sortedChoices = SKY_OCEAN_VOCAB[chapterIndex].map(x => x[0]).sort();
+                  const isLocked = Boolean(chosen);
+                  const isRight = chosen?.toLowerCase() === targetWord.toLowerCase();
+
+                  return (
+                    <div key={key} className="space-y-3">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">
+                          Vocabulary {vIdx + 1} of {SKY_OCEAN_VOCAB[chapterIndex].length}
+                        </span>
+                        <h3 className="text-[16px] font-extrabold text-white leading-snug">
+                          Which word means &ldquo;{def.toLowerCase()}&rdquo;?
+                        </h3>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {sortedChoices.map(choice => {
+                          const isThisChosen = chosen === choice;
+                          const isCorrectChoice = choice.toLowerCase() === targetWord.toLowerCase();
+                          return (
+                            <button
+                              key={choice}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => handleVocabChallengeAnswer(vIdx, choice)}
+                              className={`min-h-[48px] px-3.5 py-2.5 rounded-2xl text-sm font-bold transition-all ${
+                                isLocked ? 'cursor-default' : 'active:scale-[0.98] cursor-pointer'
+                              } ${
+                                isThisChosen
+                                  ? isCorrectChoice
+                                    ? 'bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100'
+                                    : 'bg-rose-500/20 border-2 border-rose-400 text-rose-100'
+                                  : isLocked && isCorrectChoice
+                                  ? 'bg-emerald-500/10 border border-emerald-400/40 text-emerald-200'
+                                  : 'bg-[#0c2238] border border-white/10 text-slate-100 hover:bg-[#12304d]'
+                              }`}
+                            >
+                              {choice}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {isLocked && (
+                        <p className={`text-xs font-bold ${isRight ? 'text-emerald-300' : 'text-rose-300'}`}>
+                          {isRight ? `✓ Correct! "${targetWord}"` : `Not quite. The word is "${targetWord}".`}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Final Mystery Investigation (Chapter 5) */}
+              {chapterIndex === 4 && (
+                <div className="space-y-6 pt-4 border-t border-white/10">
+                  {SKY_OCEAN_FINAL_QUESTIONS.map(([prompt, options, exp], fIdx) => {
+                    const chosen = mysteryState.final_answers?.[`f-${fIdx}`];
+                    const isLocked = chosen !== undefined;
+                    return (
+                      <div key={fIdx} className="space-y-3">
+                        <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#43e0d4]">
+                          Mystery Question {fIdx + 1}
+                        </span>
+                        <h3 className="text-[16px] font-extrabold text-white leading-snug">{prompt}</h3>
+                        <div className="space-y-2">
+                          {options.map((opt, oIdx) => (
+                            <button
+                              key={oIdx}
+                              type="button"
+                              disabled={isLocked}
+                              onClick={() => {
+                                if (isLocked) return;
+                                const nextState: MysteryState = {
+                                  ...mysteryState,
+                                  final_answers: { ...(mysteryState.final_answers || {}), [`f-${fIdx}`]: oIdx }
+                                };
+                                setMysteryState(nextState);
+                                syncChapterToServer(chapterIndex, nextState, false);
+                              }}
+                              className={`w-full min-h-[48px] px-4 py-3 rounded-2xl text-left text-[15px] font-semibold transition-all ${
+                                isLocked ? 'cursor-default' : 'active:scale-[0.99] cursor-pointer'
+                              } ${
+                                chosen === oIdx
+                                  ? oIdx === exp
+                                    ? 'bg-emerald-500/20 border-2 border-emerald-400 text-emerald-100'
+                                    : 'bg-rose-500/20 border-2 border-rose-400 text-rose-100'
+                                  : isLocked && oIdx === exp
+                                  ? 'bg-emerald-500/10 border border-emerald-400/40 text-emerald-200'
+                                  : 'bg-[#0c2238] border border-white/10 text-slate-100'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Bottom Chapter Action */}
+              <div className="pt-4 space-y-3">
+                <button
+                  type="button"
+                  disabled={savingChapter}
+                  onClick={async () => {
+                    const ok = await syncChapterToServer(chapterIndex, mysteryState, true);
+                    if (ok) {
+                      if (chapterIndex < 4) {
+                        onSelectChapter(chapterIndex + 1);
+                        playerRootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      } else {
+                        setSubView('summary');
+                        playerRootRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }
+                    }
+                  }}
+                  className="w-full h-13 rounded-2xl bg-[#43e0d4] text-[#04202a] text-sm font-black shadow-lg active:scale-[0.99] transition-all cursor-pointer disabled:opacity-50"
+                >
+                  {savingChapter
+                    ? 'Saving...'
+                    : chapterIndex < 4
+                    ? `Save & Continue to Chapter ${chapterIndex + 2} →`
+                    : 'Save & View Final Summary →'}
+                </button>
+                {scoreToast && (
+                  <p className="text-xs font-bold text-center text-emerald-300">✓ {scoreToast}</p>
+                )}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+
+      {/* ==================================================================== */}
+      {/* DESKTOP & TABLET EXPERIENCE (>= md): PRESERVED UNCHANGED             */}
+      {/* ==================================================================== */}
+      <div className="hidden md:block">
       {/* Top Chapter Status & Score Strip */}
       <div className="bg-[#081c2f] border-b border-cyan-500/20 px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1">
@@ -1505,6 +1970,7 @@ export const FromSkyOceanPlayer: React.FC<FromSkyOceanPlayerProps> = ({
             )}
           </div>
         )}
+      </div>
       </div>
 
       {/* Non-blocking Vocabulary Popup (Never interrupts audio narration) */}

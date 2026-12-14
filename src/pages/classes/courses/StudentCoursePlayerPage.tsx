@@ -1186,6 +1186,8 @@ export const StudentCoursePlayerPage: React.FC = () => {
             ? 'bg-[#071326] p-0'
             : viewMode === 'lesson' && isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
             ? 'px-0 pt-0 pb-16 sm:py-6'
+            : viewMode === 'lesson' && isSkyOceanCourse && !isCurrentEpisodeLocked
+            ? 'px-0 pt-0 pb-16 md:py-7 md:[--reader-gutter:2rem]'
             : viewMode === 'lesson' && useCinematicHeaderCourse
             ? 'px-0 pt-4 pb-24 sm:py-7 md:py-9 [--reader-gutter:1.125rem] sm:[--reader-gutter:2rem]'
             : 'px-2.5 sm:px-6 md:px-8 pt-4 sm:pt-6 pb-24 sm:py-10 [--reader-gutter:0.625rem] sm:[--reader-gutter:1.5rem]'
@@ -1235,6 +1237,8 @@ export const StudentCoursePlayerPage: React.FC = () => {
             className={
               isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
                 ? 'w-full max-w-full px-0 mx-0 pb-8 box-border min-w-0'
+                : isSkyOceanCourse && !isCurrentEpisodeLocked
+                ? 'w-full max-w-full px-0 mx-0 pb-8 md:container-fluid md:course-reader md:px-0 box-border min-w-0'
                 : useCinematicHeaderCourse
                 ? 'container-fluid course-reader px-0 pb-8'
                 : isBornForTheSkyCustomLesson
@@ -1246,6 +1250,8 @@ export const StudentCoursePlayerPage: React.FC = () => {
               className={
                 isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
                   ? 'w-full max-w-full px-0 mx-0 space-y-0'
+                  : isSkyOceanCourse && !isCurrentEpisodeLocked
+                  ? 'space-y-0 md:course-reader__content md:space-y-8'
                   : useCinematicHeaderCourse
                   ? 'course-reader__content space-y-6 sm:space-y-8'
                   : 'space-y-6 sm:space-y-8'
@@ -1254,25 +1260,27 @@ export const StudentCoursePlayerPage: React.FC = () => {
             {/* ESTABLISHED CINEMATIC HERO & DAY NAVIGATION OR STANDARD HERO BANNER (Shown ONLY on initial intro stage for Learn with Shorts) */}
             {(!(isLearnWithShortsLesson && !isCurrentEpisodeLocked) || shortsStage === 'intro') && (
               useCinematicHeaderCourse ? (
-                <AnnabelleCinematicHeader
-                  course={course}
-                  selectedEpisode={selectedEpisode}
-                  allEpisodes={episodeNavItems}
-                  completedCount={roadmapData?.completedLessons || completedEpisodeIds.size}
-                  totalCount={roadmapData?.totalLessons || allEpisodes.length || (isBitzShortsCourse ? 10 : 7)}
-                  progressPercent={roadmapData?.progressPercent || 0}
-                  onSelectEpisode={(ep, locked, unlockMsg) => {
-                    if (locked && !isTeacherPreview) {
-                      setToastMessage(unlockMsg || 'This lesson is currently locked.');
-                      setTimeout(() => setToastMessage(null), 3500);
-                      return;
-                    }
-                    setSelectedEpisode(ep);
-                    mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  onOpenCoverModal={isTeacherPreview ? () => setCoverModalOpen(true) : undefined}
-                  chapterScores={isSkyOceanCourse ? skyOceanChapterScores : undefined}
-                />
+                <div className={isSkyOceanCourse && !isCurrentEpisodeLocked ? 'hidden md:block' : undefined}>
+                  <AnnabelleCinematicHeader
+                    course={course}
+                    selectedEpisode={selectedEpisode}
+                    allEpisodes={episodeNavItems}
+                    completedCount={roadmapData?.completedLessons || completedEpisodeIds.size}
+                    totalCount={roadmapData?.totalLessons || allEpisodes.length || (isBitzShortsCourse ? 10 : 7)}
+                    progressPercent={roadmapData?.progressPercent || 0}
+                    onSelectEpisode={(ep, locked, unlockMsg) => {
+                      if (locked && !isTeacherPreview) {
+                        setToastMessage(unlockMsg || 'This lesson is currently locked.');
+                        setTimeout(() => setToastMessage(null), 3500);
+                        return;
+                      }
+                      setSelectedEpisode(ep);
+                      mainScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onOpenCoverModal={isTeacherPreview ? () => setCoverModalOpen(true) : undefined}
+                    chapterScores={isSkyOceanCourse ? skyOceanChapterScores : undefined}
+                  />
+                </div>
               ) : isBornForTheSkyCustomLesson ? (
                 <BornForTheSkyHeader
                   course={course}
@@ -1412,6 +1420,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
                   <FromSkyOceanPlayer
                     classroomId={classroomId || 'direct'}
                     chapterIndex={Math.max(0, Math.min(4, currentIndex >= 0 ? currentIndex : 0))}
+                    onBack={() => navigate(-1)}
                     onSelectChapter={(idx) => {
                       const target = allEpisodes[idx]?.episode;
                       if (target) {
