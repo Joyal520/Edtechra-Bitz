@@ -138,7 +138,10 @@ const ChampionAvatar: React.FC<ChampionAvatarProps> = ({ entry, rank, isCurrentU
 interface PodiumSpotConfig {
   rank: 1 | 2 | 3;
   entry?: ClassroomLeaderboardEntry;
-  positionClass: string;
+  left: string;
+  bottom: string;
+  width: string;
+  zIndexClass: string;
   xpPillClass: string;
   delayClass: string;
 }
@@ -185,21 +188,30 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
     {
       rank: 2,
       entry: topThree[1],
-      positionClass: 'left-[23.5%] bottom-[38.8%] -translate-x-1/2 w-[27%]',
+      left: '23%',
+      bottom: '36.5%',
+      width: '26%',
+      zIndexClass: 'z-10',
       xpPillClass: 'bg-gradient-to-r from-[#2e3192] to-[#3f46c5]',
       delayClass: 'cc-fade-up-delay-2',
     },
     {
       rank: 1,
       entry: topThree[0],
-      positionClass: 'left-[49.5%] bottom-[43.8%] -translate-x-1/2 w-[31%] z-20',
+      left: '49.5%',
+      bottom: '42%',
+      width: '30%',
+      zIndexClass: 'z-20',
       xpPillClass: 'bg-gradient-to-r from-[#3a30b6] to-[#4f46e5]',
       delayClass: 'cc-fade-up-delay-1',
     },
     {
       rank: 3,
       entry: topThree[2],
-      positionClass: 'left-[75.5%] bottom-[35.8%] -translate-x-1/2 w-[27%]',
+      left: '75.5%',
+      bottom: '34%',
+      width: '26%',
+      zIndexClass: 'z-10',
       xpPillClass: 'bg-gradient-to-r from-[#4b2db5] to-[#5a42cf]',
       delayClass: 'cc-fade-up-delay-3',
     },
@@ -282,39 +294,47 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
         return (
           <div
             key={spot.rank}
-            className={`absolute ${spot.positionClass} cc-podium-column cc-fade-up ${spot.delayClass} flex flex-col items-center z-10`}
+            className={`absolute ${spot.zIndexClass}`}
+            style={{
+              left: spot.left,
+              bottom: spot.bottom,
+              width: spot.width,
+              transform: 'translateX(-50%)',
+            }}
           >
-            {/* Golden Crown Strictly Above First-Place Avatar */}
-            {spot.rank === 1 && (
-              <div className="cc-crown-float w-9 h-6 sm:w-12 sm:h-8 -mb-1.5 relative z-20 drop-shadow-[0_3px_6px_rgba(180,83,9,0.52)]">
-                <GoldCrownIllustration className="w-full h-full" />
-              </div>
-            )}
+            <div className={`cc-podium-column cc-fade-up ${spot.delayClass} flex flex-col items-center w-full`}>
+              {/* Golden Crown Strictly Above First-Place Avatar */}
+              {spot.rank === 1 && (
+                <div className="cc-crown-float w-9 h-6 sm:w-12 sm:h-8 -mb-1.5 relative z-20 drop-shadow-[0_3px_6px_rgba(180,83,9,0.52)]">
+                  <GoldCrownIllustration className="w-full h-full" />
+                </div>
+              )}
 
-            {/* Circular Avatar Frame + #Rank Badge */}
-            <ChampionAvatar
-              entry={spot.entry}
-              rank={spot.rank}
-              isCurrentUser={isCurrent}
-            />
+              {/* Circular Avatar Frame + #Rank Badge */}
+              <ChampionAvatar
+                entry={spot.entry}
+                rank={spot.rank}
+                isCurrentUser={isCurrent}
+              />
 
-            {/* Rounded White Info Card Directly Beneath Avatar */}
-            <div className="relative z-20 w-full bg-white/95 rounded-2xl px-1.5 sm:px-2 pt-2 pb-1.5 -mt-2.5 shadow-[0_8px_18px_rgba(15,23,42,0.24)] border border-white text-center backdrop-blur-[2px]">
-              <p
-                className={`text-[10px] sm:text-xs font-extrabold leading-tight truncate ${
-                  spot.entry ? 'text-slate-900' : 'text-slate-400'
-                }`}
-                title={displayName}
-              >
-                {displayName}
-              </p>
-              <div
-                className={`mt-1 inline-flex items-center justify-center gap-1 w-full rounded-full px-1.5 py-0.5 ${spot.xpPillClass} shadow-inner`}
-              >
-                <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-yellow-300 fill-yellow-300 shrink-0" />
-                <span className="text-[9.5px] sm:text-[11px] font-black text-white tabular-nums leading-none truncate">
-                  {spot.entry ? `${spot.entry.points.toLocaleString()} XP` : '--'}
-                </span>
+              {/* Rounded White Info Card Directly Beneath Avatar */}
+              <div className="relative z-20 w-full bg-white/95 rounded-2xl px-1.5 sm:px-2 pt-2 pb-1.5 -mt-2.5 shadow-[0_8px_18px_rgba(15,23,42,0.24)] border border-white text-center backdrop-blur-[2px]">
+                <p
+                  className={`text-[10px] sm:text-xs font-extrabold leading-tight truncate ${
+                    spot.entry ? 'text-slate-900' : 'text-slate-400'
+                  }`}
+                  title={displayName}
+                >
+                  {displayName}
+                </p>
+                <div
+                  className={`mt-1 inline-flex items-center justify-center gap-1 w-full rounded-full px-1.5 py-0.5 ${spot.xpPillClass} shadow-inner`}
+                >
+                  <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-yellow-300 fill-yellow-300 shrink-0" />
+                  <span className="text-[9.5px] sm:text-[11px] font-black text-white tabular-nums leading-none truncate">
+                    {spot.entry ? `${spot.entry.points.toLocaleString()} XP` : '--'}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
