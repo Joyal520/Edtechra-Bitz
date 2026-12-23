@@ -74,10 +74,6 @@ import { aiChallengeService } from '@/services/aiChallengeService';
 import { useAuth } from '@/context/AuthContext';
 
 import {
-  AssignStudentsIllustration,
-  LiveQuizIllustration,
-  ExamIllustration,
-  CompetitionIllustration,
   CreateCourseIllustration,
   BotanicalPaperCutFrame,
   CourseCardLeaves
@@ -1848,9 +1844,15 @@ export const ClassroomDetailPage: React.FC = () => {
             {/* Card 1: Tasks / My Tasks (Blue identity) */}
             <div className="bg-gradient-to-b from-sky-50/80 via-white to-blue-50/40 rounded-2xl sm:rounded-[26px] p-5 border border-sky-200/80 shadow-[0_4px_16px_-2px_rgba(2,111,195,0.06)] hover:shadow-[0_12px_28px_-4px_rgba(2,111,195,0.16)] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-4 group relative overflow-hidden">
               <div className="space-y-3">
-                <div className="flex justify-center py-1">
-                  <div className="w-24 h-20 flex items-center justify-center rounded-2xl bg-white/80 border border-sky-100 shadow-2xs group-hover:scale-105 transition-transform duration-200">
-                    <AssignStudentsIllustration className="w-20 h-16" />
+                <div className="flex justify-center pt-1 pb-0.5">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                    <img
+                      src="/assets/learning-tasks-tasks.png"
+                      alt="Tasks illustration"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(2,111,195,0.16)]"
+                      loading="eager"
+                      decoding="async"
+                    />
                   </div>
                 </div>
                 <div className="space-y-1 text-center">
@@ -1908,9 +1910,15 @@ export const ClassroomDetailPage: React.FC = () => {
                 </div>
               )}
               <div className="space-y-3">
-                <div className="flex justify-center py-1">
-                  <div className="w-24 h-20 flex items-center justify-center rounded-2xl bg-white/80 border border-purple-100 shadow-2xs group-hover:scale-105 transition-transform duration-200">
-                    <LiveQuizIllustration className="w-20 h-16" />
+                <div className="flex justify-center pt-1 pb-0.5">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                    <img
+                      src="/assets/learning-tasks-live-quiz.png"
+                      alt="Live Quiz illustration"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(124,58,237,0.16)]"
+                      loading="eager"
+                      decoding="async"
+                    />
                   </div>
                 </div>
                 <div className="space-y-1 text-center">
@@ -1976,9 +1984,15 @@ export const ClassroomDetailPage: React.FC = () => {
             {/* Card 3: Assessment & Survey (Emerald identity) */}
             <div className="bg-gradient-to-b from-emerald-50/80 via-white to-teal-50/40 rounded-2xl sm:rounded-[26px] p-5 border border-emerald-200/80 shadow-[0_4px_16px_-2px_rgba(5,150,105,0.06)] hover:shadow-[0_12px_28px_-4px_rgba(5,150,105,0.16)] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-4 group relative overflow-hidden">
               <div className="space-y-3">
-                <div className="flex justify-center py-1">
-                  <div className="w-24 h-20 flex items-center justify-center rounded-2xl bg-white/80 border border-emerald-100 shadow-2xs group-hover:scale-105 transition-transform duration-200">
-                    <ExamIllustration className="w-20 h-16" />
+                <div className="flex justify-center pt-1 pb-0.5">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                    <img
+                      src="/assets/learning-tasks-assessment.png"
+                      alt="Assessment and Survey illustration"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(5,150,105,0.16)]"
+                      loading="eager"
+                      decoding="async"
+                    />
                   </div>
                 </div>
                 <div className="space-y-1 text-center">
@@ -2010,9 +2024,15 @@ export const ClassroomDetailPage: React.FC = () => {
             {/* Card 4: Competition (Warm gold / amber identity) */}
             <div className="bg-gradient-to-b from-amber-50/80 via-white to-orange-50/40 rounded-2xl sm:rounded-[26px] p-5 border border-amber-200/80 shadow-[0_4px_16px_-2px_rgba(217,119,6,0.06)] hover:shadow-[0_12px_28px_-4px_rgba(217,119,6,0.16)] hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between space-y-4 group relative overflow-hidden">
               <div className="space-y-3">
-                <div className="flex justify-center py-1">
-                  <div className="w-24 h-20 flex items-center justify-center rounded-2xl bg-white/80 border border-amber-100 shadow-2xs group-hover:scale-105 transition-transform duration-200">
-                    <CompetitionIllustration className="w-20 h-16" />
+                <div className="flex justify-center pt-1 pb-0.5">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center group-hover:scale-105 transition-transform duration-200">
+                    <img
+                      src="/assets/learning-tasks-games.png"
+                      alt="Games and Training illustration"
+                      className="w-full h-full object-contain drop-shadow-[0_6px_12px_rgba(217,119,6,0.16)]"
+                      loading="eager"
+                      decoding="async"
+                    />
                   </div>
                 </div>
                 <div className="space-y-1 text-center">
