@@ -492,6 +492,87 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
     };
   }, [isOpen, isTeacher, step, targetClassroomId]);
 
+  const buildCampaignHistoryFromRows = (
+    clsId: string,
+    gameId: string,
+    rows: any[]
+  ) => {
+    const item = getGameCatalogItem(gameId as GameId);
+    const totalLevels = Math.max(1, Number(item.totalLevels || (gameId === 'game-of-words-2000' ? 2000 : 1000)));
+    const defaultBatchSize = gameId === 'game-of-words-2000' ? 20 : Math.max(1, Number(item.defaultInitialReleaseEnd || 10));
+
+    const matching = (rows || []).filter(
+      (a) =>
+        !a?.is_deleted &&
+        String(a?.classroom_id || '') === String(clsId) &&
+        Boolean(a?.settings?.is_game_library) &&
+        String(a?.settings?.game_id || '') === String(gameId)
+    );
+
+    const assignedSet = new Set<number>();
+    const history: Array<{
+      assignmentId: string;
+      title: string;
+      classroomId: string;
+      startLevel: number;
+      endLevel: number;
+      assignedAt: string;
+      status: string;
+      submissionsCount: number;
+      completedCount: number;
+    }> = [];
+
+    for (const a of matching) {
+      const lr = a?.settings?.level_release || {};
+      const start = Math.max(1, Number(lr.released_start ?? 1));
+      const end = Math.max(0, Math.min(totalLevels, Number(lr.released_end ?? 0)));
+      if (end >= start) {
+        for (let lv = start; lv <= end; lv++) assignedSet.add(lv);
+      }
+      history.push({
+        assignmentId: a.id,
+        title: a.title || item.name,
+        classroomId: a.classroom_id,
+        startLevel: start,
+        endLevel: end,
+        assignedAt: a.created_at || new Date().toISOString(),
+        status: a.status || 'published',
+        submissionsCount: 0,
+        completedCount: 0
+      });
+    }
+
+    const sortedAssigned = Array.from(assignedSet).sort((a, b) => a - b);
+    const mergedRanges: Array<{ start: number; end: number }> = [];
+    for (const lv of sortedAssigned) {
+      const last = mergedRanges[mergedRanges.length - 1];
+      if (!last || lv > last.end + 1) mergedRanges.push({ start: lv, end: lv });
+      else last.end = lv;
+    }
+
+    let nextAvailableLevel = 1;
+    while (nextAvailableLevel <= totalLevels && assignedSet.has(nextAvailableLevel)) {
+      nextAvailableLevel++;
+    }
+    const allAssigned = nextAvailableLevel > totalLevels;
+    const nextStart = allAssigned ? totalLevels : nextAvailableLevel;
+    const nextEnd = allAssigned ? totalLevels : Math.min(totalLevels, nextStart + defaultBatchSize - 1);
+
+    return {
+      totalLevels,
+      defaultBatchSize,
+      assignedCount: sortedAssigned.length,
+      remainingLevels: Math.max(0, totalLevels - sortedAssigned.length),
+      completedLevelsCount: 0,
+      previouslyAssignedText: mergedRanges.length
+        ? mergedRanges.map((r) => (r.start === r.end ? `${r.start}` : `${r.start}–${r.end}`)).join(', ')
+        : 'None',
+      nextAvailableLevel: allAssigned ? null : nextAvailableLevel,
+      nextRecommendedRange: allAssigned ? null : { start: nextStart, end: nextEnd },
+      history
+    };
+  };
+
   useEffect(() => {
     const item = getGameCatalogItem(selectedGameId);
     if (!isOpen || !isTeacher || step !== 'assign' || !item.isCampaignGame || !targetClassroomId) {
@@ -499,8 +580,20 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
       return;
     }
     let active = true;
-    setLoadingCampaignHistory(true);
     setShowCampaignHistoryList(false);
+
+    // 1. Instant local computation from already-loaded classroom assignments prop (zero wait)
+    if (String(targetClassroomId) === String(classroomId) && Array.isArray(assignments)) {
+      const localHist = buildCampaignHistoryFromRows(targetClassroomId, selectedGameId, assignments);
+      setCampaignHistory(localHist);
+      if (localHist.nextRecommendedRange) {
+        setCampaignReleaseStart(localHist.nextRecommendedRange.start);
+        setCampaignReleaseEnd(localHist.nextRecommendedRange.end);
+      }
+    }
+
+    // 2. Authoritative backend enrichment (includes cross-classroom & student completion counts)
+    setLoadingCampaignHistory(true);
     gameLibraryService.getCampaignClassHistory(targetClassroomId, selectedGameId).then((res) => {
       if (!active) return;
       setLoadingCampaignHistory(false);
@@ -511,13 +604,13 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
           setCampaignReleaseEnd(res.data.nextRecommendedRange.end);
         }
       } else {
-        setCampaignHistory(null);
+        console.warn('[GameLibraryModal] getCampaignClassHistory fallback active:', res.error);
       }
     });
     return () => {
       active = false;
     };
-  }, [isOpen, isTeacher, step, targetClassroomId, selectedGameId]);
+  }, [isOpen, isTeacher, step, targetClassroomId, selectedGameId, classroomId, assignments]);
 
   if (!isOpen) return null;
 
@@ -1129,12 +1222,7 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
                   </div>
 
                   {/* Intelligent Level Assignment Progression Panel */}
-                  {loadingCampaignHistory ? (
-                    <div className="pt-2 flex items-center gap-2 text-xs font-semibold text-sky-700">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      Checking previously assigned levels for this classroom...
-                    </div>
-                  ) : campaignHistory ? (
+                  {campaignHistory ? (
                     <div className="mt-2 p-3.5 rounded-xl bg-white/90 border border-sky-200 space-y-2.5">
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                         <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
@@ -1224,6 +1312,11 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
                           </table>
                         </div>
                       )}
+                    </div>
+                  ) : loadingCampaignHistory ? (
+                    <div className="pt-2 flex items-center gap-2 text-xs font-semibold text-sky-700">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Checking previously assigned levels for this classroom...
                     </div>
                   ) : null}
                 </div>
