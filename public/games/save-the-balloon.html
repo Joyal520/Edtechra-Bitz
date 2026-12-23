@@ -873,8 +873,23 @@
         fxEngine.resize();
       });
 
+      /* ---------- BUILT-IN 1,000-WORD VOCABULARY LOADER (100 LEVELS × 10 WORDS) ---------- */
+      let builtinBalloonVocab = null;
+      async function loadBuiltinBalloonVocab() {
+        if (builtinBalloonVocab) return builtinBalloonVocab;
+        try {
+          const resp = await fetch("./data/save-the-balloon-vocabulary.json");
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          builtinBalloonVocab = data;
+          return data;
+        } catch (_) {
+          return null;
+        }
+      }
+
       /* ---------- INITIALIZATION & EDTECHRA BRIDGE ---------- */
-      window.addEventListener("message", (ev) => {
+      window.addEventListener("message", async (ev) => {
         const msg = ev.data;
         if (!msg || msg.type !== "EDTECHRA_INIT_GAME") return;
         const p = msg.payload && typeof msg.payload === "object" ? msg.payload : msg;
@@ -891,13 +906,26 @@
         }
 
         const items = Array.isArray(cfg.words) ? cfg.words : [];
-        const parsed = items
+        let parsed = items
           .map((it) => {
             const w = (typeof it === "string" ? it : it.word || "").replace(/\s+/g, " ").trim();
             const c = typeof it === "string" ? "" : (it.clue || it.hint || "").trim();
             return w && split(w).some(isL) ? { w, c } : null;
           })
           .filter(Boolean);
+
+        // If no custom words were supplied (or campaign level mode), load the level's 10 British English words
+        if (!parsed.length) {
+          const vocabData = await loadBuiltinBalloonVocab();
+          const targetLv = Math.max(1, Math.min(100, Number(p.levelNumber || cfg.level || 1)));
+          const levelEntry = vocabData?.levels?.find((l) => l.level === targetLv);
+          if (levelEntry && Array.isArray(levelEntry.words)) {
+            parsed = levelEntry.words.map((it) => ({
+              w: String(it.word || "").trim(),
+              c: `${it.emoji ? it.emoji + " " : ""}${it.clue || ""}`.trim()
+            })).filter((it) => it.w && split(it.w).some(isL));
+          }
+        }
         if (!parsed.length) return;
 
         S.set = parsed;

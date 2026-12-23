@@ -54,6 +54,24 @@ export const CAMPAIGN_GAMES_META = {
     defaultInitialEnd: 20,
     defaultPointsPerLevel: 10
   },
+  'save-the-balloon': {
+    gameId: 'save-the-balloon',
+    name: 'Save the Balloon',
+    subtitle: 'Spelling & Vocabulary',
+    category: 'Vocabulary & Spelling',
+    totalLevels: 100,
+    defaultInitialEnd: 10,
+    defaultPointsPerLevel: 10
+  },
+  'rapid-knowledge-challenge': {
+    gameId: 'rapid-knowledge-challenge',
+    name: 'Rapid Knowledge Challenge',
+    subtitle: '100-Level Knowledge Sprint',
+    category: 'General Knowledge',
+    totalLevels: 100,
+    defaultInitialEnd: 10,
+    defaultPointsPerLevel: 10
+  },
   'image-recognition': {
     gameId: 'image-recognition',
     name: 'Image Recognition Challenge',

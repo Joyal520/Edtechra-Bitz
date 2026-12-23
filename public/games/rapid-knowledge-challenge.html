@@ -80,10 +80,11 @@ h1{margin:.2rem 0 .3rem;font-weight:800;font-size:clamp(2rem,9vw,2.7rem);line-he
   <h1>Rapid knowledge challenge</h1>
   <p class="sub">Answer as many questions as you can before the clock runs out.</p>
   <div class="ringwrap" id="hring"><svg viewBox="0 0 100 100"><circle class="rt" cx="50" cy="50" r="44"/><circle class="rp" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="n"><div id="hnum">30<small>seconds</small></div></div></div>
-  <div class="lbl">Time</div>
+  <div class="lbl" id="dursLbl">Time</div>
   <div class="chips" id="durs"><button class="chip" data-d="30">30 seconds</button><button class="chip" data-d="60">60 seconds</button></div>
-  <div class="lbl">Categories</div>
+  <div class="lbl" id="catsLbl">Categories</div>
   <div class="chips" id="cats"></div>
+  <div id="assignSummary" hidden style="text-align:left;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.22);border-radius:16px;padding:14px 16px;margin:10px 0 14px;font-size:13px;line-height:1.65"></div>
   <button class="go" id="start">Start</button>
   <p class="best" id="best"></p>
 </section>
@@ -480,14 +481,57 @@ How many grams are in a kilogram?|1000`);
   /* ---------- State, storage, home ---------- */
   var CK=["#ff7a59","#ffd23f","#1fb89c","#4aa8ff"],sel={},dur=30,best={},G0=null,tm=0,Qs={};
   var TARGET_ORIGIN=window.location.origin&&window.location.origin!=="null"?window.location.origin:"*";
-  var edtechraBridge={active:false,mode:"standalone",maxPoints:100,startTime:Date.now(),reported:false};
+  var edtechraBridge={active:false,mode:"standalone",levelNumber:1,levelTitle:"",maxPoints:100,startTime:Date.now(),reported:false,levelQuestions:null,configuredCats:null,instructions:""};
+  function applyTeacherAssignmentUi(){
+    if(!edtechraBridge.active)return;
+    var dl=$("dursLbl"),dr=$("durs"),cl=$("catsLbl"),ct=$("cats"),sm=$("assignSummary"),sb=$("start");
+    if(dl)dl.hidden=true;if(dr)dr.hidden=true;if(cl)cl.hidden=true;if(ct)ct.hidden=true;
+    if(sm){
+      var catLabel=edtechraBridge.configuredCats&&edtechraBridge.configuredCats.length?edtechraBridge.configuredCats.join(", "):"All Categories";
+      var qCount=edtechraBridge.levelQuestions?edtechraBridge.levelQuestions.length:10;
+      sm.innerHTML=
+        (edtechraBridge.levelTitle?'<div style="font-weight:900;font-size:15px;margin-bottom:4px">'+esc(edtechraBridge.levelTitle)+'</div>':'')+
+        (edtechraBridge.instructions?'<div style="opacity:.88;margin-bottom:8px">'+esc(edtechraBridge.instructions)+'</div>':'')+
+        '<div><strong>Level:</strong> Level '+edtechraBridge.levelNumber+' · <strong>Questions:</strong> '+qCount+'</div>'+
+        '<div><strong>Time Limit:</strong> '+dur+' seconds</div>'+
+        '<div><strong>Categories:</strong> '+esc(catLabel)+'</div>'+
+        '<div><strong>Points Available:</strong> '+edtechraBridge.maxPoints+' pts</div>';
+      sm.hidden=false;
+    }
+    if(sb){sb.textContent="START CHALLENGE";sb.disabled=false;}
+    var hn=$("hnum");if(hn)hn.innerHTML=dur+"<small>seconds</small>";
+    var bst=$("best");if(bst)bst.textContent="";
+  }
+  function loadLevelQuestionsFromBank(lvNum,cb){
+    fetch("./data/rapid-knowledge-levels.json").then(function(r){return r.ok?r.json():null}).then(function(data){
+      var lv=(data&&data.levels||[]).filter(function(x){return x.level===lvNum})[0];
+      if(lv&&lv.questions&&lv.questions.length){cb(lv.questions);}else{cb(null);}
+    }).catch(function(){cb(null);});
+  }
   window.addEventListener("message",function(ev){
     if(TARGET_ORIGIN!=="*"&&ev.origin!==TARGET_ORIGIN)return;
     var msg=ev.data;if(!msg||msg.type!=="EDTECHRA_INIT_GAME")return;
     var p=msg.payload&&typeof msg.payload==="object"?msg.payload:msg;
+    var cfg=p.config||{};
     edtechraBridge.active=true;edtechraBridge.mode=p.mode||"student";
+    edtechraBridge.levelNumber=Math.max(1,Math.min(100,Number(p.levelNumber||cfg.level||1)));
+    edtechraBridge.levelTitle=String(p.levelTitle||p.title||"Rapid Knowledge Challenge").trim();
+    edtechraBridge.instructions=String(p.instructions||cfg.instructions||"").trim();
     edtechraBridge.maxPoints=Number(p.maxPoints)||100;
     edtechraBridge.startTime=Date.now();edtechraBridge.reported=false;
+    var cfgDur=Number(cfg.durationSeconds||cfg.duration||cfg.timeLimitSeconds||0);
+    if(cfgDur>=15&&cfgDur<=600)dur=cfgDur;
+    if(Array.isArray(cfg.categories)&&cfg.categories.length){
+      edtechraBridge.configuredCats=cfg.categories.slice();
+      CATS.forEach(function(c){sel[c[0]]=cfg.categories.indexOf(c[0])>=0});
+    }else{
+      edtechraBridge.configuredCats=null;
+    }
+    loadLevelQuestionsFromBank(edtechraBridge.levelNumber,function(qs){
+      edtechraBridge.levelQuestions=qs;
+      applyTeacherAssignmentUi();
+    });
+    applyTeacherAssignmentUi();
   });
   function reportToEdtechra(scoreEarned,maxRaw,details){
     if(edtechraBridge.reported||window.parent===window)return;
@@ -522,6 +566,17 @@ How many grams are in a kilogram?|1000`);
     clearInterval(tm);tm=setInterval(function(){G0.t-=.1;ring();if(G0.t<=0)finish()},100);
   }
   function ask(){
+    if(edtechraBridge.active&&edtechraBridge.levelQuestions&&edtechraBridge.levelQuestions.length){
+      if(G0.tot>=edtechraBridge.levelQuestions.length){finish();return;}
+      var lq=edtechraBridge.levelQuestions[G0.tot];
+      G0.cur={it:{c:lq.category,q:lq.question,a:lq.answer},o:lq.options,i:lq.correctIndex};G0.lock=false;
+      var lic=(CATS.filter(function(x){return x[0]===lq.category})[0]||["",""])[1];
+      $("tag").textContent=(lic?lic+" ":"")+lq.category+" · Q"+(G0.tot+1)+"/"+edtechraBridge.levelQuestions.length;
+      $("q").textContent=lq.question;
+      $("opts").classList.remove("lock");
+      $("opts").innerHTML=lq.options.map(function(t,i){return '<button class="opt" data-i="'+i+'"><b style="background:'+CK[i]+'">'+"ABCD"[i]+'</b><span>'+esc(t)+'</span></button>'}).join("");
+      return;
+    }
     var c=G0.cs[R(G0.cs.length)];
     if(!Qs[c]||!Qs[c].length)Qs[c]=shuf(IDX[c].slice());
     var it=DB[Qs[c].pop()],o=opts(it);
@@ -557,15 +612,19 @@ How many grams are in a kilogram?|1000`);
     clearInterval(tm);var g=G0;g.lock=true;
     var nb=g.score>(best[g.dur]||0);if(nb){best[g.dur]=g.score;save()}
     var acc=g.tot?Math.round(g.ok/g.tot*100):0;
-    reportToEdtechra(g.score,Math.max(g.score,Math.max(100,g.tot*10)),{
+    var isLevelRun=edtechraBridge.active&&edtechraBridge.levelQuestions&&edtechraBridge.levelQuestions.length;
+    var maxAvail=isLevelRun?edtechraBridge.maxPoints:Math.max(g.score,Math.max(100,g.tot*10));
+    var earnedPts=isLevelRun?Math.min(maxAvail,Math.round((g.ok/edtechraBridge.levelQuestions.length)*maxAvail)):g.score;
+    reportToEdtechra(earnedPts,maxAvail,{
       rawScore:g.score,
       correctAnswers:g.ok,
       totalQuestions:g.tot,
       accuracyPct:acc,
       bestStreak:g.bs,
-      durationSeconds:g.dur
+      durationSeconds:g.dur,
+      levelNumber:edtechraBridge.active?edtechraBridge.levelNumber:1
     });
-    $("end").innerHTML='<h1>Time’s up!</h1><div class="big">'+g.score+'</div><div class="sub">points</div>'+(nb&&g.score>0?'<div class="nb">New best!</div>':"")+
+    $("end").innerHTML='<h1>'+(isLevelRun?'Level Completed!':'Time’s up!')+'</h1><div class="big">'+earnedPts+'</div><div class="sub">points'+(isLevelRun?' · Level '+edtechraBridge.levelNumber:'')+'</div>'+(nb&&g.score>0?'<div class="nb">New best!</div>':"")+
       '<div class="grid"><div><b>'+g.ok+'</b>correct</div><div><b>'+g.tot+'</b>answered</div><div><b>'+acc+'%</b>accuracy</div><div><b>'+g.bs+'</b>best streak</div></div>'+
       (g.miss.length?'<div class="lbl" style="text-align:left">Review your misses</div><ul class="miss">'+g.miss.slice(0,10).map(function(m){return '<li>'+esc(m.q)+'<br>Answer: <b>'+esc(m.a)+'</b> (you chose '+esc(m.y)+')</li>'}).join("")+'</ul>':'<p class="sub">No misses. Perfect round!</p>')+
       '<button class="go" id="again">Play again</button><button class="go alt" id="home2">Home</button>';
