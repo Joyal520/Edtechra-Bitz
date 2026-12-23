@@ -97,11 +97,10 @@ export const ClassroomCoursesSection: React.FC<Props> = ({
   const navigate = useNavigate();
   const nowTs = Date.now();
 
-  // For students, automatically hide expired courses without modifying any DB records.
-  // Teachers retain visibility so they can review or extend historical assignments.
-  const visibleCourses = isTeacher
-    ? courses
-    : courses.filter((item) => !isCourseAssignmentExpired(item, nowTs));
+  // Automatically hide expired courses from the classroom card strip for both
+  // students and teachers without modifying any DB records. Teachers can still
+  // access, review, or extend expired assignments anytime from Courses / Course Studio.
+  const visibleCourses = courses.filter((item) => !isCourseAssignmentExpired(item, nowTs));
 
   // Sort courses according to pedagogical priority:
   // 1. In progress (started but not completed)
