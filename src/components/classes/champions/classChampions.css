@@ -1,53 +1,12 @@
 .cc-podium-card {
   position: relative;
   border-radius: 28px;
-  background: linear-gradient(180deg, #1b28b0 0%, #3039cb 36%, #5057de 66%, #7478ef 100%);
-  border: 2px solid rgba(255, 255, 255, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 22px 46px -18px rgba(24, 29, 108, 0.45),
-    0 6px 18px -6px rgba(15, 23, 42, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    0 6px 18px -6px rgba(15, 23, 42, 0.16);
   overflow: hidden;
-}
-
-.cc-podium-rays {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: conic-gradient(
-    from 195deg at 50% 42%,
-    rgba(255, 238, 173, 0) 0deg,
-    rgba(255, 238, 173, 0.18) 12deg,
-    rgba(255, 238, 173, 0) 26deg,
-    rgba(221, 214, 254, 0.12) 52deg,
-    rgba(255, 238, 173, 0) 76deg,
-    rgba(255, 238, 173, 0.18) 102deg,
-    rgba(255, 238, 173, 0) 128deg,
-    rgba(191, 219, 254, 0.14) 172deg,
-    rgba(255, 238, 173, 0) 216deg,
-    rgba(255, 238, 173, 0.15) 252deg,
-    rgba(255, 238, 173, 0) 292deg,
-    rgba(255, 238, 173, 0.18) 328deg,
-    rgba(255, 238, 173, 0) 360deg
-  );
-  opacity: 0.78;
-}
-
-.cc-ambient-gold-glow {
-  position: absolute;
-  left: 50%;
-  top: 44%;
-  width: 240px;
-  height: 240px;
-  transform: translate(-50%, -50%);
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle,
-    rgba(254, 240, 138, 0.48) 0%,
-    rgba(251, 191, 36, 0.2) 44%,
-    rgba(251, 191, 36, 0) 74%
-  );
-  pointer-events: none;
+  background-color: #2c2ea8;
 }
 
 .cc-podium-column {
@@ -90,78 +49,6 @@
   pointer-events: none;
   animation: ccConfettiBurst 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
-}
-
-/* 3D Cylindrical Metallic Podium Pillars */
-.cc-pillar-gold {
-  background: linear-gradient(
-    90deg,
-    #b45309 0%,
-    #f59e0b 16%,
-    #fde047 36%,
-    #fbbf24 58%,
-    #d97706 84%,
-    #92400e 100%
-  );
-  box-shadow:
-    inset 0 6px 10px rgba(255, 255, 255, 0.5),
-    inset 0 -10px 16px rgba(120, 53, 15, 0.34),
-    0 12px 24px -8px rgba(180, 83, 9, 0.5);
-}
-
-.cc-pillar-gold-top {
-  background: radial-gradient(ellipse at 50% 45%, #fef9c3 0%, #facc15 58%, #d97706 100%);
-  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.7);
-}
-
-.cc-pillar-silver {
-  background: linear-gradient(
-    90deg,
-    #475569 0%,
-    #94a3b8 18%,
-    #f1f5f9 38%,
-    #cbd5e1 62%,
-    #64748b 86%,
-    #334155 100%
-  );
-  box-shadow:
-    inset 0 6px 10px rgba(255, 255, 255, 0.6),
-    inset 0 -10px 14px rgba(30, 41, 59, 0.3),
-    0 10px 20px -8px rgba(30, 41, 59, 0.42);
-}
-
-.cc-pillar-silver-top {
-  background: radial-gradient(ellipse at 50% 45%, #ffffff 0%, #cbd5e1 62%, #64748b 100%);
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.75);
-}
-
-.cc-pillar-bronze {
-  background: linear-gradient(
-    90deg,
-    #7c2d12 0%,
-    #c2410c 18%,
-    #fdba74 38%,
-    #ea580c 64%,
-    #9a3412 88%,
-    #5c1d09 100%
-  );
-  box-shadow:
-    inset 0 6px 10px rgba(255, 255, 255, 0.42),
-    inset 0 -10px 14px rgba(67, 20, 7, 0.36),
-    0 10px 20px -8px rgba(124, 45, 18, 0.45);
-}
-
-.cc-pillar-bronze-top {
-  background: radial-gradient(ellipse at 50% 45%, #fed7aa 0%, #ea580c 64%, #7c2d12 100%);
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.55);
-}
-
-.cc-stone-stage {
-  background: linear-gradient(180deg, #e2d8f8 0%, #cbbde8 52%, #a293c9 100%);
-  box-shadow:
-    inset 0 4px 8px rgba(255, 255, 255, 0.65),
-    inset 0 -6px 10px rgba(67, 56, 128, 0.3),
-    0 10px 22px -6px rgba(15, 23, 42, 0.35);
 }
 
 /* Falling Dust Particles & Subtle Golden Sparkles */
