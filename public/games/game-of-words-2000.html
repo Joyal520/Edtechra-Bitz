@@ -2818,7 +2818,7 @@
           subtitleEl.textContent = `${lvl.isMastery ? 'Mastery Mode' : `${lvl.cefr} · ${lvl.tier}`} solved! ${bonusStatus.levelsUntilNextBonus} more level${bonusStatus.levelsUntilNextBonus === 1 ? '' : 's'} until Bonus Question #${bonusStatus.bonusNumber}.`;
         }
         nextBtn.disabled = false;
-        nextBtn.textContent = lvl.id >= (edtechra.totalLevels || 2000) ? 'Replay Level 1 →' : 'Next Level →';
+        nextBtn.textContent = lvl.id >= (edtechra.totalLevels || 2000) ? 'All Levels Completed' : 'Next Level →';
         return;
       }
 
@@ -2871,7 +2871,7 @@
           }
         }
         nextBtn.disabled = false;
-        nextBtn.textContent = atTeacherCap ? 'Back to Classroom' : (lvl.id >= edtechra.totalLevels ? 'Replay Level 1 →' : 'Next Level →');
+        nextBtn.textContent = atTeacherCap ? 'Back to Classroom' : (lvl.id >= edtechra.totalLevels ? 'All Levels Completed' : 'Next Level →');
       }
     }
 

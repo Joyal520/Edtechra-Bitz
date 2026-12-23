@@ -627,9 +627,9 @@ How many grams are in a kilogram?|1000`);
     $("end").innerHTML='<h1>'+(isLevelRun?'Level Completed!':'Time’s up!')+'</h1><div class="big">'+earnedPts+'</div><div class="sub">points'+(isLevelRun?' · Level '+edtechraBridge.levelNumber:'')+'</div>'+(nb&&g.score>0?'<div class="nb">New best!</div>':"")+
       '<div class="grid"><div><b>'+g.ok+'</b>correct</div><div><b>'+g.tot+'</b>answered</div><div><b>'+acc+'%</b>accuracy</div><div><b>'+g.bs+'</b>best streak</div></div>'+
       (g.miss.length?'<div class="lbl" style="text-align:left">Review your misses</div><ul class="miss">'+g.miss.slice(0,10).map(function(m){return '<li>'+esc(m.q)+'<br>Answer: <b>'+esc(m.a)+'</b> (you chose '+esc(m.y)+')</li>'}).join("")+'</ul>':'<p class="sub">No misses. Perfect round!</p>')+
-      '<button class="go" id="again">Play again</button><button class="go alt" id="home2">Home</button>';
-    $("again").onclick=start;$("home2").onclick=home;
-    show("end");$("again").focus();
+      (edtechraBridge.active?'':'<button class="go" id="again">Play again</button>')+'<button class="go alt" id="home2">Home</button>';
+    var agBtn=$("again");if(agBtn)agBtn.onclick=start;$("home2").onclick=home;
+    show("end");if(agBtn)agBtn.focus();else $("home2").focus();
   }
 
   $("durs").addEventListener("click",function(e){var b=e.target.closest(".chip");if(!b)return;dur=+b.dataset.d;save();renderHome()});

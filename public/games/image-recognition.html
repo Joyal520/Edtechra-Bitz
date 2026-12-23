@@ -605,7 +605,7 @@
             </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="btn-primary ${meta.btnClass}" ${isLocked ? 'disabled' : ''} data-play="${diff}">
-                ${isLocked ? '🔒 Locked' : completedInRel >= relCount ? `Replay ${meta.label}` : `Play ${meta.label}`}
+                ${isLocked ? '🔒 Locked' : completedInRel >= relCount ? `${meta.label} Completed` : `Play ${meta.label}`}
               </button>
               ${!isLocked ? `<button type="button" class="btn-secondary" data-levels="${diff}" title="Choose Level">Levels</button>` : ''}
             </div>

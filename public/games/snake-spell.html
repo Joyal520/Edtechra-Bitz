@@ -860,9 +860,7 @@
     btn.textContent = 'CONTINUE TO NEXT LEVEL';
     btn.onclick = () => startLevel(currentLevel + 1);
     const secBtn = $('ovSecondary');
-    secBtn.textContent = 'Replay Level ' + currentLevel;
-    secBtn.classList.remove('hide');
-    secBtn.onclick = () => startLevel(currentLevel);
+    secBtn.classList.add('hide');
     $('overlay').classList.remove('hide');
   }
 

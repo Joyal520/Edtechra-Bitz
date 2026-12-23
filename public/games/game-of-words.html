@@ -2718,7 +2718,7 @@
             <div class="res-box"><div class="res-val">${stats.xp}</div><div class="res-lbl">Total XP</div></div>
           </div>
           <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px;">
-            <button type="button" class="btn-3d emerald" id="btn-play-again">↻ Play Again</button>
+            <button type="button" class="btn-3d emerald" id="btn-play-again" style="display:none">↻ Play Again</button>
             ${!lockedMode ? '<button type="button" class="btn-3d" id="btn-choose-mode">🎮 Choose Another Game</button>' : ''}
             ${s.mistakes.length > 0 ? `<button type="button" class="btn-3d amber" id="btn-review-miss">📖 Review Incorrect (${s.mistakes.length})</button>` : ''}
             <button type="button" class="btn-3d secondary" id="btn-return-games">← Return to Games</button>

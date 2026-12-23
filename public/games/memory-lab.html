@@ -132,9 +132,9 @@ function done(score,ml,nb,roundsAttempted,roundsPassed){const st=()=>S.mode==1?(
 view(`<div class="card c"><div class="meta">${MODES[S.mode].name} · ${SPN[S.speed]}</div><h1>${ml>=12?'Perfect memory!':'Round over'}</h1><div class="stars">${[0,1,2].map(i=>`<span class="st ${i<n?'on':''}" style="animation-delay:${.2+i*.2}s">★</span>`).join('')}</div>
 <div class="big">${score}</div><div class="meta">points</div>${nb?`<span class="nb">🏆 New high score!</span>`:''}
 <div class="stat"><span>Longest pattern: <b>${ml}</b></span><span>Best: <b>${S.best[S.mode]}</b></span></div>
-<button class="btn" id="ag">Play again</button><button class="btn ghost" id="hm">Home</button></div>`);
+<button class="btn ghost" id="hm">Done</button></div>`);
 reportCompletionToEdtechra(score,ml,n,roundsAttempted,roundsPassed);
-for(let i=0;i<n;i++)setTimeout(()=>tn(i*2+2),300+i*200);setTimeout(()=>burst($('.stars')),400);$('#ag').onclick=play;$('#hm').onclick=home}
+for(let i=0;i<n;i++)setTimeout(()=>tn(i*2+2),300+i*200);setTimeout(()=>burst($('.stars')),400);$('#hm').onclick=home}
 home();
 if(window.parent!==window){window.parent.postMessage({type:'EDTECHRA_GAME_READY',gameId:'memory-lab'},TARGET_ORIGIN);}
 </script></body></html>
