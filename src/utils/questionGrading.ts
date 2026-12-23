@@ -681,16 +681,23 @@ export function evaluateQuestionAnswer(
   }
 
   // 5. SENTENCE REORDERING / WORD ORDERING
-  if (qType === 'sentence_reordering' || qType === 'word_ordering' || qType === 'sentence_builder') {
+  if (qType === 'ordering' || qType === 'sentence_reordering' || qType === 'word_ordering' || qType === 'sentence_builder') {
     const studentTokens: string[] = Array.isArray(studentAnswer)
       ? studentAnswer.map((w: any) => typeof w === 'string' ? w : w?.text || String(w || ''))
       : String(studentAnswer || '').trim().split(/\s+/);
     const cleanStudent = cleanTextForComparison(studentTokens.join(' '));
 
+    const optsCorrectOrder =
+      question.options && typeof question.options === 'object' && !Array.isArray(question.options)
+        ? (question.options as any).correct_order || (question.options as any).correctOrder
+        : null;
+
     const expectedTokens: string[] = Array.isArray(question.correct_order)
       ? question.correct_order.map((w: any) => typeof w === 'string' ? w : w?.text || String(w || ''))
       : Array.isArray((question as any).correctOrder)
       ? (question as any).correctOrder.map((w: any) => typeof w === 'string' ? w : w?.text || String(w || ''))
+      : Array.isArray(optsCorrectOrder)
+      ? optsCorrectOrder.map((w: any) => typeof w === 'string' ? w : w?.text || String(w || ''))
       : String(rawCorrect || '').trim().split(/\s+/);
 
     const isArrayMatch = expectedTokens.length > 0 &&

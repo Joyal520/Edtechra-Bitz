@@ -1967,7 +1967,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
     }
 
     const dailyReleaseActive = Boolean(resolvedConfig.daily_release_enabled);
-    const isManuallyUnlocked = Boolean(episodeRow?.manual_unlock);
+    const isManuallyUnlocked = Boolean(episodeRow?.is_manually_unlocked || episodeRow?.manual_unlock);
     if (dailyReleaseActive && !isManuallyUnlocked && existingProgress?.status !== 'completed') {
       const intervalDays = Math.max(1, Number(resolvedConfig.daily_release_interval_days || 1) || 1);
       const lessonsPerRelease = Math.max(1, Number(resolvedConfig.unlock_lessons_per_release || 1) || 1);
@@ -2086,7 +2086,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
                 enrollment_id: enrollment.id,
                 student_id: cleanStudentId,
                 course_id: cleanCourseId,
-                classroom_id: cleanClassroomId,
+                classroom_id: effectiveClassroomId,
                 episode_id: cleanEpisodeId,
                 question_id: qRow.id,
                 student_answer: String(rawAtt?.student_answer ?? rawAtt?.answer ?? ''),
@@ -2272,12 +2272,12 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
       ? `Learn with Shorts XP: ${episodeTitle} (${numScore}/${numMaxScore} Marks • ${targetRewardPoints} XP)`
       : `Course Lesson Score: ${episodeTitle} (${numScore}/${numMaxScore})`;
 
-    if (!isClassroomOwner && resolvedConfig.award_points !== false && targetRewardPoints > 0) {
+    if (!isClassroomOwner && resolvedConfig.award_points !== false && targetRewardPoints > 0 && effectiveClassroomId) {
       if (!lessonPointRowId) {
         const { data: insertedPoint, error: ptErr } = await supabaseClient
           .from('classroom_points')
           .insert({
-            classroom_id: cleanClassroomId,
+            classroom_id: effectiveClassroomId,
             student_id: cleanStudentId,
             points: targetRewardPoints,
             reason: scoreReason,
@@ -2297,7 +2297,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
         const { data: verifyRows } = await supabaseClient
           .from('classroom_points')
           .select('id, points, created_at')
-          .eq('classroom_id', cleanClassroomId)
+          .eq('classroom_id', effectiveClassroomId)
           .eq('student_id', cleanStudentId)
           .eq('source_type', 'activity')
           .eq('source_id', cleanEpisodeId)
@@ -2369,11 +2369,11 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
     let totalCourseCompletionBonus = 0;
     const isCourseNowCompleted = progressPercent >= 100;
 
-    if (isCourseNowCompleted && !isClassroomOwner && !isTeacherOrAdmin) {
+    if (isCourseNowCompleted && !isClassroomOwner && !isTeacherOrAdmin && resolvedConfig.award_points !== false && effectiveClassroomId) {
       const { data: existingBonusRows } = await supabaseClient
         .from('classroom_points')
         .select('id, points')
-        .eq('classroom_id', cleanClassroomId)
+        .eq('classroom_id', effectiveClassroomId)
         .eq('student_id', cleanStudentId)
         .eq('source_type', 'activity')
         .eq('source_id', cleanCourseId);
@@ -2385,7 +2385,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
         const { data: bonusInserted, error: bonusErr } = await supabaseClient
           .from('classroom_points')
           .insert({
-            classroom_id: cleanClassroomId,
+            classroom_id: effectiveClassroomId,
             student_id: cleanStudentId,
             points: COURSE_COMPLETION_BONUS_XP,
             reason: `Course Completion Bonus: ${courseRow?.title || 'Course'} (+${COURSE_COMPLETION_BONUS_XP} XP)`,
@@ -2397,13 +2397,33 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
           .select('id, points')
           .maybeSingle();
 
-        if (!bonusErr && bonusInserted) {
+        // Post-insert deduplication guard: ensure strictly 1 completion bonus row exists across concurrent requests
+        const { data: verifyBonusRows } = await supabaseClient
+          .from('classroom_points')
+          .select('id, points, created_at')
+          .eq('classroom_id', effectiveClassroomId)
+          .eq('student_id', cleanStudentId)
+          .eq('source_type', 'activity')
+          .eq('source_id', cleanCourseId)
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true });
+
+        if (Array.isArray(verifyBonusRows) && verifyBonusRows.length > 1) {
+          const duplicateBonusIds = verifyBonusRows.slice(1).map(r => r.id);
+          await supabaseClient
+            .from('classroom_points')
+            .delete()
+            .in('id', duplicateBonusIds);
+        }
+
+        const primaryBonusRow = (verifyBonusRows && verifyBonusRows[0]) || bonusInserted || null;
+        if (!bonusErr && bonusInserted && primaryBonusRow && primaryBonusRow.id === bonusInserted.id) {
           completionBonusPoints = COURSE_COMPLETION_BONUS_XP;
           totalCourseCompletionBonus = COURSE_COMPLETION_BONUS_XP;
           await supabaseClient.from('course_learning_events').insert({
             student_id: cleanStudentId,
             course_id: cleanCourseId,
-            classroom_id: cleanClassroomId,
+            classroom_id: effectiveClassroomId,
             episode_id: cleanEpisodeId,
             event_type: 'course_completion_bonus',
             metadata: {
@@ -2413,6 +2433,8 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
               reward_key: `course_completion:${cleanStudentId}:${cleanCourseId}`
             }
           });
+        } else if (primaryBonusRow) {
+          totalCourseCompletionBonus = Number(primaryBonusRow.points || 0);
         }
       }
     }
@@ -2422,7 +2444,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
       await supabaseClient.from('course_learning_events').insert({
         student_id: cleanStudentId,
         course_id: cleanCourseId,
-        classroom_id: cleanClassroomId,
+        classroom_id: effectiveClassroomId,
         episode_id: cleanEpisodeId,
         event_type: 'lesson_completion_reward',
         metadata: {
@@ -2441,7 +2463,7 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
       await supabaseClient.from('course_learning_events').insert({
         student_id: cleanStudentId,
         course_id: cleanCourseId,
-        classroom_id: cleanClassroomId,
+        classroom_id: effectiveClassroomId,
         episode_id: cleanEpisodeId,
         event_type: 'episode_completed',
         metadata: {
@@ -2458,11 +2480,13 @@ export async function completeCourseLessonAndAwardPoints(supabaseClient, {
     // Stage 2 Deadline Pipeline Rule: Do NOT delete saved ai_classroom_insights on individual student episode completions.
 
     // 7. Query authoritative updated leaderboard total for this student in this classroom
-    const { data: updatedPointsRows } = await supabaseClient
-      .from('classroom_points')
-      .select('points, created_at')
-      .eq('classroom_id', cleanClassroomId)
-      .eq('student_id', cleanStudentId);
+    const { data: updatedPointsRows } = effectiveClassroomId
+      ? await supabaseClient
+          .from('classroom_points')
+          .select('points, created_at')
+          .eq('classroom_id', effectiveClassroomId)
+          .eq('student_id', cleanStudentId)
+      : { data: [] };
 
     const totalClassroomPoints = (updatedPointsRows || []).reduce(
       (sum, r) => (isAfterReset(r?.created_at) ? sum + Number(r.points || 0) : sum),
