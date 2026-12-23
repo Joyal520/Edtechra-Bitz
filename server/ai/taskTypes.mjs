@@ -1,7 +1,9 @@
 // ============================================================================
 // EDTECHRA AI TASK TYPES & CENTRAL ROUTING SPECIFICATION
-// Two-Tier Architecture: Gemini (Tier 1: Free/High-Volume) & GPT-5 Nano (Tier 2: Reasoning)
+// Two-Tier Architecture: Gemini (Tier 1: Free/High-Volume) & OpenAI GPT-6 Luna (Tier 2: Reasoning)
 // ============================================================================
+
+import { getOpenAIModel } from './openaiConfig.mjs';
 
 export const AI_PROVIDERS = {
   GEMINI: 'gemini',
@@ -25,7 +27,7 @@ export const AI_TASK_TYPES = {
   SIMPLE_TEXT_TRANSFORMATION: 'simple_text_transformation',
   BASIC_QUIZ_LOW_COMPLEXITY: 'basic_quiz_low_complexity',
 
-  // --- TIER 2: COMPLEX / HIGH-VALUE EDUCATIONAL TASKS (Rerouted to GPT-5 Nano) ---
+  // --- TIER 2: COMPLEX / HIGH-VALUE EDUCATIONAL TASKS (Rerouted to OpenAI GPT-6 Luna) ---
   EXAM_GENERATION: 'exam_generation',
   DIAGNOSTIC_GENERATION: 'diagnostic_generation',
   MID_TERM_EXAM_GENERATION: 'mid_term_exam_generation',
@@ -51,7 +53,7 @@ export const AI_TASK_TYPES = {
   COMPLEX_STRUCTURED_JSON: 'complex_structured_json'
 };
 
-// Set of tasks designated for OpenAI GPT-5 Nano
+// Set of tasks designated for OpenAI Tier 2 (centralised in openaiConfig.mjs)
 const OPENAI_GPT5_NANO_TASKS = new Set([
   AI_TASK_TYPES.EXAM_GENERATION,
   AI_TASK_TYPES.DIAGNOSTIC_GENERATION,
@@ -110,7 +112,7 @@ export function getAIProvider(taskType) {
  */
 export function getPreferredModel(provider, taskType = '') {
   if (provider === 'openai') {
-    return process.env.OPENAI_MODEL || 'gpt-5-nano';
+    return getOpenAIModel();
   }
 
   return process.env.GEMINI_MODEL || 'gemini-3.5-flash';

@@ -3,11 +3,11 @@
 // Economical Audit Trail & Real-time Prepaid Cost Monitoring for OpenAI & Gemini
 // ============================================================================
 
+import { DEFAULT_OPENAI_MODEL, OPENAI_TOKEN_PRICING } from './openaiConfig.mjs';
+
 // Standard pricing per 1M tokens (USD)
 const TOKEN_PRICING = {
-  'gpt-5-nano': { inputPerM: 0.05, outputPerM: 0.20 },
-  'gpt-4.1-nano': { inputPerM: 0.10, outputPerM: 0.40 },
-  'gpt-4o-mini': { inputPerM: 0.15, outputPerM: 0.60 },
+  ...OPENAI_TOKEN_PRICING,
   'gemini-2.5-flash': { inputPerM: 0.075, outputPerM: 0.30 },
   'gemini-1.5-flash': { inputPerM: 0.075, outputPerM: 0.30 }
 };
@@ -21,7 +21,7 @@ const memoryUsageLogs = [];
  */
 export function calculateEstimatedCost(model, inputTokens = 0, outputTokens = 0) {
   const normModel = (model || '').toLowerCase();
-  let rates = TOKEN_PRICING['gpt-5-nano']; // Default for nano
+  let rates = TOKEN_PRICING[DEFAULT_OPENAI_MODEL]; // Default for Tier 2 OpenAI model
 
   for (const [mKey, r] of Object.entries(TOKEN_PRICING)) {
     if (normModel.includes(mKey)) {

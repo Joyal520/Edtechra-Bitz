@@ -68,43 +68,43 @@ async function runAIRoutingSuite() {
   });
 
   // --------------------------------------------------------------------------
-  // TEST 3: 25-Question Diagnostic Exam routes to OpenAI GPT-5 nano
+  // TEST 3: 25-Question Diagnostic Exam routes to OpenAI GPT-6 Luna
   // --------------------------------------------------------------------------
-  await test('Test 3: 25-Question Diagnostic Exam routes to OpenAI GPT-5 nano', async () => {
+  await test('Test 3: 25-Question Diagnostic Exam routes to OpenAI GPT-6 Luna', async () => {
     const provider = getAIProvider(AI_TASK_TYPES.DIAGNOSTIC_GENERATION);
     assert.strictEqual(provider, AI_PROVIDERS.OPENAI, 'Diagnostic generation must route to OpenAI');
     const model = getPreferredModel(provider, AI_TASK_TYPES.DIAGNOSTIC_GENERATION);
-    assert.strictEqual(model, 'gpt-5-nano', 'Preferred model for diagnostic exam must be gpt-5-nano');
+    assert.strictEqual(model, 'gpt-6-luna', 'Preferred model for diagnostic exam must be gpt-6-luna');
   });
 
   // --------------------------------------------------------------------------
-  // TEST 4: Live Quiz Content Generation routes to OpenAI GPT-5 nano
+  // TEST 4: Live Quiz Content Generation routes to OpenAI GPT-6 Luna
   // --------------------------------------------------------------------------
-  await test('Test 4: Live Quiz Content Generation routes to OpenAI GPT-5 nano', async () => {
+  await test('Test 4: Live Quiz Content Generation routes to OpenAI GPT-6 Luna', async () => {
     const provider = getAIProvider(AI_TASK_TYPES.QUIZ_GENERATION);
     assert.strictEqual(provider, AI_PROVIDERS.OPENAI, 'Live Quiz generation must route to OpenAI');
     const model = getPreferredModel(provider, AI_TASK_TYPES.QUIZ_GENERATION);
-    assert.strictEqual(model, 'gpt-5-nano', 'Preferred model for quiz generation must be gpt-5-nano');
+    assert.strictEqual(model, 'gpt-6-luna', 'Preferred model for quiz generation must be gpt-6-luna');
   });
 
   // --------------------------------------------------------------------------
-  // TEST 5: Sentence Reordering / Interactive Activity routes to OpenAI GPT-5 nano
+  // TEST 5: Sentence Reordering / Interactive Activity routes to OpenAI GPT-6 Luna
   // --------------------------------------------------------------------------
-  await test('Test 5: Sentence Reordering Activity routes to OpenAI GPT-5 nano', async () => {
+  await test('Test 5: Sentence Reordering Activity routes to OpenAI GPT-6 Luna', async () => {
     const provider = getAIProvider(AI_TASK_TYPES.COMPLEX_ACTIVITY_GENERATION);
     assert.strictEqual(provider, AI_PROVIDERS.OPENAI, 'Complex activity generation must route to OpenAI');
     const model = getPreferredModel(provider, AI_TASK_TYPES.COMPLEX_ACTIVITY_GENERATION);
-    assert.strictEqual(model, 'gpt-5-nano', 'Preferred model must be gpt-5-nano');
+    assert.strictEqual(model, 'gpt-6-luna', 'Preferred model must be gpt-6-luna');
   });
 
   // --------------------------------------------------------------------------
-  // TEST 6: Teaching Intelligence Class Analysis routes to OpenAI GPT-5 nano
+  // TEST 6: Teaching Intelligence Class Analysis routes to OpenAI GPT-6 Luna
   // --------------------------------------------------------------------------
-  await test('Test 6: Teaching Intelligence Class Analysis routes to OpenAI GPT-5 nano', async () => {
+  await test('Test 6: Teaching Intelligence Class Analysis routes to OpenAI GPT-6 Luna', async () => {
     const provider = getAIProvider(AI_TASK_TYPES.CLASS_ANALYSIS);
     assert.strictEqual(provider, AI_PROVIDERS.OPENAI, 'Class analysis must route to OpenAI');
     const model = getPreferredModel(provider, AI_TASK_TYPES.CLASS_ANALYSIS);
-    assert.strictEqual(model, 'gpt-5-nano', 'Preferred model for class analysis must be gpt-5-nano');
+    assert.strictEqual(model, 'gpt-6-luna', 'Preferred model for class analysis must be gpt-6-luna');
   });
 
   // --------------------------------------------------------------------------
@@ -194,7 +194,7 @@ async function runAIRoutingSuite() {
     const initialSummary = aiUsageLogger.getSummary();
     aiUsageLogger.log({
       provider: 'openai',
-      model: 'gpt-5-nano',
+      model: 'gpt-6-luna',
       taskType: AI_TASK_TYPES.DIAGNOSTIC_GENERATION,
       promptTokens: 1000,
       completionTokens: 500,

@@ -1,10 +1,11 @@
 // ============================================================================
 // EDTECHRA AI PROVIDER ABSTRACTION
-// Pluggable Two-Tier AI Architecture: Gemini (Tier 1) & OpenAI GPT-5 Nano (Tier 2)
+// Pluggable Two-Tier AI Architecture: Gemini (Tier 1) & OpenAI GPT-6 Luna (Tier 2)
 // ============================================================================
 
 import { OpenAI } from 'openai';
 import { logAIUsage } from './aiUsageLogger.mjs';
+import { getOpenAIModel, isReasoningOpenAIModel } from './openaiConfig.mjs';
 
 const CANDIDATE_GEMINI_MODELS = [
   'gemini-2.5-flash',
@@ -240,7 +241,7 @@ export class GeminiProvider extends AIProvider {
 }
 
 /**
- * Tier 2 Provider: OpenAI GPT-5 Nano
+ * Tier 2 Provider: OpenAI GPT-6 Luna
  * Specialized reasoning provider for complex educational tasks, structured activities,
  * exams, and deep Teaching Intelligence analysis.
  */
@@ -249,7 +250,7 @@ export class OpenAIProvider extends AIProvider {
     super('openai');
     const apiKey = options.apiKey || process.env.OPENAI_API_KEY;
     this.client = apiKey ? new OpenAI({ apiKey }) : null;
-    this.model = options.model || process.env.OPENAI_MODEL || 'gpt-5-nano';
+    this.model = getOpenAIModel(options.model);
     this.serverSupabase = options.serverSupabase || null;
   }
 
@@ -260,7 +261,7 @@ export class OpenAIProvider extends AIProvider {
   /**
    * Economical Context Optimizer:
    * Strips repetitive instructions and truncates oversized contexts
-   * to conserve prepaid tokens before invoking GPT-5 nano.
+   * to conserve prepaid tokens before invoking the Tier 2 OpenAI model.
    */
   pruneContext(content, maxChars = 16000) {
     if (!content || typeof content !== 'string') return content;
@@ -308,13 +309,13 @@ export class OpenAIProvider extends AIProvider {
     while (attempt <= maxRetries) {
       attempt++;
       try {
-        const isReasoningOrGpt5 = (this.model || '').includes('gpt-5') || (this.model || '').startsWith('o1') || (this.model || '').startsWith('o3');
+        const isReasoningModel = isReasoningOpenAIModel(this.model);
         const reqPayload = {
           model: this.model,
           messages,
           response_format: responseFormat
         };
-        if (isReasoningOrGpt5) {
+        if (isReasoningModel) {
           reqPayload.reasoning_effort = 'low';
         } else {
           reqPayload.temperature = 0.35;
@@ -418,12 +419,14 @@ export class OpenAIProvider extends AIProvider {
     while (attempt <= maxRetries) {
       attempt++;
       try {
-        const isReasoningOrGpt5 = (this.model || '').includes('gpt-5') || (this.model || '').startsWith('o1') || (this.model || '').startsWith('o3');
+        const isReasoningModel = isReasoningOpenAIModel(this.model);
         const reqPayload = {
           model: this.model,
           messages
         };
-        if (!isReasoningOrGpt5) {
+        if (isReasoningModel) {
+          reqPayload.reasoning_effort = 'low';
+        } else {
           reqPayload.temperature = 0.4;
         }
 

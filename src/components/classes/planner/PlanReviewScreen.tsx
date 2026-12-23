@@ -133,7 +133,7 @@ export const PlanReviewScreen: React.FC<PlanReviewScreenProps> = ({
               </span>
               <AIDebugBadge
                 provider="openai"
-                model="gpt-5-nano"
+                model="gpt-6-luna"
                 taskType="Teaching Plan"
               />
             </div>

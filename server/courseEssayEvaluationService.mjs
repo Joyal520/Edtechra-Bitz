@@ -12,6 +12,7 @@
 // ============================================================================
 
 import OpenAI from 'openai';
+import { getOpenAICandidateModels, isReasoningOpenAIModel } from './ai/openaiConfig.mjs';
 
 const CANDIDATE_GEMINI_MODELS = [
   'gemini-2.5-flash',
@@ -19,14 +20,6 @@ const CANDIDATE_GEMINI_MODELS = [
   'gemini-1.5-flash',
   'gemini-flash-latest'
 ];
-
-const CANDIDATE_OPENAI_NANO_MODELS = [
-  process.env.OPENAI_NANO_MODEL,
-  process.env.OPENAI_MODEL,
-  'gpt-5-nano',
-  'gpt-4.1-nano',
-  'gpt-4o-mini'
-].filter(Boolean);
 
 export const AI_CONTENT_DETECTED_MESSAGE = `AI CONTENT DETECTED
 
@@ -292,17 +285,16 @@ async function callOpenAINanoFallback({
     throw new Error('OpenAI fallback client is not configured.');
   }
 
-  const uniqueModels = Array.from(new Set(CANDIDATE_OPENAI_NANO_MODELS));
+  const uniqueModels = getOpenAICandidateModels();
   const errors = [];
 
   for (const modelName of uniqueModels) {
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        const isGpt5OrReasoning =
-          modelName.includes('gpt-5') || modelName.startsWith('o1') || modelName.startsWith('o3');
+        const isReasoningModel = isReasoningOpenAIModel(modelName);
 
         const userContent = [{ type: 'text', text: userPromptText }];
-        if (imageUrl && !isGpt5OrReasoning) {
+        if (imageUrl && !isReasoningModel) {
           userContent.push({
             type: 'image_url',
             image_url: { url: imageUrl }
@@ -313,12 +305,14 @@ async function callOpenAINanoFallback({
           model: modelName,
           messages: [
             { role: 'system', content: systemInstruction },
-            { role: 'user', content: isGpt5OrReasoning ? userPromptText : userContent }
+            { role: 'user', content: isReasoningModel ? userPromptText : userContent }
           ],
           response_format: { type: 'json_object' }
         };
 
-        if (!isGpt5OrReasoning) {
+        if (isReasoningModel) {
+          reqPayload.reasoning_effort = 'low';
+        } else {
           reqPayload.temperature = 0.15;
           reqPayload.max_tokens = 900;
         }

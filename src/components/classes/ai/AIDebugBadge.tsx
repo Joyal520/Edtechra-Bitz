@@ -1,6 +1,6 @@
 ﻿// ============================================================================
 // EDTECHRA DIGITAL CLASSROOM: AI ROUTING DEBUG BADGE
-// Compact status indicator showing active AI Provider (Gemini vs OpenAI GPT-5 nano),
+// Compact status indicator showing active AI Provider (Gemini vs OpenAI GPT-6 Luna),
 // task routing classification, and fallback telemetry.
 // ============================================================================
 
@@ -21,7 +21,7 @@ export interface AIDebugBadgeProps {
 
 export const AIDebugBadge: React.FC<AIDebugBadgeProps> = ({
   provider = 'openai',
-  model = 'gpt-5-nano',
+  model = 'gpt-6-luna',
   taskType,
   fallbackUsed = false,
   tokens,
@@ -59,7 +59,7 @@ export const AIDebugBadge: React.FC<AIDebugBadgeProps> = ({
         )}
 
         <span className="font-semibold">
-          {isOpenAI ? 'OpenAI GPT-5 nano' : isGemini ? 'Google Gemini' : 'Local Synthesis'}
+          {isOpenAI ? 'OpenAI GPT-6 Luna' : isGemini ? 'Google Gemini' : 'Local Synthesis'}
         </span>
 
         {model && (

@@ -1,9 +1,10 @@
 // ============================================================================
 // EDTECHRA CENTRAL AI ROUTER
-// Single Access Point for All AI Operations: Routes Tasks to Gemini or GPT-5 Nano
+// Single Access Point for All AI Operations: Routes Tasks to Gemini or OpenAI GPT-6 Luna
 // ============================================================================
 
 import { AI_TASK_TYPES, getAIProvider, getPreferredModel } from './taskTypes.mjs';
+import { getOpenAIModel } from './openaiConfig.mjs';
 import { GeminiProvider, OpenAIProvider } from './providerAbstraction.mjs';
 import { validateAssessmentQuestions, validateTeachingPlan } from './outputValidator.mjs';
 import { logAIUsage } from './aiUsageLogger.mjs';
@@ -26,7 +27,7 @@ class AIRouter {
     });
     this.openAIProvider = new OpenAIProvider({
       apiKey: openAiApiKey || process.env.OPENAI_API_KEY,
-      model: openAiModel || process.env.OPENAI_MODEL || 'gpt-5-nano',
+      model: getOpenAIModel(openAiModel),
       serverSupabase
     });
   }
@@ -74,7 +75,7 @@ class AIRouter {
     let finalProvider = designatedProvider;
     let finalModel = preferredModel;
 
-    // 1. TIER 2: PRIMARY OPENAI (GPT-5 NANO) ROUTE
+    // 1. TIER 2: PRIMARY OPENAI (GPT-6 LUNA) ROUTE
     if (designatedProvider === 'openai') {
       try {
         if (!this.openAIProvider.isConfigured()) {

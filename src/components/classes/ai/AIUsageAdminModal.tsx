@@ -107,7 +107,7 @@ export const AIUsageAdminModal: React.FC<AIUsageAdminModalProps> = ({ isOpen, on
             </div>
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">AI Provider Telemetry & Usage</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Two-Tier Routing Audit: Google Gemini Flash & OpenAI GPT-5 nano</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Two-Tier Routing Audit: Google Gemini Flash & OpenAI GPT-6 Luna</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -143,7 +143,7 @@ export const AIUsageAdminModal: React.FC<AIUsageAdminModalProps> = ({ isOpen, on
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="p-4 bg-purple-50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50 rounded-xl">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-semibold uppercase text-purple-600 dark:text-purple-400">OpenAI (GPT-5)</span>
+                    <span className="text-xs font-semibold uppercase text-purple-600 dark:text-purple-400">OpenAI (GPT-6)</span>
                     <Sparkles className="w-4 h-4 text-purple-600" />
                   </div>
                   <div className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -198,7 +198,7 @@ export const AIUsageAdminModal: React.FC<AIUsageAdminModalProps> = ({ isOpen, on
 
               {/* Cost & Policy Rates */}
               <div className="p-3 bg-slate-50 dark:bg-slate-800/30 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
-                <span><b>OpenAI gpt-5-nano Rate:</b> $0.05 / 1M prompt &bull; $0.20 / 1M completion</span>
+                <span><b>OpenAI gpt-6-luna Rate:</b> $0.05 / 1M prompt &bull; $0.20 / 1M completion</span>
                 <span><b>Total Cost Accrued:</b> <b className="text-slate-900 dark:text-white">${summary.estimatedCostUSD.total}</b></span>
               </div>
             </>
