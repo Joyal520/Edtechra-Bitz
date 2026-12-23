@@ -30,6 +30,7 @@ import { GameLibraryModal } from '@/components/classes/games/GameLibraryModal';
 import { GamePlayerModal } from '@/components/classes/games/GamePlayerModal';
 import { GameLevelSelectModal } from '@/components/classes/games/GameLevelSelectModal';
 import { CourseGamePlayerModal } from '@/components/course-studio/games/CourseGamePlayerModal';
+import { AmbientDustParticles } from '@/components/classes/champions/AmbientDustParticles';
 import type {
   CompletedLevelRecord,
   GameAssignmentSettings,
@@ -2117,13 +2118,26 @@ export const ClassroomDetailPage: React.FC = () => {
                 
                 {/* Background Artwork Image with Hover Zoom */}
                 <img
-                  src="/assets/92697e31-f3ea-46a7-b531-ca18d5725169.png"
-                  alt="AI Teaching Intelligence Artwork"
-                  className="absolute inset-0 w-full h-full object-cover opacity-60 pointer-events-none group-hover:scale-105 transition-transform duration-500"
+                  src="/assets/ai-teaching-intelligence-bg.webp"
+                  alt=""
+                  aria-hidden="true"
+                  loading="eager"
+                  decoding="async"
+                  className="absolute inset-0 w-full h-full object-cover object-center opacity-90 pointer-events-none select-none group-hover:scale-105 transition-transform duration-700"
                 />
 
                 {/* Contrast Gradient Overlay for Crystal Clear Text Legibility */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0e0c29] via-[#0e0c29]/75 to-indigo-950/40 pointer-events-none" />
+                <div
+                  className="absolute inset-0 pointer-events-none z-[1]"
+                  style={{
+                    background:
+                      'linear-gradient(180deg, rgba(16, 12, 48, 0.78) 0%, rgba(28, 18, 76, 0.42) 48%, rgba(12, 10, 42, 0.86) 100%)',
+                  }}
+                  aria-hidden="true"
+                />
+
+                {/* Subtle Natural Floating Dust & Sparkle Particles */}
+                <AmbientDustParticles variant="ai" />
 
                 <div className="space-y-3 relative z-10">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-500/25 border border-purple-400/35 backdrop-blur-xs text-xs font-black text-purple-200 shadow-xs">

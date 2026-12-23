@@ -6,8 +6,8 @@ import {
   GoldCrownIllustration,
   GoldLaurelSprig,
   GoldenTrophyIllustration,
-  PodiumLeavesDecor,
 } from './ClassChampionsAssets';
+import { AmbientDustParticles } from './AmbientDustParticles';
 import './classChampions.css';
 
 export interface ClassChampionsPodiumProps {
@@ -26,30 +26,6 @@ interface ConfettiPieceConfig {
   delay: string;
 }
 
-interface DustParticleConfig {
-  left: string;
-  size: number;
-  dur: string;
-  delay: string;
-  op: number;
-  drift: string;
-}
-
-const GOLDEN_DUST_PARTICLES: DustParticleConfig[] = [
-  { left: '12%', size: 3, dur: '7.8s', delay: '-1.2s', op: 0.55, drift: '10px' },
-  { left: '22%', size: 4, dur: '9.4s', delay: '-4.5s', op: 0.65, drift: '-12px' },
-  { left: '31%', size: 2.5, dur: '6.9s', delay: '-2.1s', op: 0.5, drift: '8px' },
-  { left: '40%', size: 3.5, dur: '8.6s', delay: '-6.0s', op: 0.7, drift: '-9px' },
-  { left: '47%', size: 4.5, dur: '7.2s', delay: '-0.8s', op: 0.78, drift: '14px' },
-  { left: '53%', size: 3, dur: '9.8s', delay: '-3.4s', op: 0.68, drift: '-11px' },
-  { left: '61%', size: 4, dur: '8.1s', delay: '-5.2s', op: 0.65, drift: '9px' },
-  { left: '69%', size: 2.5, dur: '7.4s', delay: '-1.9s', op: 0.52, drift: '-10px' },
-  { left: '78%', size: 3.5, dur: '10.2s', delay: '-4.0s', op: 0.6, drift: '12px' },
-  { left: '88%', size: 3, dur: '8.4s', delay: '-2.7s', op: 0.55, drift: '-8px' },
-  { left: '17%', size: 2.5, dur: '11.0s', delay: '-7.5s', op: 0.45, drift: '6px' },
-  { left: '83%', size: 4, dur: '9.0s', delay: '-6.3s', op: 0.6, drift: '-14px' },
-];
-
 const CONFETTI_BURST_PIECES: ConfettiPieceConfig[] = [
   { left: '46%', top: '34%', tx: '-96px', ty: '-64px', rot: '-140deg', color: '#fbbf24', size: 8, delay: '0ms' },
   { left: '54%', top: '34%', tx: '92px', ty: '-68px', rot: '165deg', color: '#8b5cf6', size: 8, delay: '30ms' },
@@ -60,31 +36,6 @@ const CONFETTI_BURST_PIECES: ConfettiPieceConfig[] = [
   { left: '44%', top: '38%', tx: '-118px', ty: '-36px', rot: '-90deg', color: '#60a5fa', size: 6, delay: '70ms' },
   { left: '56%', top: '38%', tx: '114px', ty: '-40px', rot: '130deg', color: '#f472b6', size: 6, delay: '50ms' },
 ];
-
-const GoldenDustOverlay: React.FC = () => (
-  <div
-    className="absolute inset-0 overflow-hidden pointer-events-none select-none z-20"
-    aria-hidden="true"
-  >
-    {GOLDEN_DUST_PARTICLES.map((p, idx) => (
-      <span
-        key={idx}
-        className="cc-dust-particle"
-        style={
-          {
-            left: p.left,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
-            '--cc-dur': p.dur,
-            '--cc-delay': p.delay,
-            '--cc-op': String(p.op),
-            '--cc-drift': p.drift,
-          } as React.CSSProperties
-        }
-      />
-    ))}
-  </div>
-);
 
 const getInitials = (name: string): string => {
   const parts = sanitizeLeaderboardStudentName(name).trim().split(/\s+/);
@@ -227,66 +178,62 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
     {
       rank: 2,
       entry: rank2,
-      columnClass: 'flex-1 min-w-0 max-w-[106px]',
-      pillarClass: 'cc-pillar-silver border border-slate-200/80',
-      pillarHeightClass: 'h-[112px] sm:h-[130px]',
-      topCapClass: 'bg-slate-100/80 border-slate-200',
+      columnClass: 'flex-1 min-w-0 max-w-[112px]',
+      pillarClass: 'bg-slate-900/20 backdrop-blur-[2px] border border-white/25',
+      pillarHeightClass: 'h-[82px] sm:h-[94px]',
+      topCapClass: 'bg-white/25 border-white/30',
       xpTextClass: 'text-blue-600',
-      numeralClass: 'text-2xl sm:text-[28px]',
+      numeralClass: 'text-xl sm:text-2xl',
       delayClass: 'cc-fade-up-delay-2',
     },
     {
       rank: 1,
       entry: rank1,
-      columnClass: 'flex-[1.15] min-w-0 max-w-[122px] z-10',
-      pillarClass: 'cc-pillar-gold border border-amber-200/80',
-      pillarHeightClass: 'h-[142px] sm:h-[166px]',
-      topCapClass: 'bg-yellow-100/85 border-amber-200',
+      columnClass: 'flex-[1.15] min-w-0 max-w-[128px] z-10',
+      pillarClass: 'bg-amber-950/20 backdrop-blur-[2px] border border-amber-200/45',
+      pillarHeightClass: 'h-[104px] sm:h-[118px]',
+      topCapClass: 'bg-amber-100/40 border-amber-200/60',
       xpTextClass: 'text-amber-600',
-      numeralClass: 'text-[28px] sm:text-[34px]',
+      numeralClass: 'text-2xl sm:text-[28px]',
       delayClass: 'cc-fade-up-delay-1',
     },
     {
       rank: 3,
       entry: rank3,
-      columnClass: 'flex-1 min-w-0 max-w-[106px]',
-      pillarClass: 'cc-pillar-bronze border border-orange-200/80',
-      pillarHeightClass: 'h-[98px] sm:h-[116px]',
-      topCapClass: 'bg-orange-100/80 border-orange-200',
+      columnClass: 'flex-1 min-w-0 max-w-[112px]',
+      pillarClass: 'bg-orange-950/20 backdrop-blur-[2px] border border-orange-200/35',
+      pillarHeightClass: 'h-[72px] sm:h-[84px]',
+      topCapClass: 'bg-orange-100/30 border-orange-200/40',
       xpTextClass: 'text-orange-600',
-      numeralClass: 'text-2xl sm:text-[28px]',
+      numeralClass: 'text-xl sm:text-2xl',
       delayClass: 'cc-fade-up-delay-3',
     },
   ];
 
   return (
-    <div className="cc-podium-card p-3.5 sm:p-5 flex flex-col justify-between h-full">
-      <div className="cc-podium-rays" aria-hidden="true" />
-      <div className="cc-ambient-gold-glow" aria-hidden="true" />
-
-      {/* Subtle Clouds & Decorative Shapes */}
-      <svg
-        viewBox="0 0 400 260"
-        className="absolute inset-0 w-full h-full pointer-events-none select-none"
-        preserveAspectRatio="none"
+    <div className="cc-podium-card p-3.5 sm:p-5 flex flex-col justify-between h-full min-h-[320px]">
+      {/* New Golden Podium Background Artwork */}
+      <img
+        src="/assets/class-champions-podium-bg.webp"
+        alt=""
         aria-hidden="true"
-      >
-        <g opacity="0.72">
-          <ellipse cx="42" cy="145" rx="34" ry="15" fill="#ffffff" />
-          <ellipse cx="64" cy="139" rx="22" ry="13" fill="#ffffff" />
-          <ellipse cx="352" cy="128" rx="36" ry="16" fill="#ffffff" />
-          <ellipse cx="330" cy="122" rx="20" ry="12" fill="#ffffff" />
-        </g>
-        <path d="M52 84 C60 76, 68 86, 76 78" stroke="#a855f7" strokeWidth="4" strokeLinecap="round" opacity="0.7" fill="none" />
-        <path d="M332 78 C340 86, 348 76, 356 84" stroke="#f59e0b" strokeWidth="4" strokeLinecap="round" opacity="0.75" fill="none" />
-        <path d="M342 152 C349 144, 357 154, 364 146" stroke="#ec4899" strokeWidth="3.5" strokeLinecap="round" opacity="0.7" fill="none" />
-        <circle cx="88" cy="112" r="3.5" fill="#38bdf8" opacity="0.75" />
-        <circle cx="312" cy="108" r="3.5" fill="#fbbf24" opacity="0.8" />
-        <circle cx="40" cy="184" r="3" fill="#f472b6" opacity="0.75" />
-      </svg>
+        loading="eager"
+        decoding="async"
+        className="absolute inset-0 w-full h-full object-cover object-bottom pointer-events-none select-none z-0"
+      />
 
-      {/* Independent Live Golden Dust Animation */}
-      <GoldenDustOverlay />
+      {/* Subtle Readability Scrim (keeps top header crisp while letting golden podium shine) */}
+      <div
+        className="absolute inset-0 pointer-events-none z-[1]"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(27, 25, 92, 0.56) 0%, rgba(36, 33, 112, 0.18) 38%, rgba(15, 23, 42, 0.08) 72%, rgba(15, 23, 42, 0.24) 100%)',
+        }}
+        aria-hidden="true"
+      />
+
+      {/* Subtle Natural Floating Dust & Sparkle Particles */}
+      <AmbientDustParticles variant="podium" />
 
       {/* One-shot Celebration Burst */}
       {burstKey > 0 && (
@@ -319,7 +266,7 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
         onClick={triggerCelebration}
         title="Celebrate Class Champions"
         aria-label="Celebrate Class Champions"
-        className="absolute top-3 right-3 z-30 p-1.5 rounded-full bg-white/85 hover:bg-amber-50 border border-amber-200/70 text-amber-500 hover:text-amber-600 shadow-sm transition-colors"
+        className="absolute top-3 right-3 z-30 p-1.5 rounded-full bg-white/90 hover:bg-amber-50 border border-amber-200/80 text-amber-500 hover:text-amber-600 shadow-sm transition-colors"
       >
         <Sparkles className="w-3.5 h-3.5 cc-sparkle" />
       </button>
@@ -327,34 +274,21 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
       {/* Top Title Header */}
       <div className="relative z-10 text-center pt-1 pb-2">
         <div className="inline-flex items-center justify-center gap-1.5 sm:gap-2">
-          <GoldLaurelSprig side="left" className="w-5 h-7 sm:w-6 sm:h-8 shrink-0" />
-          <GoldenTrophyIllustration className="w-6 h-6 sm:w-7 sm:h-7 shrink-0" />
-          <h4 className="text-lg sm:text-[22px] font-black tracking-tight text-slate-900 leading-tight">
+          <GoldLaurelSprig side="left" className="w-5 h-7 sm:w-6 sm:h-8 shrink-0 drop-shadow-xs" />
+          <GoldenTrophyIllustration className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 drop-shadow-xs" />
+          <h4 className="text-lg sm:text-[22px] font-black tracking-tight text-white leading-tight drop-shadow-[0_2px_6px_rgba(15,23,42,0.55)]">
             Class Champions
           </h4>
-          <GoldLaurelSprig side="right" className="w-5 h-7 sm:w-6 sm:h-8 shrink-0" />
+          <GoldLaurelSprig side="right" className="w-5 h-7 sm:w-6 sm:h-8 shrink-0 drop-shadow-xs" />
         </div>
-        <p className="text-xs sm:text-[13px] font-semibold text-indigo-700/75 mt-0.5">
+        <p className="text-xs sm:text-[13px] font-semibold text-indigo-100/95 mt-0.5 drop-shadow-[0_1px_4px_rgba(15,23,42,0.55)]">
           Top 3 performers in this classroom
         </p>
       </div>
 
       {/* 3-Position Podium Stage */}
-      <div className="relative z-10 pt-3 pb-1">
-        <div
-          className="hidden xs:block sm:block absolute left-0 bottom-3 w-12 h-16 sm:w-14 sm:h-20 pointer-events-none opacity-90 z-0"
-          aria-hidden="true"
-        >
-          <PodiumLeavesDecor side="left" className="w-full h-full" />
-        </div>
-        <div
-          className="hidden xs:block sm:block absolute right-0 bottom-3 w-12 h-16 sm:w-14 sm:h-20 pointer-events-none opacity-90 z-0"
-          aria-hidden="true"
-        >
-          <PodiumLeavesDecor side="right" className="w-full h-full" />
-        </div>
-
-        <div className="flex items-end justify-center gap-1.5 sm:gap-2.5 px-1 sm:px-4 relative z-10">
+      <div className="relative z-10 pt-3 pb-2">
+        <div className="flex items-end justify-center gap-2 sm:gap-3 px-1 sm:px-3 relative z-10">
           {spots.map((spot) => {
             const isCurrent = Boolean(
               spot.entry && currentUserId && spot.entry.student_id === currentUserId
@@ -398,32 +332,26 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
                   isCurrentUser={isCurrent}
                 />
 
-                {/* 3D Cylindrical Podium Pillar */}
+                {/* Translucent Rank Badge & Crisp Nameplate seated over illustrated podium */}
                 <div
-                  className={`w-full ${spot.pillarHeightClass} ${spot.pillarClass} rounded-t-[18px] -mt-2.5 pt-3 pb-2 px-1.5 sm:px-2 flex flex-col items-center justify-between relative`}
+                  className={`w-full ${spot.pillarHeightClass} ${spot.pillarClass} rounded-2xl -mt-2 pt-3 pb-2 px-1.5 sm:px-2 flex flex-col items-center justify-between relative shadow-lg`}
                 >
-                  {/* 3D top elliptical cap rim */}
-                  <div
-                    className={`w-[92%] h-2 rounded-[50%] ${spot.topCapClass} border absolute top-0.5 left-1/2 -translate-x-1/2 pointer-events-none opacity-80`}
-                    aria-hidden="true"
-                  />
-
-                  <div className="relative z-10 flex items-center justify-center gap-0.5 mt-1.5">
+                  <div className="relative z-10 flex items-center justify-center gap-0.5 mt-0.5">
                     {spot.rank === 1 && (
-                      <GoldLaurelSprig side="left" className="w-3.5 h-5 sm:w-4 sm:h-6 opacity-90" />
+                      <GoldLaurelSprig side="left" className="w-3.5 h-5 sm:w-4 sm:h-6 opacity-95" />
                     )}
                     <span
-                      className={`${spot.numeralClass} font-black text-white leading-none drop-shadow-[0_2px_4px_rgba(15,23,42,0.28)]`}
+                      className={`${spot.numeralClass} font-black text-white leading-none drop-shadow-[0_2px_5px_rgba(15,23,42,0.55)]`}
                     >
-                      {spot.rank}
+                      #{spot.rank}
                     </span>
                     {spot.rank === 1 && (
-                      <GoldLaurelSprig side="right" className="w-3.5 h-5 sm:w-4 sm:h-6 opacity-90" />
+                      <GoldLaurelSprig side="right" className="w-3.5 h-5 sm:w-4 sm:h-6 opacity-95" />
                     )}
                   </div>
 
                   {/* Nameplate */}
-                  <div className="relative z-10 w-full bg-white/95 rounded-xl px-1.5 py-1.5 shadow-[0_4px_12px_rgba(15,23,42,0.12)] border border-white text-center">
+                  <div className="relative z-10 w-full bg-white/95 rounded-xl px-1.5 py-1.5 shadow-[0_6px_16px_rgba(15,23,42,0.22)] border border-white text-center">
                     <p
                       className={`text-[11px] sm:text-xs font-extrabold leading-tight line-clamp-2 break-words ${
                         spot.entry ? 'text-slate-900' : 'text-slate-400'
@@ -444,16 +372,6 @@ export const ClassChampionsPodium: React.FC<ClassChampionsPodiumProps> = ({
               </div>
             );
           })}
-        </div>
-
-        {/* Illuminated Golden Base Stage Platform */}
-        <div className="cc-stage-platform h-3.5 sm:h-4 rounded-full mx-2 sm:mx-4 -mt-1 relative z-10 flex items-center justify-around px-6">
-          {[0, 1, 2, 3, 4].map((dot) => (
-            <span
-              key={dot}
-              className="w-1.5 h-1.5 rounded-full bg-amber-100 shadow-[0_0_6px_rgba(255,255,255,0.95)]"
-            />
-          ))}
         </div>
       </div>
     </div>

@@ -1,17 +1,12 @@
 .cc-podium-card {
   position: relative;
   border-radius: 26px;
-  background: radial-gradient(
-      ellipse at 50% 34%,
-      rgba(255, 255, 255, 0.96) 0%,
-      rgba(239, 246, 255, 0.94) 48%,
-      rgba(240, 236, 254, 0.96) 100%
-    );
-  border: 1px solid rgba(199, 210, 254, 0.72);
+  background: linear-gradient(180deg, #2b2ea3 0%, #3b3cc1 48%, #252b7d 100%);
+  border: 1px solid rgba(165, 180, 252, 0.45);
   box-shadow:
-    0 18px 42px -18px rgba(79, 70, 229, 0.22),
-    0 4px 16px -4px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    0 20px 44px -18px rgba(30, 27, 75, 0.42),
+    0 4px 16px -4px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
   overflow: hidden;
 }
 
@@ -273,18 +268,97 @@
   }
 }
 
+.cc-ambient-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: ccNaturalFloat var(--cc-dur, 11s) ease-in-out infinite;
+  animation-delay: var(--cc-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.cc-mote-gold {
+  background: radial-gradient(circle, rgba(254, 249, 195, 0.95) 0%, rgba(251, 191, 36, 0.65) 55%, rgba(245, 158, 11, 0) 100%);
+  box-shadow: 0 0 6px rgba(253, 224, 71, 0.55);
+}
+
+.cc-mote-white {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.55) 60%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 5px rgba(255, 255, 255, 0.48);
+}
+
+.cc-ambient-sparkle {
+  position: absolute;
+  pointer-events: none;
+  clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  animation: ccSparkleTwinkle var(--cc-dur, 7.5s) ease-in-out infinite;
+  animation-delay: var(--cc-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.cc-twinkle-gold {
+  background: #fef08a;
+  box-shadow: 0 0 8px rgba(253, 224, 71, 0.85);
+}
+
+.cc-twinkle-white {
+  background: #ffffff;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+}
+
+@keyframes ccNaturalFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  18% {
+    opacity: var(--cc-op, 0.5);
+  }
+  52% {
+    opacity: calc(var(--cc-op, 0.5) * 0.9);
+    transform: translate3d(var(--cc-dx1, 6px), var(--cc-dy1, -22px), 0) scale(1.08);
+  }
+  82% {
+    opacity: calc(var(--cc-op, 0.5) * 0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--cc-dx2, -4px), var(--cc-dy2, -48px), 0) scale(0.75);
+  }
+}
+
+@keyframes ccSparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+  }
+  35% {
+    opacity: var(--cc-op, 0.7);
+    transform: translate3d(var(--cc-dx1, 2px), var(--cc-dy1, -7px), 0) scale(1.1) rotate(22deg);
+  }
+  65% {
+    opacity: calc(var(--cc-op, 0.7) * 0.35);
+    transform: translate3d(var(--cc-dx2, -2px), var(--cc-dy2, -14px), 0) scale(0.65) rotate(45deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .cc-fade-up,
   .cc-crown-float,
   .cc-sparkle,
   .cc-crown-sparkle,
   .cc-dust-particle,
+  .cc-ambient-mote,
+  .cc-ambient-sparkle,
   .cc-confetti-burst,
   .cc-pillar-gold::after {
     animation: none !important;
   }
 
   .cc-dust-particle,
+  .cc-ambient-mote,
+  .cc-ambient-sparkle,
   .cc-crown-sparkle {
     display: none !important;
   }
