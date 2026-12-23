@@ -1243,7 +1243,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
           <div
             className={
               isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
-                ? 'w-full max-w-full px-0 mx-0 pb-8 box-border min-w-0'
+                ? 'w-full max-w-full px-0 mx-auto pb-8 box-border min-w-0'
                 : isSkyOceanCourse && !isCurrentEpisodeLocked
                 ? 'w-full max-w-full px-0 mx-0 pb-8 md:container-fluid md:course-reader md:px-0 box-border min-w-0'
                 : useCinematicHeaderCourse
@@ -1256,7 +1256,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
             <div
               className={
                 isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
-                  ? 'w-full max-w-full px-0 mx-0 space-y-0'
+                  ? 'w-full max-w-full px-0 mx-auto space-y-0'
                   : isSkyOceanCourse && !isCurrentEpisodeLocked
                   ? 'space-y-0 md:course-reader__content md:space-y-8'
                   : useCinematicHeaderCourse
@@ -1324,7 +1324,7 @@ export const StudentCoursePlayerPage: React.FC = () => {
             <article
               className={
                 isLearnWithShortsLesson && !isCurrentEpisodeLocked && shortsStage !== 'intro'
-                  ? 'w-full max-w-full px-0 mx-0 space-y-0 box-border min-w-0'
+                  ? 'w-full max-w-full px-0 mx-auto space-y-0 box-border min-w-0'
                   : useCinematicHeaderCourse
                   ? 'course-reader__lesson w-full space-y-6 sm:space-y-8 box-border min-w-0'
                   : 'w-full mx-auto space-y-6 sm:space-y-10 box-border min-w-0'

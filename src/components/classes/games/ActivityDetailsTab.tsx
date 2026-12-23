@@ -52,6 +52,7 @@ interface ActivityDetailsTabProps {
 export const ActivityDetailsTab: React.FC<ActivityDetailsTabProps> = ({
   groups,
   competitions,
+  savedGames,
   currentClassroomId,
   loading,
   publishingId,
@@ -586,6 +587,62 @@ export const ActivityDetailsTab: React.FC<ActivityDetailsTabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Saved in My Game Library (Not Yet Assigned) */}
+      {(() => {
+        const assignedLibIds = new Set(
+          groups.map((g) => g.libraryGameId).filter(Boolean) as string[]
+        );
+        const unassignedSaved = (savedGames || []).filter((sg) => !assignedLibIds.has(sg.id));
+        if (unassignedSaved.length === 0) return null;
+        return (
+          <div className="space-y-3 pt-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-sky-600" />
+                <h3 className="text-sm font-black text-slate-900">
+                  Saved in My Game Library ({unassignedSaved.length})
+                </h3>
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Ready to edit or assign to any classroom
+                </span>
+              </div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 shadow-sm overflow-hidden">
+              {unassignedSaved.map((sg) => (
+                <div
+                  key={sg.id}
+                  className="p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 transition-colors"
+                >
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[10px] font-extrabold border border-sky-200">
+                        Saved Draft
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {(sg.levels || []).length} level{(sg.levels || []).length === 1 ? '' : 's'} · Updated {sg.updated_at ? new Date(sg.updated_at).toLocaleDateString() : 'recently'}
+                      </span>
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold text-slate-800 truncate">
+                      {sg.title}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onEditSavedGame(sg.id)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-colors"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      Edit / Assign
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

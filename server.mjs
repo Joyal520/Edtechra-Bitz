@@ -6024,9 +6024,25 @@ app.get('/api/classes/:classroomId/live-quiz/active-session', async (req, res) =
       return res.json({ success: true, session: null, state: 'draft' });
     }
 
-    // Staleness check: if created more than 2 hours ago and still in lobby/in_progress, auto-expire
-    const sessionAgeMs = Date.now() - new Date(session.created_at).getTime();
-    if (sessionAgeMs > 2 * 60 * 60 * 1000) {
+    // Schedule-aware staleness check:
+    // NEVER expire a future scheduled quiz based on created_at!
+    // Only auto-expire:
+    //  - Unscheduled instant lobbies abandoned > 2 hours after created_at
+    //  - Active/past scheduled quizzes > 2 hours after their scheduled/start time (or > 30 min after expires_at)
+    const nowMs = Date.now();
+    const scheduledTime = session.scheduled_start_at || session.started_at;
+    const scheduledMs = scheduledTime ? new Date(scheduledTime).getTime() : NaN;
+    const expiresMs = session.expires_at ? new Date(session.expires_at).getTime() : NaN;
+    const isFutureScheduled = !Number.isNaN(scheduledMs) && scheduledMs > nowMs;
+    const isPastExpires = !Number.isNaN(expiresMs) && nowMs > expiresMs + 30 * 60 * 1000;
+    const referenceMs = !Number.isNaN(scheduledMs) ? scheduledMs : new Date(session.created_at).getTime();
+    const isStale = !isFutureScheduled && (
+      !Number.isNaN(expiresMs)
+        ? isPastExpires
+        : (nowMs - referenceMs > 2 * 60 * 60 * 1000)
+    );
+
+    if (isStale) {
       await serverSupabase
         .from('live_quiz_sessions')
         .update({
@@ -6038,19 +6054,16 @@ app.get('/api/classes/:classroomId/live-quiz/active-session', async (req, res) =
     }
 
     // Determine effective state — and AUTHORITATIVELY TRANSITION if scheduled time has elapsed
-    const scheduledTime = session.scheduled_start_at || session.started_at;
-    const nowMs = Date.now();
     let effectiveState = 'draft';
     let effectiveSession = session;
 
-    if (session.status === 'lobby') {
+    if (session.status === 'lobby' || session.status === 'scheduled') {
       if (scheduledTime) {
-        const scheduledMs = new Date(scheduledTime).getTime();
         if (scheduledMs > nowMs + 1000) {
           effectiveState = 'scheduled';
         } else {
           // ============================================================
-          // SCHEDULED TIME HAS ELAPSED — AUTO-TRANSITION lobby → in_progress
+          // SCHEDULED TIME HAS ELAPSED — AUTO-TRANSITION lobby/scheduled → in_progress
           // This is the authoritative server-side auto-start mechanism.
           // No teacher browser, panel, or click is required.
           // ============================================================
@@ -6077,7 +6090,7 @@ app.get('/api/classes/:classroomId/live-quiz/active-session', async (req, res) =
           const q0Dur = q0?.duration_sec || q0?.durationSec || session.question_duration_sec || 20;
           const startMs = Math.max(scheduledMs, nowMs);
 
-          // Atomic idempotent transition: WHERE status = 'lobby' ensures only one caller succeeds
+          // Atomic idempotent transition: .in('status', ['lobby', 'scheduled']) ensures only one caller succeeds
           const { data: transitioned, error: transErr } = await serverSupabase
             .from('live_quiz_sessions')
             .update({
@@ -6089,7 +6102,7 @@ app.get('/api/classes/:classroomId/live-quiz/active-session', async (req, res) =
               correct_answer_index: null
             })
             .eq('id', session.id)
-            .eq('status', 'lobby')  // Idempotent guard: only transitions if still 'lobby'
+            .in('status', ['lobby', 'scheduled'])  // Idempotent guard
             .select('*, quiz:live_quizzes(*, questions:live_quiz_questions(*))')
             .maybeSingle();
 
@@ -28320,6 +28333,129 @@ app.post('/api/games/campaign/bonus-submit', async (req, res) => {
   } catch (err) {
     console.error('[games/campaign/bonus-submit] error:', err);
     return res.status(500).json({ success: false, leaderboardSynced: false, error: err.message || 'Failed to submit bonus answer' });
+  }
+});
+
+// GET /api/games/campaign/class-history - Intelligent per-classroom level assignment tracking
+app.get('/api/games/campaign/class-history', async (req, res) => {
+  try {
+    const auth = await verifyAuthUser(req);
+    if (!auth?.user) {
+      return res.status(401).json({ success: false, error: 'Authentication required' });
+    }
+    const classroomId = typeof req.query?.classroomId === 'string' ? req.query.classroomId.trim() : '';
+    const gameId = typeof req.query?.gameId === 'string' ? req.query.gameId.trim() : '';
+    if (!classroomId || !gameId) {
+      return res.status(400).json({ success: false, error: 'classroomId and gameId are required' });
+    }
+    const isTeach = await isUserClassroomTeacher(auth.user.id, classroomId);
+    if (!isTeach) {
+      return res.status(403).json({ success: false, error: 'Teacher access required for this classroom.' });
+    }
+
+    const meta = CAMPAIGN_GAMES_META[gameId] || { totalLevels: 2000, defaultInitialEnd: 20 };
+    const totalLevels = Math.max(1, Number(meta.totalLevels || 2000));
+    const defaultBatchSize = gameId === 'game-of-words-2000' ? 20 : Math.max(1, Number(meta.defaultInitialEnd || 10));
+
+    const { data: assignments, error } = await serverSupabase
+      .from('assignments')
+      .select('id, title, classroom_id, created_at, settings, status, is_deleted')
+      .eq('classroom_id', classroomId)
+      .eq('is_deleted', false)
+      .order('created_at', { ascending: true });
+
+    if (error) throw error;
+
+    const matching = (assignments || []).filter(
+      (a) => Boolean(a?.settings?.is_game_library) && String(a?.settings?.game_id || '') === gameId
+    );
+
+    const assignmentIds = matching.map((a) => a.id);
+    const { data: subs } = assignmentIds.length > 0
+      ? await serverSupabase
+          .from('assignment_submissions')
+          .select('assignment_id, student_id, status, text_response')
+          .in('assignment_id', assignmentIds)
+      : { data: [] };
+
+    const assignedSet = new Set();
+    const completedByLevel = new Set();
+    const history = [];
+
+    for (const a of matching) {
+      const lr = resolveCampaignRelease(a);
+      const start = Math.max(1, lr.releasedStart || 1);
+      const end = Math.max(0, Math.min(totalLevels, lr.releasedEnd || 0));
+      if (end >= start) {
+        for (let lv = start; lv <= end; lv++) assignedSet.add(lv);
+      }
+      const aSubs = (subs || []).filter((s) => s.assignment_id === a.id);
+      let aStudentsCompleted = 0;
+      for (const s of aSubs) {
+        if (s.status === 'graded' || s.status === 'submitted') aStudentsCompleted++;
+        const levelsMap = parseCampaignLevelsCompleted(s.text_response);
+        for (const k of Object.keys(levelsMap)) {
+          const lvNum = Number(k);
+          if (Number.isInteger(lvNum) && lvNum >= 1 && lvNum <= totalLevels) {
+            completedByLevel.add(lvNum);
+          }
+        }
+      }
+      history.push({
+        assignmentId: a.id,
+        title: a.title,
+        classroomId: a.classroom_id,
+        startLevel: start,
+        endLevel: end,
+        assignedAt: a.created_at,
+        status: a.status,
+        submissionsCount: aSubs.length,
+        completedCount: aStudentsCompleted,
+        releaseHistory: lr.releaseHistory || []
+      });
+    }
+
+    // Build merged assigned ranges (e.g. [{start: 1, end: 20}, {start: 21, end: 40}])
+    const sortedAssigned = Array.from(assignedSet).sort((a, b) => a - b);
+    const mergedRanges = [];
+    for (const lv of sortedAssigned) {
+      const last = mergedRanges[mergedRanges.length - 1];
+      if (!last || lv > last.end + 1) {
+        mergedRanges.push({ start: lv, end: lv });
+      } else {
+        last.end = lv;
+      }
+    }
+
+    // Find lowest unassigned level (next available level)
+    let nextAvailableLevel = 1;
+    while (nextAvailableLevel <= totalLevels && assignedSet.has(nextAvailableLevel)) {
+      nextAvailableLevel++;
+    }
+    const allAssigned = nextAvailableLevel > totalLevels;
+    const nextStart = allAssigned ? totalLevels : nextAvailableLevel;
+    const nextEnd = allAssigned ? totalLevels : Math.min(totalLevels, nextStart + defaultBatchSize - 1);
+
+    return res.json({
+      success: true,
+      classroomId,
+      gameId,
+      totalLevels,
+      defaultBatchSize,
+      assignedCount: sortedAssigned.length,
+      remainingLevels: Math.max(0, totalLevels - sortedAssigned.length),
+      completedLevelsCount: completedByLevel.size,
+      mergedRanges,
+      previouslyAssignedText: mergedRanges.length
+        ? mergedRanges.map((r) => (r.start === r.end ? `${r.start}` : `${r.start}–${r.end}`)).join(', ')
+        : 'None',
+      nextAvailableLevel: allAssigned ? null : nextAvailableLevel,
+      nextRecommendedRange: allAssigned ? null : { start: nextStart, end: nextEnd },
+      history
+    });
+  } catch (err) {
+    console.error('[games/campaign/class-history] error:', err);
+    return res.status(500).json({ success: false, error: err.message || 'Failed to load class assignment history.' });
   }
 });
 

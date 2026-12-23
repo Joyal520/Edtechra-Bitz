@@ -1,0 +1,6082 @@
+{
+  "version": 1,
+  "totalWords": 1000,
+  "categories": [
+    "Animals",
+    "Birds",
+    "Fruits",
+    "Vegetables",
+    "Food and Drinks",
+    "Colours",
+    "Shapes",
+    "Numbers",
+    "Family",
+    "Body Parts",
+    "School",
+    "Classroom Objects",
+    "Household Items",
+    "Nature",
+    "Weather",
+    "Transport",
+    "Professions",
+    "Sports",
+    "Clothing",
+    "Technology",
+    "Places",
+    "Emotions",
+    "Actions and Verbs",
+    "Adjectives",
+    "Science",
+    "Space",
+    "Geography",
+    "Musical Instruments",
+    "Insects",
+    "Everyday Vocabulary"
+  ],
+  "difficulties": [
+    "A1",
+    "A2",
+    "B1",
+    "B2"
+  ],
+  "categoryCounts": {
+    "Animals": 57,
+    "Birds": 34,
+    "Fruits": 34,
+    "Vegetables": 34,
+    "Food and Drinks": 38,
+    "Colours": 32,
+    "Shapes": 34,
+    "Numbers": 34,
+    "Family": 33,
+    "Body Parts": 37,
+    "School": 37,
+    "Classroom Objects": 34,
+    "Household Items": 36,
+    "Nature": 37,
+    "Weather": 35,
+    "Transport": 33,
+    "Professions": 32,
+    "Sports": 30,
+    "Clothing": 33,
+    "Technology": 31,
+    "Places": 30,
+    "Emotions": 32,
+    "Actions and Verbs": 32,
+    "Adjectives": 31,
+    "Science": 30,
+    "Space": 29,
+    "Geography": 21,
+    "Musical Instruments": 33,
+    "Insects": 31,
+    "Everyday Vocabulary": 26
+  },
+  "difficultyCounts": {
+    "A1": 431,
+    "A2": 238,
+    "B1": 176,
+    "B2": 155
+  },
+  "words": [
+    {
+      "word": "CAT",
+      "emoji": "🐱",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DOG",
+      "emoji": "🐶",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COW",
+      "emoji": "🐮",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIG",
+      "emoji": "🐷",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LION",
+      "emoji": "🦁",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TIGER",
+      "emoji": "🐯",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BEAR",
+      "emoji": "🐻",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WOLF",
+      "emoji": "🐺",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FOX",
+      "emoji": "🦊",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DEER",
+      "emoji": "🦌",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HORSE",
+      "emoji": "🐴",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SHEEP",
+      "emoji": "🐑",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GOAT",
+      "emoji": "🐐",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FROG",
+      "emoji": "🐸",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FISH",
+      "emoji": "🐟",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DUCK",
+      "emoji": "🦆",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RABBIT",
+      "emoji": "🐰",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MOUSE",
+      "emoji": "🐭",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ZEBRA",
+      "emoji": "🦓",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MONKEY",
+      "emoji": "🐵",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PANDA",
+      "emoji": "🐼",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KOALA",
+      "emoji": "🐨",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CAMEL",
+      "emoji": "🐪",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LLAMA",
+      "emoji": "🦙",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BISON",
+      "emoji": "🐾",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GIRAFFE",
+      "emoji": "🦒",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DOLPHIN",
+      "emoji": "🐬",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "WHALE",
+      "emoji": "🐋",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SHARK",
+      "emoji": "🦈",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OCTOPUS",
+      "emoji": "🐙",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TURTLE",
+      "emoji": "🐢",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SNAKE",
+      "emoji": "🐍",
+      "category": "Animals",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LIZARD",
+      "emoji": "🦎",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OTTER",
+      "emoji": "🦦",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BEAVER",
+      "emoji": "🦫",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BADGER",
+      "emoji": "🦡",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RHINO",
+      "emoji": "🦏",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HIPPO",
+      "emoji": "🦛",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OWL",
+      "emoji": "🦉",
+      "category": "Birds",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CROW",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DOVE",
+      "emoji": "🕊️",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SWAN",
+      "emoji": "🦢",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HAWK",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "EAGLE",
+      "emoji": "🦅",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ROBIN",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HERON",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RAVEN",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "STORK",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FINCH",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CRANE",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PARROT",
+      "emoji": "🦜",
+      "category": "Birds",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIGEON",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TURKEY",
+      "emoji": "🦃",
+      "category": "Birds",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FALCON",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MAGPIE",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TOUCAN",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SPARROW",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SWALLOW",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PEACOCK",
+      "emoji": "🦚",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PELICAN",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PENGUIN",
+      "emoji": "🐧",
+      "category": "Birds",
+      "difficulty": "A1"
+    },
+    {
+      "word": "OSTRICH",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FLAMINGO",
+      "emoji": "🦩",
+      "category": "Birds",
+      "difficulty": "A2"
+    },
+    {
+      "word": "STARLING",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "KINGFISHER",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "WOODPECKER",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ALBATROSS",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CANARY",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CUCKOO",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CONDOR",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MACAW",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PUFFIN",
+      "emoji": "🐦",
+      "category": "Birds",
+      "difficulty": "B2"
+    },
+    {
+      "word": "APPLE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PEAR",
+      "emoji": "🍐",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PLUM",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "KIWI",
+      "emoji": "🥝",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LIME",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FIG",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DATE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MANGO",
+      "emoji": "🥭",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GRAPE",
+      "emoji": "🍇",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LEMON",
+      "emoji": "🍋",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MELON",
+      "emoji": "🍈",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PEACH",
+      "emoji": "🍑",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BERRY",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GUAVA",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BANANA",
+      "emoji": "🍌",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ORANGE",
+      "emoji": "🍊",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHERRY",
+      "emoji": "🍒",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PAPAYA",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LYCHEE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B2"
+    },
+    {
+      "word": "POMELO",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B2"
+    },
+    {
+      "word": "COCONUT",
+      "emoji": "🥥",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "APRICOT",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "AVOCADO",
+      "emoji": "🥑",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CURRANT",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BLUEBERRY",
+      "emoji": "🫐",
+      "category": "Fruits",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RASPBERRY",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BLACKBERRY",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PINEAPPLE",
+      "emoji": "🍍",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STRAWBERRY",
+      "emoji": "🍓",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WATERMELON",
+      "emoji": "🍉",
+      "category": "Fruits",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TANGERINE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "NECTARINE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GRAPEFRUIT",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B1"
+    },
+    {
+      "word": "POMEGRANATE",
+      "emoji": "🍎",
+      "category": "Fruits",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PEA",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CORN",
+      "emoji": "🌽",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LEEK",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BEET",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "KALE",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OKRA",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "YAM",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BEAN",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ONION",
+      "emoji": "🧅",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHILI",
+      "emoji": "🌶️",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GARLIC",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CARROT",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "POTATO",
+      "emoji": "🥔",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOMATO",
+      "emoji": "🍅",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CELERY",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RADISH",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SQUASH",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TURNIP",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FENNEL",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CABBAGE",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LETTUCE",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SPINACH",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PUMPKIN",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CUCUMBER",
+      "emoji": "🥒",
+      "category": "Vegetables",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BROCCOLI",
+      "emoji": "🥦",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "EGGPLANT",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MUSHROOM",
+      "emoji": "🍄",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ZUCCHINI",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ASPARAGUS",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ARTICHOKE",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BEETROOT",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PARSNIP",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CAULIFLOWER",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SWEETCORN",
+      "emoji": "🥕",
+      "category": "Vegetables",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MILK",
+      "emoji": "🥛",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TEA",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EGG",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HAM",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JAM",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NUT",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BREAD",
+      "emoji": "🍞",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RICE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SOUP",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAKE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHEESE",
+      "emoji": "🧀",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BUTTER",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SUGAR",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HONEY",
+      "emoji": "🍯",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIZZA",
+      "emoji": "🍕",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PASTA",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SALAD",
+      "emoji": "🥗",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOAST",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "JUICE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WATER",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COFFEE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COCOA",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "YOGURT",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CEREAL",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BURGER",
+      "emoji": "🍔",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COOKIE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WAFFLE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NOODLE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MUFFIN",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BAGEL",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SANDWICH",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PANCAKE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OMELET",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BISCUIT",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PUDDING",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SMOOTHIE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LEMONADE",
+      "emoji": "🍽️",
+      "category": "Food and Drinks",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RED",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BLUE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PINK",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GOLD",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GRAY",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CYAN",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TEAL",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GREEN",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BLACK",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WHITE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BROWN",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BEIGE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B1"
+    },
+    {
+      "word": "IVORY",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "AMBER",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CORAL",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LILAC",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MAUVE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OLIVE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B1"
+    },
+    {
+      "word": "YELLOW",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PURPLE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SILVER",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A1"
+    },
+    {
+      "word": "INDIGO",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "VIOLET",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MAROON",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CRIMSON",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SCARLET",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "EMERALD",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TURQUOISE",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LAVENDER",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MAGENTA",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CHARCOAL",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "B2"
+    },
+    {
+      "word": "NAVY",
+      "emoji": "🎨",
+      "category": "Colours",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ARC",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DOT",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ORB",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BOX",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CUBE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CONE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OVAL",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LINE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STAR",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RING",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DOME",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ARCH",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GRID",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CIRCLE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SQUARE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SPHERE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PRISM",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CHORD",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CURVE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SPIRAL",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SECTOR",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "VECTOR",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ANGLE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DIAMOND",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PYRAMID",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HEXAGON",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "OCTAGON",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PENTAGON",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CYLINDER",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TRIANGLE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RECTANGLE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ELLIPSE",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RHOMBUS",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TRAPEZOID",
+      "emoji": "🔷",
+      "category": "Shapes",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ONE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TWO",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SIX",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TEN",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ZERO",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FOUR",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FIVE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NINE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SEVEN",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EIGHT",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "THREE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ELEVEN",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TWELVE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TWENTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "THIRTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FORTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FIFTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SIXTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SEVENTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EIGHTY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NINETY",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HUNDRED",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MILLION",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BILLION",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DOZEN",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SCORE",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PAIR",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HALF",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A1"
+    },
+    {
+      "word": "THIRD",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FOURTH",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FIFTH",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TENTH",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "THOUSAND",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "QUARTER",
+      "emoji": "🔢",
+      "category": "Numbers",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MOM",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DAD",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SON",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "AUNT",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BABY",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WIFE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TWIN",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A2"
+    },
+    {
+      "word": "UNCLE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NIECE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHILD",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BRIDE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GROOM",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MOTHER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FATHER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SISTER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BROTHER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COUSIN",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PARENT",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NEPHEW",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SPOUSE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "WIDOW",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ELDER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HUSBAND",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GRANDMA",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GRANDPA",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "INFANT",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TODDLER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SIBLING",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RELATIVE",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ANCESTOR",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B2"
+    },
+    {
+      "word": "DAUGHTER",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STEPMOM",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GRANDSON",
+      "emoji": "👨‍👩‍👧",
+      "category": "Family",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ARM",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EAR",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EYE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LEG",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LIP",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JAW",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RIB",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BACK",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHIN",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FACE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FOOT",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HAIR",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HAND",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HEAD",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HEEL",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "KNEE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NECK",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NOSE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PALM",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SHIN",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SKIN",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SOLE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B2"
+    },
+    {
+      "word": "VEIN",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ANKLE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BRAIN",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHEEK",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHEST",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ELBOW",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HEART",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MOUTH",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SPINE",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "THUMB",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TOOTH",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WAIST",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "B1"
+    },
+    {
+      "word": "WRIST",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FINGER",
+      "emoji": "🧍",
+      "category": "Body Parts",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GYM",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MAP",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ART",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BELL",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOOK",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CLUB",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DESK",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EXAM",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MATH",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PAGE",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "QUIZ",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROOM",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RULE",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TASK",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TEAM",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TERM",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TEST",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CLASS",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COACH",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GRADE",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GROUP",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HALL",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MUSIC",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NOTE",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STUDY",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOPIC",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TUTOR",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CAMPUS",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CHORUS",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ESSAY",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LESSON",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOCKER",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PUPIL",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RECESS",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SCHOOL",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "A1"
+    },
+    {
+      "word": "THESIS",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B2"
+    },
+    {
+      "word": "DEGREE",
+      "emoji": "🏫",
+      "category": "School",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PEN",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "INK",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PAD",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PIN",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GLUE",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TAPE",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FILE",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLIP",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CARD",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHALK",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHART",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLOCK",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CHAIR",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOARD",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BRUSH",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "EASEL",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ERASER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FOLDER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GLOBE",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MARKER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PENCIL",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "POSTER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RULER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BINDER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CRAYON",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STAPLE",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "TABLET",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LAPTOP",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COMPASS",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DIVIDER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "STAPLER",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SCISSORS",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NOTEBOOK",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TEXTBOOK",
+      "emoji": "✏️",
+      "category": "Classroom Objects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BED",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CUP",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JAR",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MAT",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MOP",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PAN",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "POT",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RUG",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SOFA",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LAMP",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOWL",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FORK",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "IRON",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "OVEN",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SINK",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SOAP",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "VASE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BROOM",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "COUCH",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PLATE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "QUILT",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SHELF",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SPOON",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STOVE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TABLE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOWEL",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BASIN",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BUCKET",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CANDLE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CARPET",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KETTLE",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MIRROR",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PILLOW",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BLANKET",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CURTAIN",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CUSHION",
+      "emoji": "🏠",
+      "category": "Household Items",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BAY",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DEW",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FOG",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ICE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOG",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MUD",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SEA",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SKY",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SUN",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAVE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLAY",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CLIFF",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLOUD",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COAST",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CREEK",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DUNE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FERN",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FIELD",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FLORA",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FOREST",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GRASS",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GROVE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HILL",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JUNGLE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LAKE",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LEAF",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MOSS",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OASIS",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OCEAN",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "POND",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RAIN",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "REEF",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RIVER",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROCK",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROOT",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SAND",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SEED",
+      "emoji": "🌿",
+      "category": "Nature",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GALE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HAIL",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HAZE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HEAT",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MIST",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SNOW",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WIND",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CALM",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "COLD",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COOL",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DAMP",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DRY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FROST",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GUST",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HUMID",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RAINY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SLEET",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SMOG",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SNOWY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "STORM",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SUNNY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WARM",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WINDY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BREEZE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CHILLY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLOUDY",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DRIZZLE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FLOOD",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FREEZE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DROUGHT",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CYCLONE",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MONSOON",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RAINBOW",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A1"
+    },
+    {
+      "word": "THUNDER",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TORNADO",
+      "emoji": "🌤️",
+      "category": "Weather",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BUS",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAB",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAR",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JET",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "VAN",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BIKE",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOAT",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CART",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RAFT",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SHIP",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SLED",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TAXI",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TRAM",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CANOE",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FERRY",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "KAYAK",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LORRY",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "METRO",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MOPED",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PLANE",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TRAIN",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TRUCK",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "YACHT",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BARGE",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BUGGY",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GLIDER",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ROCKET",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SCOOTER",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SUBWAY",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TANKER",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TRACTOR",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BICYCLE",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SAILBOAT",
+      "emoji": "🚗",
+      "category": "Transport",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHEF",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COOK",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HOST",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MAID",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MONK",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B2"
+    },
+    {
+      "word": "NURSE",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PILOT",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ACTOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BAKER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CLERK",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "JUDGE",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MAYOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MINER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "POET",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ARTIST",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "AUTHOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BARBER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BUTCHER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DANCER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DENTIST",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DOCTOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DRIVER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FARMER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GROCER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GUARD",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LAWYER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PLUMBER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "POTTER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RANGER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SAILOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SINGER",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TAILOR",
+      "emoji": "👩‍💼",
+      "category": "Professions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GOLF",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JUDO",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "POLO",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SUMO",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SWIM",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "YOGA",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOXER",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHESS",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CYCLE",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DARTS",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DIVER",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FENCING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HOCKEY",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KARATE",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ROWING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "RUGBY",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RUNNER",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SKIING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SOCCER",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SPRINT",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SURFING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TENNIS",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ARCHERY",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CRICKET",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CYCLING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "JOGGING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NETBALL",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SKATING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BOWLING",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BASEBALL",
+      "emoji": "⚽",
+      "category": "Sports",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAP",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HAT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TIE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WIG",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BELT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOOT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COAT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GOWN",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B1"
+    },
+    {
+      "word": "JEAN",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROBE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SHOE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SOCK",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SUIT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "VEST",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BERET",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CLOAK",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B2"
+    },
+    {
+      "word": "DRESS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GLOVE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JEANS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SCARF",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SHIRT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SKIRT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SOCKS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BLOUSE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "HOODIE",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "JACKET",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JUMPER",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MITTENS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PAJAMAS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SANDALS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SWEATER",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TROUSERS",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RAINCOAT",
+      "emoji": "👕",
+      "category": "Clothing",
+      "difficulty": "A2"
+    },
+    {
+      "word": "APP",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BOT",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CPU",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "KEY",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RAM",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SIM",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "USB",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BLOG",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BYTE",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CHIP",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CODE",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DATA",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DISK",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ICON",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LINK",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MENU",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIXEL",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CABLE",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "EMAIL",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FIBER",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LASER",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LOGIN",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MODEM",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PHONE",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROBOT",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROUTER",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SCREEN",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SENSOR",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SERVER",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CAMERA",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DRONE",
+      "emoji": "💻",
+      "category": "Technology",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BAR",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "INN",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PUB",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ZOO",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BANK",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BARN",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CAFE",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CAMP",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CITY",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FARM",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FORT",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HOME",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MALL",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PARK",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PIER",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PORT",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SHOP",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TOWN",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ARENA",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BEACH",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CABIN",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CANAL",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PLAZA",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HOTEL",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HOUSE",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MARKET",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MUSEUM",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "OFFICE",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PALACE",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BRIDGE",
+      "emoji": "📍",
+      "category": "Places",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GLAD",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HURT",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOVE",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SHY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ANGRY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BORED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BRAVE",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EAGER",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HAPPY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JOLLY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LONELY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MOODY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PROUD",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "QUIET",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "UPSET",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "WEARY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B2"
+    },
+    {
+      "word": "AFRAID",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "AMAZED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "AMUSED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ANNOYED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ANXIOUS",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ASHAMED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "EXCITED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FEARFUL",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FURIOUS",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GRATEFUL",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GUILTY",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "B1"
+    },
+    {
+      "word": "JOYFUL",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NERVOUS",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RELAXED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SCARED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WORRIED",
+      "emoji": "😊",
+      "category": "Emotions",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ASK",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BUY",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CRY",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CUT",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DIG",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "EAT",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FLY",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GET",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HOP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HUG",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JOG",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NAP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NOD",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A2"
+    },
+    {
+      "word": "RUN",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BAKE",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BEND",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BITE",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CALL",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CLAP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DRAW",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DROP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FALL",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FIND",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GIVE",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GROW",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HELP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HIDE",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HOLD",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JUMP",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KICK",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KISS",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LAUGH",
+      "emoji": "🏃",
+      "category": "Actions and Verbs",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BIG",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HOT",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOW",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NEW",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "OLD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "RAW",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SAD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "WET",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BALD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BOLD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BUSY",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DARK",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DEEP",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "DULL",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "B1"
+    },
+    {
+      "word": "EASY",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FAIR",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FAST",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FINE",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FLAT",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FREE",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FULL",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GOOD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HARD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "HIGH",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KIND",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LAST",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LATE",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LAZY",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LONG",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOUD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MILD",
+      "emoji": "✨",
+      "category": "Adjectives",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GAS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ION",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LAB",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ACID",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ATOM",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BASE",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CELL",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GENE",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LENS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MASS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MOLE",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "WAVE",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ALLOY",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ENERGY",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FORCE",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "FLUID",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FOCUS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FOSSIL",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "FUNGUS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GRAVITY",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MAGNET",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MATTER",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "METAL",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MOTION",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B1"
+    },
+    {
+      "word": "NUCLEUS",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OXYGEN",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PLASMA",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PROTON",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PULSAR",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "QUARTZ",
+      "emoji": "🔬",
+      "category": "Science",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MARS",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MOON",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NOVA",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "VOID",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "COMET",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "EARTH",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LUNAR",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ORBIT",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "PLUTO",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SOLAR",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "VENUS",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ALIEN",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "COSMOS",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CRATER",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GALAXY",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "JUPITER",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "METEOR",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "NEBULA",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PLANET",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "QUASAR",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SATURN",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "URANUS",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ZENITH",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ECLIPSE",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MERCURY",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "NEPTUNE",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A2"
+    },
+    {
+      "word": "ASTEROID",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ASTRONAUT",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SATELLITE",
+      "emoji": "🚀",
+      "category": "Space",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DAM",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CAPE",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "COVE",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "DALE",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "EAST",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ISLE",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LAND",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PEAK",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B1"
+    },
+    {
+      "word": "POLE",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A2"
+    },
+    {
+      "word": "WEST",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ATLAS",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DELTA",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FJORD",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GULF",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ISLAND",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NORTH",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PLAIN",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SOUTH",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "VALLEY",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DESERT",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CANYON",
+      "emoji": "🌍",
+      "category": "Geography",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BOW",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HORN",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A2"
+    },
+    {
+      "word": "DRUM",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FIFE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GONG",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HARP",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A2"
+    },
+    {
+      "word": "LUTE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OBOE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "PIPE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TUBA",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BANJO",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BONGO",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BUGLE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CELLO",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CHIME",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FLUTE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A2"
+    },
+    {
+      "word": "KAZOO",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LYRE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "ORGAN",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "PIANO",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SITAR",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "VIOLA",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CYMBAL",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FIDDLER",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GUITAR",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A1"
+    },
+    {
+      "word": "MARACA",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "OCARINA",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TAMBOUR",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B2"
+    },
+    {
+      "word": "TRUMPET",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A2"
+    },
+    {
+      "word": "UKULELE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "VIOLIN",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "A1"
+    },
+    {
+      "word": "CLARINET",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SAXOPHONE",
+      "emoji": "🎵",
+      "category": "Musical Instruments",
+      "difficulty": "B1"
+    },
+    {
+      "word": "ANT",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BEE",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BUG",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FLEA",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GNAT",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "GRUB",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MOTH",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TICK",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "WASP",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "APHID",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LOCUST",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BEETLE",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CICADA",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "HORNET",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MANTIS",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MIDGES",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "EARWIG",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "FIREFLY",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "KATYDID",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "LADYBUG",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TERMITE",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "WEEVIL",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "MOSQUITO",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BUTTERFLY",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COCKROACH",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DRAGONFLY",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "MAYFLY",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SILKWORM",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BUMBLEBEE",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CATERPILLAR",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "GRASSHOPPER",
+      "emoji": "🦋",
+      "category": "Insects",
+      "difficulty": "A2"
+    },
+    {
+      "word": "BAG",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LID",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TAG",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TIP",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "TOY",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "BILL",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COIN",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "COMB",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CORD",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "B1"
+    },
+    {
+      "word": "DOOR",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "FAN",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "GIFT",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "IDEA",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ITEM",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "JOKE",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "KNOT",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LIST",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "LOCK",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "MAIL",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NAME",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "NEWS",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "PLAN",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "ROPE",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A2"
+    },
+    {
+      "word": "SIGN",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "SIZE",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "TIME",
+      "emoji": "💡",
+      "category": "Everyday Vocabulary",
+      "difficulty": "A1"
+    },
+    {
+      "word": "JAGUAR",
+      "emoji": "🐆",
+      "category": "Animals",
+      "difficulty": "A2"
+    },
+    {
+      "word": "CHEETAH",
+      "emoji": "🐆",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LEOPARD",
+      "emoji": "🐆",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "BABOON",
+      "emoji": "🐒",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "GORILLA",
+      "emoji": "🦍",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "RACCOON",
+      "emoji": "🦝",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "HEDGEHOG",
+      "emoji": "🦔",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SQUIRREL",
+      "emoji": "🐿️",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "KANGAROO",
+      "emoji": "🦘",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SLOTH",
+      "emoji": "🦥",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "BAT",
+      "emoji": "🦇",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "CROCODILE",
+      "emoji": "🐊",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "IGUANA",
+      "emoji": "🦎",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "WALRUS",
+      "emoji": "🐋",
+      "category": "Animals",
+      "difficulty": "B2"
+    },
+    {
+      "word": "SEAL",
+      "emoji": "🦭",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "CRAB",
+      "emoji": "🦀",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "LOBSTER",
+      "emoji": "🦞",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SHRIMP",
+      "emoji": "🦐",
+      "category": "Animals",
+      "difficulty": "B1"
+    },
+    {
+      "word": "SQUID",
+      "emoji": "🦑",
+      "category": "Animals",
+      "difficulty": "B1"
+    }
+  ]
+}

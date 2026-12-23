@@ -2607,9 +2607,10 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
     return (
       <div
         data-testid="shorts-section-stepper"
-        className="w-full max-w-[720px] mx-auto px-3 sm:px-0 mb-3 overflow-x-auto no-scrollbar"
+        style={{ marginInline: 'auto' }}
+        className="w-full max-w-[1120px] mx-auto px-3 sm:px-6 mb-4 overflow-x-auto no-scrollbar"
       >
-        <div className="inline-flex sm:flex items-center gap-1.5 min-w-max sm:min-w-0 sm:flex-wrap py-1">
+        <div className="inline-flex sm:flex sm:justify-center items-center gap-1.5 min-w-max sm:min-w-0 sm:flex-wrap py-1">
           {steps.map((s) => {
             const idx = stageSequence.indexOf(s);
             const isActive = s === currentStage;
@@ -2702,7 +2703,8 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
     return (
       <div
         data-testid="shorts-intro-stage"
-        className="w-full max-w-2xl mx-auto py-2 sm:py-4 animate-in fade-in duration-300 select-none"
+        style={{ marginInline: 'auto' }}
+        className="w-full max-w-[1120px] mx-auto px-3 sm:px-6 py-2 sm:py-4 animate-in fade-in duration-300 select-none box-border"
       >
         <div className="relative rounded-3xl overflow-hidden border border-sky-500/25 bg-[#071529] shadow-2xl">
           {/* Cover / Thumbnail Artwork with Dark Readability Overlay */}
@@ -2800,7 +2802,8 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
     return (
       <div
         data-testid="shorts-vocabulary-stage"
-        className="w-full max-w-[780px] mx-auto px-3 sm:px-0 py-3 space-y-4 animate-in fade-in duration-300 box-border"
+        style={{ marginInline: 'auto' }}
+        className="w-full max-w-[1120px] mx-auto px-3 sm:px-6 py-3 space-y-4 animate-in fade-in duration-300 box-border"
       >
         {renderSectionStepper('vocabulary')}
 
@@ -3141,12 +3144,13 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
   // ==========================================================================
   if (stage === 'read') {
     return (
-      <div className="w-full m-0 p-0">
+      <div className="w-full p-0 sm:px-6 box-border">
         {renderSectionStepper('read')}
 
         <div
           data-testid="shorts-reading-stage"
-          className="w-full max-w-full sm:max-w-[720px] sm:mx-auto m-0 p-0 box-border bg-white sm:rounded-3xl sm:border sm:border-sky-500/25 sm:shadow-xl sm:overflow-hidden"
+          style={{ marginInline: 'auto' }}
+          className="w-full max-w-full sm:max-w-[1120px] sm:mx-auto p-0 box-border bg-white sm:rounded-3xl sm:border sm:border-sky-500/25 sm:shadow-xl sm:overflow-hidden"
         >
           {/* Naturally Scrolling Reading Header: Lesson Title + Background Image + Dark Overlay (non-sticky) */}
           <div
@@ -3290,7 +3294,8 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
     return (
       <div
         data-testid="shorts-challenge-stage"
-        className="w-full max-w-2xl mx-auto px-4 sm:px-0 space-y-4 py-3 animate-in fade-in duration-300 box-border"
+        style={{ marginInline: 'auto' }}
+        className="w-full max-w-[1120px] mx-auto px-4 sm:px-6 space-y-4 py-3 animate-in fade-in duration-300 box-border"
       >
         {renderSectionStepper('challenge')}
 
@@ -3382,7 +3387,8 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
     return (
       <div
         data-testid="shorts-course-completion-page"
-        className="max-w-2xl mx-auto w-full px-4 sm:px-0 py-3 animate-in zoom-in-95 duration-300 box-border"
+        style={{ marginInline: 'auto' }}
+        className="w-full max-w-[1120px] mx-auto px-4 sm:px-6 py-3 animate-in zoom-in-95 duration-300 box-border"
       >
         <div className="relative w-full rounded-3xl bg-gradient-to-b from-[#071936] via-[#07162c] to-[#040d1a] border border-amber-400/40 shadow-[0_24px_70px_rgba(251,191,36,0.22)] overflow-hidden text-white p-6 sm:p-9 space-y-6">
           <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-amber-400/20 blur-3xl" />
@@ -3475,7 +3481,10 @@ export const LearnWithShortsStudentPlayer: React.FC<LearnWithShortsStudentPlayer
   // ==========================================================================
   const hasIncorrectAnswers = correctAnswersCount < totalQuestions;
   return (
-    <div className="max-w-lg mx-auto w-full px-4 sm:px-0 py-3 animate-in zoom-in-95 duration-300 box-border">
+    <div
+      style={{ marginInline: 'auto' }}
+      className="w-full max-w-[760px] mx-auto px-4 sm:px-6 py-3 animate-in zoom-in-95 duration-300 box-border"
+    >
       {renderSectionStepper('reward')}
       <div
         data-testid="shorts-reward-screen"

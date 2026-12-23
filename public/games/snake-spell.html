@@ -768,8 +768,38 @@ document.addEventListener('touchend',()=>{tp=null});
 
 loadCfg();colors();buildOrbs();reset();requestAnimationFrame(frame);
 
+/* Built-in 1,000-word vocabulary library loader */
+let builtinVocabCache=null;
+async function loadBuiltinVocab(){
+  if(builtinVocabCache)return builtinVocabCache;
+  try{
+    const resp=await fetch('/games/data/snake-spell-vocabulary.json');
+    if(!resp.ok)return [];
+    const data=await resp.json();
+    builtinVocabCache=Array.isArray(data&&data.words)?data.words:[];
+    return builtinVocabCache;
+  }catch(e){
+    return [];
+  }
+}
+function shuffleArray(arr){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+function filterBuiltinWords(allWords,cats,diffs){
+  const catSet=Array.isArray(cats)&&cats.length?new Set(cats):null;
+  const diffSet=Array.isArray(diffs)&&diffs.length?new Set(diffs):null;
+  const out=allWords.filter(item=>{
+    if(catSet&&!catSet.has(item.category))return false;
+    if(diffSet&&!diffSet.has(item.difficulty))return false;
+    return true;
+  });
+  return out.length?out:allWords;
+}
+
 /* EdTechra integration bridge */
-window.addEventListener('message',ev=>{
+window.addEventListener('message',async ev=>{
   const msg=ev.data;
   if(!msg||msg.type!=='EDTECHRA_INIT_GAME')return;
   const p=msg.payload&&typeof msg.payload==='object'?msg.payload:msg;
@@ -781,17 +811,38 @@ window.addEventListener('message',ev=>{
   edtechraBridge.maxPoints=Math.max(1,Number(p.maxPoints)||100);
   edtechraBridge.reported=false;
 
+  const vocabMode=c.vocabularyMode||((Array.isArray(c.words)&&c.words.length)?'custom':'default');
+  const wordsPerRound=Math.max(5,Math.min(50,Number(c.wordsPerRound)||10));
   const incomingWords=[];
   const seen={};
-  (Array.isArray(c.words)?c.words:[]).forEach(item=>{
-    const rawW=typeof item==='string'?item:(item.word||item.w||'');
-    const rawH=typeof item==='string'?'':(item.hint||item.h||'').trim();
-    const cleaned=[...String(rawW)].filter(ch=>/\p{L}/u.test(ch)).join('').toLocaleUpperCase();
-    if(cleaned.length>=3&&cleaned.length<=12&&!seen[cleaned]){
-      seen[cleaned]=1;
-      incomingWords.push({w:cleaned,h:rawH});
+
+  if(vocabMode==='custom'||vocabMode==='combined'){
+    (Array.isArray(c.words)?c.words:[]).forEach(item=>{
+      const rawW=typeof item==='string'?item:(item.word||item.w||'');
+      const rawH=typeof item==='string'?'':(item.hint||item.h||'').trim();
+      const cleaned=[...String(rawW)].filter(ch=>/\p{L}/u.test(ch)).join('').toLocaleUpperCase();
+      if(cleaned.length>=3&&cleaned.length<=12&&!seen[cleaned]){
+        seen[cleaned]=1;
+        incomingWords.push({w:cleaned,h:rawH,cat:item.category||'',diff:item.difficulty||''});
+      }
+    });
+  }
+
+  if(vocabMode==='default'||vocabMode==='combined'||!incomingWords.length){
+    const allBuiltin=await loadBuiltinVocab();
+    const filtered=filterBuiltinWords(allBuiltin,c.selectedCategories,c.selectedDifficulties);
+    const pool=shuffleArray(filtered);
+    const needed=vocabMode==='default'?wordsPerRound:Math.max(0,wordsPerRound-incomingWords.length);
+    for(let i=0;i<pool.length&&incomingWords.length<(vocabMode==='combined'?Math.max(wordsPerRound,incomingWords.length+needed):wordsPerRound);i++){
+      const bw=pool[i];
+      const cleaned=String(bw.word||'').toUpperCase().replace(/[^A-Z]/g,'');
+      if(cleaned.length>=3&&cleaned.length<=12&&!seen[cleaned]){
+        seen[cleaned]=1;
+        incomingWords.push({w:cleaned,h:bw.emoji||'',cat:bw.category||'',diff:bw.difficulty||''});
+      }
     }
-  });
+  }
+
   if(!incomingWords.length)return;
 
   cfg={
@@ -809,6 +860,12 @@ window.addEventListener('message',ev=>{
   reset();
   const levelSubtitle=edtechraBridge.levelTitle?'Level '+edtechraBridge.levelNumber+' · '+edtechraBridge.levelTitle:'Ready to Spell?';
   overlay(levelSubtitle,'Spell '+incomingWords.length+' '+(incomingWords.length===1?'word':'words')+' to complete this challenge.','Play Now',[]);
+});
+loadBuiltinVocab().then(all=>{
+  if(all.length&&!edtechraBridge.active&&(!localStorage.getItem('ss_cfg'))){
+    cfg.words=shuffleArray(all).slice(0,12).map(bw=>({w:bw.word,h:bw.emoji||'',cat:bw.category||'',diff:bw.difficulty||''}));
+    mkPool();reset();
+  }
 });
 window.parent.postMessage({type:'EDTECHRA_GAME_READY',gameId:'snake-spell'},'*');
 </script>

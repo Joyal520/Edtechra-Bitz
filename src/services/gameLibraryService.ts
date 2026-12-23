@@ -1625,6 +1625,53 @@ class GameLibraryService {
     }
   }
 
+  async getCampaignClassHistory(
+    classroomId: string,
+    gameId: GameId
+  ): Promise<{
+    data?: {
+      classroomId: string;
+      gameId: string;
+      totalLevels: number;
+      defaultBatchSize: number;
+      assignedCount: number;
+      remainingLevels: number;
+      completedLevelsCount: number;
+      mergedRanges: Array<{ start: number; end: number }>;
+      previouslyAssignedText: string;
+      nextAvailableLevel: number | null;
+      nextRecommendedRange: { start: number; end: number } | null;
+      history: Array<{
+        assignmentId: string;
+        title: string;
+        classroomId: string;
+        startLevel: number;
+        endLevel: number;
+        assignedAt: string;
+        status: string;
+        submissionsCount: number;
+        completedCount: number;
+      }>;
+    };
+    error?: string;
+  }> {
+    try {
+      const qs = new URLSearchParams({ classroomId, gameId, _t: String(Date.now()) });
+      const res = await authenticatedFetch(`/api/games/campaign/class-history?${qs.toString()}`, {
+        method: 'GET',
+        cache: 'no-store'
+      });
+      const parsed = await this.parseApiResponseSafe(res, 'Failed to load class level history.');
+      const json = parsed.data;
+      if (!parsed.ok || !json?.success) {
+        return { error: json?.error || parsed.errorMessage || 'Failed to load class level history.' };
+      }
+      return { data: json };
+    } catch (err: any) {
+      return { error: err?.message || 'Failed to load class level history.' };
+    }
+  }
+
   async getCampaignAnalytics(assignmentId: string): Promise<{ data?: CampaignAnalyticsData; error?: string }> {
     try {
       const res = await authenticatedFetch(`/api/games/campaign/analytics?assignmentId=${encodeURIComponent(assignmentId)}&_t=${Date.now()}`, {

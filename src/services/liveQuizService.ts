@@ -1088,17 +1088,32 @@ class LiveQuizService {
     if (session.status === 'finished' || (session.status as string) === 'completed') return 'completed';
     if (session.status === 'draft') return 'draft';
 
-    // Staleness guard: sessions created > 2 hours ago without activity are considered completed/expired
-    if (session.created_at) {
-      const ageMs = Date.now() - new Date(session.created_at).getTime();
-      if (ageMs > 2 * 60 * 60 * 1000) {
-        return 'completed';
+    // Schedule-aware staleness guard:
+    // NEVER expire a future scheduled quiz based on created_at!
+    const nowMs = Date.now();
+    const scheduledRaw = (session as any).scheduled_start_at || session.started_at;
+    const scheduledMs = scheduledRaw ? new Date(scheduledRaw).getTime() : NaN;
+    const expiresMs = session.expires_at ? new Date(session.expires_at).getTime() : NaN;
+    const isFutureScheduled = !Number.isNaN(scheduledMs) && scheduledMs > nowMs;
+
+    if (!isFutureScheduled) {
+      if (!Number.isNaN(expiresMs)) {
+        if (nowMs > expiresMs + 30 * 60 * 1000) {
+          return 'completed';
+        }
+      } else {
+        const refMs = !Number.isNaN(scheduledMs)
+          ? scheduledMs
+          : (session.created_at ? new Date(session.created_at).getTime() : NaN);
+        if (!Number.isNaN(refMs) && nowMs - refMs > 2 * 60 * 60 * 1000) {
+          return 'completed';
+        }
       }
     }
 
-    if (session.status === 'lobby') {
-      if (session.started_at) {
-        return 'scheduled';
+    if (session.status === 'lobby' || (session.status as string) === 'scheduled') {
+      if (scheduledRaw) {
+        return isFutureScheduled ? 'scheduled' : 'live';
       }
       return 'lobby';
     }
@@ -1660,9 +1675,19 @@ class LiveQuizService {
 
       if (error || !data) return null;
 
-      // Staleness check: if created > 2 hours ago, auto-expire in DB and return null
-      const ageMs = Date.now() - new Date(data.created_at).getTime();
-      if (ageMs > 2 * 60 * 60 * 1000) {
+      // Schedule-aware staleness check: NEVER auto-expire a future scheduled quiz based on created_at!
+      const nowMs = Date.now();
+      const scheduledTime = data.scheduled_start_at || data.started_at;
+      const scheduledMs = scheduledTime ? new Date(scheduledTime).getTime() : NaN;
+      const expiresMs = data.expires_at ? new Date(data.expires_at).getTime() : NaN;
+      const isFutureScheduled = !Number.isNaN(scheduledMs) && scheduledMs > nowMs;
+      const refMs = !Number.isNaN(scheduledMs) ? scheduledMs : new Date(data.created_at).getTime();
+      const isStale = !isFutureScheduled && (
+        !Number.isNaN(expiresMs)
+          ? nowMs > expiresMs + 30 * 60 * 1000
+          : (nowMs - refMs > 2 * 60 * 60 * 1000)
+      );
+      if (isStale) {
         supabase
           .from('live_quiz_sessions')
           .update({ status: 'finished', ended_at: new Date().toISOString() })
@@ -1677,9 +1702,8 @@ class LiveQuizService {
       }
 
       // If scheduled time has arrived, trigger auto-reconciliation
-      // Note: scheduled sessions are stored with status = 'lobby' and started_at = future time
-      const scheduledTime = data.scheduled_start_at || data.started_at;
-      if (scheduledTime && new Date(scheduledTime).getTime() <= Date.now()
+      // Note: scheduled sessions are stored with status = 'lobby' or 'scheduled' and started_at = future time
+      if (scheduledTime && !Number.isNaN(scheduledMs) && scheduledMs <= nowMs
           && (data.status === 'scheduled' || data.status === 'lobby')) {
         const reconciled = await this.reconcileScheduledSession(data.id, classroomId);
         if (reconciled) return reconciled;

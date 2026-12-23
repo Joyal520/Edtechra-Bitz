@@ -39,6 +39,51 @@ interface Props {
   onOpenAssignModal?: () => void;
 }
 
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}(T00:00:00(\.\d+)?Z)?$/;
+
+/**
+ * Determines whether a classroom course assignment has expired relative to the
+ * authoritative server time (or current client time) in the course's timezone
+ * (defaulting to Asia/Colombo).
+ *
+ * - No due_date => never expires (false)
+ * - Date-only due_date (YYYY-MM-DD / midnight UTC) => visible through the end
+ *   of that calendar day in `timeZone`, expired starting the next day.
+ * - Timestamped due_date => visible until that exact instant (`nowMs > dueMs`).
+ */
+export function isCourseAssignmentExpired(
+  item: CourseClassroomAssignment,
+  fallbackNow: Date | number = new Date()
+): boolean {
+  const cfg = (item as any)?.resolved_config || {};
+  const dueDateRaw =
+    cfg.due_date ?? item.due_date ?? item.settings?.due_date ?? null;
+  if (!dueDateRaw) return false;
+
+  const rawStr = String(dueDateRaw).trim();
+  if (!rawStr) return false;
+
+  const timeZone =
+    cfg.course_timezone ||
+    item.unlock_configuration?.course_timezone ||
+    item.settings?.course_timezone ||
+    'Asia/Colombo';
+
+  const nowInput = (item as any)?.server_time || fallbackNow;
+  const nowMs = new Date(nowInput).getTime();
+  if (Number.isNaN(nowMs)) return false;
+
+  if (DATE_ONLY_REGEX.test(rawStr)) {
+    const dueYmd = rawStr.slice(0, 10);
+    const todayYmd = getDateStringInTimezone(nowMs, timeZone);
+    return ymdToUtcMs(todayYmd) > ymdToUtcMs(dueYmd);
+  }
+
+  const dueMs = new Date(rawStr).getTime();
+  if (Number.isNaN(dueMs)) return false;
+  return nowMs > dueMs;
+}
+
 export const ClassroomCoursesSection: React.FC<Props> = ({
   classroomId,
   classroom: _classroom,
@@ -50,12 +95,19 @@ export const ClassroomCoursesSection: React.FC<Props> = ({
   onOpenAssignModal
 }) => {
   const navigate = useNavigate();
+  const nowTs = Date.now();
+
+  // For students, automatically hide expired courses without modifying any DB records.
+  // Teachers retain visibility so they can review or extend historical assignments.
+  const visibleCourses = isTeacher
+    ? courses
+    : courses.filter((item) => !isCourseAssignmentExpired(item, nowTs));
 
   // Sort courses according to pedagogical priority:
   // 1. In progress (started but not completed)
   // 2. New (untouched, progress = 0)
   // 3. Completed (progress = 100)
-  const sortedCourses = [...courses].sort((a, b) => {
+  const sortedCourses = [...visibleCourses].sort((a, b) => {
     const progA = a.enrollment?.progress_percent || 0;
     const progB = b.enrollment?.progress_percent || 0;
 
@@ -82,7 +134,7 @@ export const ClassroomCoursesSection: React.FC<Props> = ({
               Courses for This Class
             </h2>
             <span className="text-[11px] font-bold text-sky-800 bg-sky-50 border border-sky-200/80 px-2.5 py-0.5 rounded-full">
-              {courses.length} Active Course{courses.length === 1 ? '' : 's'}
+              {visibleCourses.length} Active Course{visibleCourses.length === 1 ? '' : 's'}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 font-medium">
@@ -254,7 +306,7 @@ export const ClassroomCoursesSection: React.FC<Props> = ({
             const availLabel = availYmd ? formatUnlockDateLabel(availYmd) : null;
 
             const dueYmd = dueDateRaw ? getDateStringInTimezone(dueDateRaw, timeZone) : null;
-            const isPastDue = Boolean(dueYmd && !isCompleted && todayMs > ymdToUtcMs(dueYmd));
+            const isPastDue = isCourseAssignmentExpired(item, nowTs);
             const dueLabel = dueYmd ? formatUnlockDateLabel(dueYmd) : null;
 
             const handleCardClick = () => {

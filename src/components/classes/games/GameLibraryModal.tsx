@@ -189,8 +189,9 @@ function sanitizeLevelConfig(
     }
     case 'snake-spell': {
       const c = cfg as SnakeSpellConfig;
+      const vocabularyMode = c.vocabularyMode || 'default';
       const seen = new Set<string>();
-      const cleanWords: { word: string; hint: string }[] = [];
+      const cleanWords: { word: string; hint: string; category?: string; difficulty?: 'A1' | 'A2' | 'B1' | 'B2' }[] = [];
       for (const item of c.words || []) {
         const cleaned = [...String(item.word || '')]
           .filter((ch) => /\p{L}/u.test(ch))
@@ -199,17 +200,26 @@ function sanitizeLevelConfig(
         if (cleaned.length < 3 || cleaned.length > 12) continue;
         if (seen.has(cleaned)) continue;
         seen.add(cleaned);
-        cleanWords.push({ word: cleaned, hint: (item.hint || '').trim() });
+        cleanWords.push({
+          word: cleaned,
+          hint: (item.hint || '').trim(),
+          ...(item.category ? { category: item.category } : {}),
+          ...(item.difficulty ? { difficulty: item.difficulty } : {})
+        });
       }
-      if (cleanWords.length === 0) {
+      if (vocabularyMode === 'custom' && cleanWords.length === 0) {
         return {
-          error: `${levelLabel}: Please enter at least 1 valid word (3 to 12 letters each).`
+          error: `${levelLabel}: Please enter at least 1 valid custom word (3 to 12 letters each), or switch to Default 1,000 Words / Combined.`
         };
       }
       return {
         config: {
           title: (c.title || '').trim() || 'Snake Spell',
           words: cleanWords,
+          vocabularyMode,
+          selectedCategories: Array.isArray(c.selectedCategories) ? c.selectedCategories : [],
+          selectedDifficulties: Array.isArray(c.selectedDifficulties) ? c.selectedDifficulties : [],
+          wordsPerRound: Math.max(5, Math.min(50, Number(c.wordsPerRound) || 10)),
           missingLetters: ([0, 1, 2, 3].includes(Number(c.missingLetters))
             ? Number(c.missingLetters)
             : 0) as 0 | 1 | 2 | 3,
@@ -368,6 +378,29 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
   const [campaignReleaseEnd, setCampaignReleaseEnd] = useState<number>(10);
   const [campaignPointsPerLevel, setCampaignPointsPerLevel] = useState<number>(10);
   const [campaignAllowedDiffs, setCampaignAllowedDiffs] = useState<Array<'easy' | 'intermediate' | 'hard'>>(['easy']);
+  const [campaignHistory, setCampaignHistory] = useState<{
+    totalLevels: number;
+    defaultBatchSize: number;
+    assignedCount: number;
+    remainingLevels: number;
+    completedLevelsCount: number;
+    previouslyAssignedText: string;
+    nextAvailableLevel: number | null;
+    nextRecommendedRange: { start: number; end: number } | null;
+    history: Array<{
+      assignmentId: string;
+      title: string;
+      classroomId: string;
+      startLevel: number;
+      endLevel: number;
+      assignedAt: string;
+      status: string;
+      submissionsCount: number;
+      completedCount: number;
+    }>;
+  } | null>(null);
+  const [loadingCampaignHistory, setLoadingCampaignHistory] = useState(false);
+  const [showCampaignHistoryList, setShowCampaignHistoryList] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -458,6 +491,33 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
       active = false;
     };
   }, [isOpen, isTeacher, step, targetClassroomId]);
+
+  useEffect(() => {
+    const item = getGameCatalogItem(selectedGameId);
+    if (!isOpen || !isTeacher || step !== 'assign' || !item.isCampaignGame || !targetClassroomId) {
+      setCampaignHistory(null);
+      return;
+    }
+    let active = true;
+    setLoadingCampaignHistory(true);
+    setShowCampaignHistoryList(false);
+    gameLibraryService.getCampaignClassHistory(targetClassroomId, selectedGameId).then((res) => {
+      if (!active) return;
+      setLoadingCampaignHistory(false);
+      if (res.data) {
+        setCampaignHistory(res.data);
+        if (res.data.nextRecommendedRange) {
+          setCampaignReleaseStart(res.data.nextRecommendedRange.start);
+          setCampaignReleaseEnd(res.data.nextRecommendedRange.end);
+        }
+      } else {
+        setCampaignHistory(null);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, isTeacher, step, targetClassroomId, selectedGameId]);
 
   if (!isOpen) return null;
 
@@ -623,6 +683,8 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
     if (!validLevels) return;
     const titleToSave = gameTitle.trim() || `${getGameCatalogItem(selectedGameId).name} Challenge`;
     setSavingLibrary(true);
+    setConfigError(null);
+    setPublishError(null);
     setLibrarySaveMessage(null);
     const saved = await gameLibraryService.saveGameToLibrary({
       id: editingLibraryId || undefined,
@@ -634,7 +696,9 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
     });
     setSavingLibrary(false);
     if (saved.error || !saved.data) {
-      setConfigError(saved.error || 'Failed to save game to library.');
+      const msg = saved.error || 'Failed to save game to library.';
+      setConfigError(msg);
+      if (step === 'assign') setPublishError(msg);
       return;
     }
     setEditingLibraryId(saved.data.id);
@@ -684,11 +748,16 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
         unlockMode,
         dailyLimit
       });
-      if (libResult.data) {
-        savedLibId = libResult.data.id;
-        setEditingLibraryId(libResult.data.id);
-        onSavedToLibrary?.(libResult.data);
+      if (libResult.error || !libResult.data) {
+        setPublishing(false);
+        setPublishError(
+          `Could not save game to your Game Library: ${libResult.error || 'Unknown error'}. Please try again.`
+        );
+        return;
       }
+      savedLibId = libResult.data.id;
+      setEditingLibraryId(libResult.data.id);
+      onSavedToLibrary?.(libResult.data);
     }
 
     const dueIso = dueDate ? new Date(dueDate).toISOString() : null;
@@ -1058,6 +1127,105 @@ export const GameLibraryModal: React.FC<GameLibraryModalProps> = ({
                       />
                     </div>
                   </div>
+
+                  {/* Intelligent Level Assignment Progression Panel */}
+                  {loadingCampaignHistory ? (
+                    <div className="pt-2 flex items-center gap-2 text-xs font-semibold text-sky-700">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      Checking previously assigned levels for this classroom...
+                    </div>
+                  ) : campaignHistory ? (
+                    <div className="mt-2 p-3.5 rounded-xl bg-white/90 border border-sky-200 space-y-2.5">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                        <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                          <div className="font-bold text-slate-500 uppercase text-[10px]">Previously Assigned</div>
+                          <div className="font-black text-slate-900 mt-0.5 truncate" title={campaignHistory.previouslyAssignedText}>
+                            {campaignHistory.previouslyAssignedText}
+                          </div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-sky-50 border border-sky-200">
+                          <div className="font-bold text-sky-700 uppercase text-[10px]">Next Recommended</div>
+                          <div className="font-black text-sky-950 mt-0.5">
+                            {campaignHistory.nextRecommendedRange
+                              ? `Levels ${campaignHistory.nextRecommendedRange.start}–${campaignHistory.nextRecommendedRange.end}`
+                              : 'All Assigned'}
+                          </div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                          <div className="font-bold text-emerald-700 uppercase text-[10px]">Completed by Students</div>
+                          <div className="font-black text-emerald-950 mt-0.5">
+                            {campaignHistory.completedLevelsCount.toLocaleString()} levels
+                          </div>
+                        </div>
+                        <div className="p-2 rounded-lg bg-amber-50 border border-amber-200">
+                          <div className="font-bold text-amber-700 uppercase text-[10px]">Remaining</div>
+                          <div className="font-black text-amber-950 mt-0.5">
+                            {campaignHistory.remainingLevels.toLocaleString()} / {campaignHistory.totalLevels.toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {campaignHistory.nextRecommendedRange && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCampaignReleaseStart(campaignHistory.nextRecommendedRange!.start);
+                                setCampaignReleaseEnd(campaignHistory.nextRecommendedRange!.end);
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition cursor-pointer"
+                            >
+                              Assign Next {campaignHistory.defaultBatchSize} Levels ({campaignHistory.nextRecommendedRange.start}–{campaignHistory.nextRecommendedRange.end})
+                            </button>
+                          )}
+                          {campaignHistory.nextAvailableLevel !== null && (
+                            <span className="text-[11px] font-bold text-slate-600">
+                              Next available level: <strong className="text-sky-700">{campaignHistory.nextAvailableLevel}</strong>
+                            </span>
+                          )}
+                        </div>
+                        {campaignHistory.history.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setShowCampaignHistoryList((v) => !v)}
+                            className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer"
+                          >
+                            {showCampaignHistoryList ? 'Hide' : 'View'} Assignment History ({campaignHistory.history.length})
+                          </button>
+                        )}
+                      </div>
+
+                      {showCampaignHistoryList && campaignHistory.history.length > 0 && (
+                        <div className="border border-slate-200 rounded-lg overflow-hidden max-h-40 overflow-y-auto">
+                          <table className="w-full text-left text-[11px]">
+                            <thead className="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
+                              <tr>
+                                <th className="py-1.5 px-2.5">Range</th>
+                                <th className="py-1.5 px-2.5">Assigned Date</th>
+                                <th className="py-1.5 px-2.5 text-right">Completed</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {campaignHistory.history.map((h) => (
+                                <tr key={h.assignmentId}>
+                                  <td className="py-1.5 px-2.5 font-extrabold text-slate-800">
+                                    Levels {h.startLevel}–{h.endLevel}
+                                  </td>
+                                  <td className="py-1.5 px-2.5 text-slate-600">
+                                    {new Date(h.assignedAt).toLocaleDateString()}
+                                  </td>
+                                  <td className="py-1.5 px-2.5 text-right font-bold text-emerald-700">
+                                    {h.completedCount}/{h.submissionsCount}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
               )}
 

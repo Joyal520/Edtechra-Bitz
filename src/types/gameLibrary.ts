@@ -165,14 +165,22 @@ export interface LuminaWordsConfig {
   puzzles?: LuminaPuzzleDefinition[];
 }
 
+export type SnakeSpellDifficulty = 'A1' | 'A2' | 'B1' | 'B2';
+
 export interface SnakeSpellWordItem {
   word: string;
   hint?: string;
+  category?: string;
+  difficulty?: SnakeSpellDifficulty;
 }
 
 export interface SnakeSpellConfig {
   title?: string;
   words: SnakeSpellWordItem[];
+  vocabularyMode?: 'default' | 'custom' | 'combined';
+  selectedCategories?: string[];
+  selectedDifficulties?: SnakeSpellDifficulty[];
+  wordsPerRound?: number;
   missingLetters?: 0 | 1 | 2 | 3;
   lives?: 3 | 5 | 8;
   speed?: 0.8 | 1 | 1.25;
