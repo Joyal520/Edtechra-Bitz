@@ -32,6 +32,8 @@ const PriorityAppViewerPage = lazy(() => import('@/pages/library/PriorityAppView
 const PresentationViewerPage = lazy(() => import('@/pages/library/PresentationViewerPage').then(m => ({ default: m.PresentationViewerPage })));
 const MobileControllerPage = lazy(() => import('@/pages/library/MobileControllerPage').then(m => ({ default: m.MobileControllerPage })));
 const AdminLibraryPage = lazy(() => import('@/pages/admin/AdminLibraryPage').then(m => ({ default: m.AdminLibraryPage })));
+const ExplorePage = lazy(() => import('@/pages/ExplorePage').then(m => ({ default: m.ExplorePage })));
+const KnowledgeBitzDetailPage = lazy(() => import('@/pages/KnowledgeBitzDetailPage').then(m => ({ default: m.KnowledgeBitzDetailPage })));
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -41,6 +43,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="/champions/certificate" element={<SharedChampionsCertificatePage />} />
         <Route path="/" element={<AppLayout />}>
           <Route index element={<HomePage />} />
+          <Route path="explore" element={<ExplorePage />} />
+          <Route path="explore/knowledge-bitz" element={<ExplorePage />} />
+          <Route path="explore/knowledge-bitz/:factId" element={<KnowledgeBitzDetailPage />} />
           <Route path="classes" element={<ClassesPage />} />
           <Route path="courses" element={<CoursesPage />} />
           <Route path="courses/:courseId" element={<CoursesPage />} />

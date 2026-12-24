@@ -33,6 +33,7 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
 
   const isHomePage = location.pathname === '/';
+  const isExplorePage = location.pathname.startsWith('/explore');
   const isClassesPage = location.pathname.startsWith('/classes');
   const isCoursesPage = location.pathname.startsWith('/courses');
   const isLibraryPage = location.pathname.startsWith('/library');
@@ -127,7 +128,7 @@ export const AppLayout: React.FC = () => {
   const initials = (displayName || 'U').slice(0, 2).toUpperCase();
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans selection:bg-[#026fc3] selection:text-white ${isPresentationViewer || isPriorityAppViewer ? 'h-[100dvh] max-h-[100dvh] overflow-hidden bg-slate-950' : isCourseStudioWorkspace ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : isHomePage ? 'h-[100dvh] overflow-hidden bg-[#020813]' : isLiveQuizLobby ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isLiveQuizRoute ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isClassesPage ? 'bg-[#f9f7f1] text-slate-900' : 'bg-[#fbfbf7] text-slate-900'}`}>
+    <div className={`min-h-screen flex flex-col font-sans selection:bg-[#026fc3] selection:text-white ${isPresentationViewer || isPriorityAppViewer ? 'h-[100dvh] max-h-[100dvh] overflow-hidden bg-slate-950' : isCourseStudioWorkspace ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : isHomePage ? 'h-[100dvh] overflow-hidden bg-[#020813]' : isExplorePage ? 'min-h-[100dvh] bg-[#020817] text-white' : isLiveQuizLobby ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isLiveQuizRoute ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isClassesPage ? 'bg-[#f9f7f1] text-slate-900' : 'bg-[#fbfbf7] text-slate-900'}`}>
       
       {/* ========================================================================= */}
       {/* FLOATING NAVIGATION HEADER                                                */}
@@ -137,7 +138,7 @@ export const AppLayout: React.FC = () => {
           <div className={`max-w-5xl mx-auto rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between transition-all ${
             isHomePage
               ? 'bg-[#031528]/85 backdrop-blur-md border border-sky-400/70 shadow-[0_0_25px_rgba(56,189,248,0.35)] text-white'
-              : isClassesPage
+              : isClassesPage || isExplorePage
               ? 'bg-[#071a2f] backdrop-blur-md border border-slate-800 shadow-xl text-white'
               : 'bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs text-slate-900'
           }`}>
