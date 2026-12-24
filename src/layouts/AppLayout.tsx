@@ -155,7 +155,7 @@ export const AppLayout: React.FC = () => {
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover shadow-xs group-hover:scale-105 transition-transform"
             />
             <div className="flex items-center gap-1.5">
-              <span className={`text-base sm:text-lg font-black tracking-tight ${isHomePage || isClassesPage ? 'text-white' : 'text-[#0f233a]'}`}>
+              <span className={`text-base sm:text-lg font-black tracking-tight ${isHomePage || isClassesPage || isExplorePage ? 'text-white' : 'text-[#0f233a]'}`}>
                 EdTechra
               </span>
               {!isHomePage && (
@@ -175,7 +175,7 @@ export const AppLayout: React.FC = () => {
               className={({ isActive }) =>
                 isHomePage
                   ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold px-4 sm:px-5 py-1.5 rounded-full bg-blue-600/30 border border-sky-400 text-white shadow-[0_0_15px_rgba(56,189,248,0.45)] transition-all'
-                  : isClassesPage
+                  : isClassesPage || isExplorePage
                   ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
                   : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
                       isActive
@@ -211,7 +211,7 @@ export const AppLayout: React.FC = () => {
               className={({ isActive }) =>
                 isHomePage
                   ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white/90 hover:text-white transition-all py-1'
-                  : isClassesPage
+                  : isClassesPage || isExplorePage
                   ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
                   : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
                       isActive
@@ -229,7 +229,7 @@ export const AppLayout: React.FC = () => {
               className={({ isActive }) =>
                 isHomePage
                   ? 'flex items-center gap-1.5 text-xs sm:text-sm font-bold text-white/90 hover:text-white transition-all py-1'
-                  : isClassesPage
+                  : isClassesPage || isExplorePage
                   ? `flex items-center gap-1.5 text-xs sm:text-sm font-bold transition-all py-1 ${isActive ? 'text-sky-300 font-black' : 'text-slate-300 hover:text-white'}`
                   : `flex items-center gap-1.5 text-xs sm:text-sm font-extrabold transition-all py-1 relative ${
                       isActive
@@ -288,7 +288,7 @@ export const AppLayout: React.FC = () => {
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className={`flex items-center gap-1.5 sm:gap-2 p-1 pr-2.5 rounded-full transition-all border shadow-2xs group cursor-pointer ${
-                    isHomePage || isClassesPage
+                    isHomePage || isClassesPage || isExplorePage
                       ? 'border-slate-700 bg-slate-900/90 text-white hover:bg-slate-800'
                       : 'border-stone-200/80 bg-white text-[#0f233a] hover:bg-slate-100/90'
                   }`}
