@@ -92,12 +92,12 @@ export const HomePage: React.FC = () => {
             Short videos. Smart lessons.<br className="sm:hidden" /> Real progress.
           </p>
 
-          {/* 4. Dual Primary Action Buttons (Explore -> Classes, Install App -> PWA) */}
+          {/* 4. Dual Primary Action Buttons (Explore -> Knowledge Bitz, Install App -> PWA) */}
           <div className="animate-hero-4 pt-1.5 sm:pt-3 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4 w-full mx-auto">
             
-            {/* Explore CTA Button (Blue) -> Direct to Classes/Classroom */}
+            {/* Explore CTA Button (Blue) -> Direct to Explore / Knowledge Bitz */}
             <Link
-              to="/classes"
+              to="/explore"
               className="w-fit min-w-[150px] sm:min-w-[165px] min-h-[44px] py-2.5 sm:py-3 px-5 sm:px-6 bg-[#026fc3] hover:bg-[#025ea6] text-white rounded-full font-black text-xs sm:text-sm md:text-base flex items-center justify-center gap-2 shadow-sm hover:shadow-md active:scale-95 cta-btn-hover group cursor-pointer transition-all"
             >
               <Compass className="w-4 h-4 stroke-[2.5]" />
