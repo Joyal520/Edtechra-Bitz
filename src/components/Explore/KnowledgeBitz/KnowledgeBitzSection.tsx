@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -6,10 +6,13 @@ import {
   Bookmark,
   ArrowLeft,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
   Compass,
-  Grid2x2,
   Layers,
-  ChevronRight
+  LayoutGrid,
+  Calendar
 } from 'lucide-react';
 import {
   KNOWLEDGE_BITZ_CATEGORIES,
@@ -25,10 +28,24 @@ import { KnowledgeBitzImage } from './KnowledgeBitzImage';
 
 type BrowseView = 'categories' | 'all' | 'saved';
 
+function getTodaysFact(): KnowledgeBitzFact {
+  const now = new Date();
+  const dayOfYear = Math.floor(
+    (now.getTime() - new Date(now.getFullYear(), 0, 0).getTime()) / (1000 * 60 * 60 * 24)
+  );
+  return KNOWLEDGE_BITZ_FACTS[dayOfYear % KNOWLEDGE_BITZ_FACTS.length];
+}
+
+function getCategoryIconPath(categoryId: string): string {
+  return `/assets/knowledge-bitz/categories/icons/${categoryId}.png`;
+}
+
 export const KnowledgeBitzSection: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const browseSectionRef = useRef<HTMLDivElement | null>(null);
+  const categoryMenuRef = useRef<HTMLDivElement | null>(null);
+  const railRef = useRef<HTMLDivElement | null>(null);
 
   const initialCategory = searchParams.get('kbCategory') || '';
   const initialView = (searchParams.get('kbView') as BrowseView) || 'categories';
@@ -39,8 +56,19 @@ export const KnowledgeBitzSection: React.FC = () => {
     initialView === 'all' || initialView === 'saved' ? initialView : 'categories'
   );
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
+  const [isCategoryMenuOpen, setIsCategoryMenuOpen] = useState<boolean>(false);
 
   const { savedIds, savedCount, isSaved, toggleSave } = useSavedKnowledgeBitz();
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (categoryMenuRef.current && !categoryMenuRef.current.contains(e.target as Node)) {
+        setIsCategoryMenuOpen(false);
+      }
+    }
+    if (isCategoryMenuOpen) document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [isCategoryMenuOpen]);
 
   const updateUrl = (nextCategory: string, nextView: BrowseView, nextQuery: string) => {
     const params = new URLSearchParams(searchParams);
@@ -59,12 +87,14 @@ export const KnowledgeBitzSection: React.FC = () => {
   const handleSelectCategory = (categoryId: string) => {
     setSelectedCategoryId(categoryId);
     setActiveView('all');
+    setIsCategoryMenuOpen(false);
     updateUrl(categoryId, 'all', searchQuery);
     browseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const handleSwitchView = (view: BrowseView) => {
     setActiveView(view);
+    setIsCategoryMenuOpen(false);
     if (view === 'categories' || view === 'saved') {
       setSelectedCategoryId('');
       updateUrl('', view, searchQuery);
@@ -82,11 +112,11 @@ export const KnowledgeBitzSection: React.FC = () => {
     setSelectedCategoryId('');
     setSearchQuery('');
     setActiveView('categories');
+    setIsCategoryMenuOpen(false);
     updateUrl('', 'categories', '');
   };
 
   const handleOpenFact = (fact: KnowledgeBitzFact) => {
-    // Preserve current browse state in browser history so Back returns cleanly
     const params = new URLSearchParams();
     if (selectedCategoryId) params.set('kbCategory', selectedCategoryId);
     if (activeView !== 'categories') params.set('kbView', activeView);
@@ -94,6 +124,14 @@ export const KnowledgeBitzSection: React.FC = () => {
     const qs = params.toString();
     navigate(`/explore/knowledge-bitz/${fact.id}`, {
       state: { returnTo: qs ? `/explore?${qs}` : '/explore' }
+    });
+  };
+
+  const handleScrollRail = (dir: 'prev' | 'next') => {
+    if (!railRef.current) return;
+    railRef.current.scrollBy({
+      left: dir === 'next' ? 280 : -280,
+      behavior: 'smooth'
     });
   };
 
@@ -132,11 +170,12 @@ export const KnowledgeBitzSection: React.FC = () => {
     activeView === 'categories' && !selectedCategoryId && !normalizedQuery;
 
   return (
-    <div className="w-full space-y-6 sm:space-y-8 pb-16 sm:pb-10">
-      {/* Prominent Knowledge Bitz Hero Banner */}
+    <div className="w-full space-y-6 sm:space-y-7 pb-16 sm:pb-10">
+      {/* 1. HERO BANNER (Rebuilt in HTML/CSS + cropped hero illustration asset) */}
       <KnowledgeBitzHeroBanner
         savedCount={savedCount}
         onExploreClick={() => {
+          handleSwitchView('categories');
           browseSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }}
         onSavedClick={() => {
@@ -145,164 +184,241 @@ export const KnowledgeBitzSection: React.FC = () => {
         }}
       />
 
-      {/* Browse & Discovery Controls */}
+      {/* 2. CATEGORY ICON RAIL (All 10 cropped illustration assets as real HTML/CSS cards) */}
+      <section aria-label="Knowledge Bitz Categories Strip" className="space-y-3">
+        <div
+          ref={railRef}
+          className="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5 sm:gap-3 overflow-x-auto scrollbar-none"
+        >
+          {KNOWLEDGE_BITZ_CATEGORIES.map((cat) => {
+            const isActive = selectedCategoryId === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleSelectCategory(cat.id)}
+                className={`group rounded-2xl border p-2.5 sm:p-3 flex flex-col items-center justify-between text-center gap-2 transition-all duration-200 active:scale-95 cursor-pointer min-h-[118px] ${
+                  isActive
+                    ? 'bg-gradient-to-b from-[#0d3a6e] to-[#082447] border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.28)]'
+                    : 'bg-gradient-to-b from-[#082447] to-[#051830] border-sky-400/20 hover:border-cyan-400/60 hover:-translate-y-0.5 shadow-md'
+                }`}
+              >
+                <div className="w-full h-14 flex items-center justify-center">
+                  <img
+                    src={getCategoryIconPath(cat.id)}
+                    alt={cat.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-14 max-w-full w-auto h-auto object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.4)] group-hover:scale-110 transition-transform duration-200 select-none"
+                  />
+                </div>
+                <span className="text-[11px] font-extrabold text-white leading-tight line-clamp-2 group-hover:text-cyan-200 transition-colors">
+                  {cat.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. SEARCH BAR & NAVIGATION CONTROLS (HTML/CSS styled to match asset sheet) */}
       <div ref={browseSectionRef} className="space-y-4 scroll-mt-20">
-        {/* Search Input + View Switcher */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          {/* Search Bar */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5 sm:gap-3">
+          {/* Pill Search Bar */}
           <div className="relative flex-1 min-w-0">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300/80" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-200/80" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
-              placeholder="Search 100 facts by title or topic..."
-              aria-label="Search Knowledge Bitz facts"
-              className="w-full min-h-[44px] pl-10 pr-9 py-2.5 rounded-2xl bg-[#081B35] border border-sky-400/25 focus:border-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/25 text-sm font-medium text-white placeholder:text-slate-400 transition-all"
+              placeholder="Search facts by title or topic..."
+              aria-label="Search facts by title or topic"
+              className="w-full min-h-[44px] pl-11 pr-9 py-2.5 rounded-full bg-[#0a2749] border border-sky-400/25 focus:border-cyan-400 focus:outline-none focus:ring-2 focus:ring-cyan-400/25 text-sm font-medium text-white placeholder:text-slate-300/75 transition-all"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => handleSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-300 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          {/* Segmented View Buttons */}
-          <div className="grid grid-cols-3 sm:inline-flex p-1 rounded-2xl bg-[#06152B] border border-sky-400/20 shrink-0 gap-1">
-            <button
-              type="button"
-              onClick={() => handleSwitchView('categories')}
-              className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                activeView === 'categories' && !selectedCategoryId
-                  ? 'bg-[#1677FF] text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <Grid2x2 className="w-3.5 h-3.5 shrink-0" />
-              <span>Categories</span>
-            </button>
-
+          {/* Action Pill Buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Cyan All 100 Pill */}
             <button
               type="button"
               onClick={() => {
                 setSelectedCategoryId('');
                 setActiveView('all');
+                setIsCategoryMenuOpen(false);
                 updateUrl('', 'all', searchQuery);
               }}
-              className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-black whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                 activeView === 'all' && !selectedCategoryId
-                  ? 'bg-[#1677FF] text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#18dcf6] text-[#04182e] shadow-[0_4px_16px_rgba(24,220,246,0.35)]'
+                  : 'bg-[#082447] hover:bg-[#0d3260] border border-sky-400/25 text-white'
               }`}
             >
-              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <Layers className="w-4 h-4 shrink-0 stroke-[2.25]" />
               <span>All 100</span>
             </button>
 
+            {/* By Category Dropdown Pill */}
+            <div className="relative" ref={categoryMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsCategoryMenuOpen((prev) => !prev)}
+                aria-expanded={isCategoryMenuOpen}
+                aria-haspopup="menu"
+                className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-extrabold border whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
+                  selectedCategoryId || activeView === 'categories'
+                    ? 'bg-[#0a2d57] border-cyan-400/45 text-white'
+                    : 'bg-[#082447] hover:bg-[#0d3260] border-sky-400/25 text-slate-100'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4 shrink-0 text-sky-300" />
+                <span>{selectedCategory ? selectedCategory.name : 'By Category'}</span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </button>
+
+              {isCategoryMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute left-0 sm:right-0 sm:left-auto mt-2 w-60 rounded-2xl border border-sky-400/25 bg-[#061c38] shadow-2xl shadow-black/60 py-1.5 z-30 max-h-80 overflow-y-auto"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleClearFilters}
+                    className="w-full flex items-center gap-2.5 px-4 py-2 text-left text-xs font-extrabold text-cyan-200 hover:bg-sky-500/15 cursor-pointer"
+                  >
+                    <LayoutGrid className="w-4 h-4 shrink-0" />
+                    <span>All 10 Categories</span>
+                  </button>
+                  {KNOWLEDGE_BITZ_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => handleSelectCategory(cat.id)}
+                      className={`w-full flex items-center gap-2.5 px-4 py-2 text-left text-xs font-bold hover:bg-sky-500/15 cursor-pointer ${
+                        selectedCategoryId === cat.id ? 'text-cyan-300 bg-sky-500/10' : 'text-slate-100'
+                      }`}
+                    >
+                      <img
+                        src={getCategoryIconPath(cat.id)}
+                        alt=""
+                        className="w-5 h-5 object-contain shrink-0"
+                      />
+                      <span className="truncate flex-1">{cat.name}</span>
+                      <span className="text-[10px] text-slate-400">{cat.fact_count}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Saved Pill */}
             <button
               type="button"
               onClick={() => handleSwitchView('saved')}
-              className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-full px-4 text-xs sm:text-sm font-extrabold border whitespace-nowrap transition-all active:scale-95 cursor-pointer ${
                 activeView === 'saved'
-                  ? 'bg-[#1677FF] text-white shadow-md shadow-blue-600/30'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-amber-400/20 border-amber-300/60 text-amber-200'
+                  : 'bg-[#082447] hover:bg-[#0d3260] border-sky-400/25 text-white'
               }`}
             >
-              <Bookmark className="w-3.5 h-3.5 shrink-0 text-amber-300" />
+              <Bookmark className="w-4 h-4 shrink-0 text-amber-300" />
               <span>Saved{savedCount > 0 ? ` (${savedCount})` : ''}</span>
             </button>
+
+            {/* Today's Fact Indigo Pill */}
+            <button
+              type="button"
+              onClick={() => handleOpenFact(getTodaysFact())}
+              className="min-h-[42px] inline-flex items-center gap-1.5 rounded-full px-4 bg-[#3d5699] hover:bg-[#4c69b5] border border-indigo-300/35 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap shadow-md transition-all active:scale-95 cursor-pointer"
+            >
+              <Calendar className="w-4 h-4 shrink-0" />
+              <span>Today&apos;s Fact</span>
+            </button>
+
+            {/* Circular Prev / Next Navigation Buttons */}
+            <div className="hidden sm:inline-flex items-center gap-1.5 ml-0.5">
+              <button
+                type="button"
+                onClick={() => handleScrollRail('prev')}
+                aria-label="Scroll categories left"
+                className="w-10 h-10 rounded-full bg-[#082447] hover:bg-[#0d3260] border border-sky-400/25 text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScrollRail('next')}
+                aria-label="Scroll categories right"
+                className="w-10 h-10 rounded-full bg-[#082447] hover:bg-[#0d3260] border border-sky-400/25 text-white flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Horizontal Category Filter Pills */}
-        <div
-          className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1"
-          aria-label="Filter by category"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              setSelectedCategoryId('');
-              setActiveView('all');
-              updateUrl('', 'all', searchQuery);
-            }}
-            className={`shrink-0 px-3.5 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition-all cursor-pointer ${
-              !selectedCategoryId && activeView === 'all'
-                ? 'bg-[#1677FF] border-sky-400 text-white shadow-sm'
-                : 'bg-[#081B35] border-sky-400/20 text-slate-300 hover:border-sky-400/50 hover:text-white'
-            }`}
-          >
-            All Categories
-          </button>
-
-          {KNOWLEDGE_BITZ_CATEGORIES.map((cat) => {
-            const active = selectedCategoryId === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleSelectCategory(cat.id)}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-extrabold border whitespace-nowrap transition-all cursor-pointer ${
-                  active
-                    ? 'bg-[#1677FF] border-sky-400 text-white shadow-sm'
-                    : 'bg-[#081B35] border-sky-400/20 text-slate-300 hover:border-sky-400/50 hover:text-white'
-                }`}
-              >
-                <span>{cat.emoji}</span>
-                <span>{cat.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Breadcrumbs / Context Header when inside a category, search, or saved */}
+        {/* Breadcrumbs / Active View Header */}
         {!showCategoryGrid && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-300 min-w-0">
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 cursor-pointer"
+                className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>All Categories</span>
               </button>
               <ChevronRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-              <span className="text-white font-extrabold truncate">
-                {activeView === 'saved'
-                  ? 'Saved Knowledge Bitz'
-                  : selectedCategory
-                  ? `${selectedCategory.emoji} ${selectedCategory.name}`
-                  : normalizedQuery
-                  ? `Search: "${searchQuery.trim()}"`
-                  : 'All 100 Facts'}
+              <span className="text-white font-extrabold truncate inline-flex items-center gap-1.5">
+                {activeView === 'saved' ? (
+                  'Saved Knowledge Bitz'
+                ) : selectedCategory ? (
+                  <>
+                    <img
+                      src={getCategoryIconPath(selectedCategory.id)}
+                      alt=""
+                      className="w-5 h-5 object-contain shrink-0"
+                    />
+                    <span>{selectedCategory.name}</span>
+                  </>
+                ) : normalizedQuery ? (
+                  `Search: "${searchQuery.trim()}"`
+                ) : (
+                  'All 100 Facts'
+                )}
               </span>
             </div>
 
-            <span className="text-xs font-bold text-sky-200/80 bg-[#081B35] border border-sky-400/20 rounded-full px-3 py-1">
+            <span className="text-xs font-bold text-cyan-200 bg-[#082447] border border-sky-400/25 rounded-full px-3 py-1">
               {filteredFacts.length} {filteredFacts.length === 1 ? 'fact' : 'facts'}
             </span>
           </div>
         )}
       </div>
 
-      {/* ================================================================= */}
-      {/* 1. CATEGORY BROWSING GRID (4 cols desktop / 2 cols mobile)        */}
-      {/* ================================================================= */}
+      {/* 4. CATEGORY BROWSING GRID (4 cols desktop / 2 cols mobile) */}
       {showCategoryGrid ? (
         <section aria-label="Knowledge Bitz Categories" className="space-y-4">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
+              <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
                 Explore by Category
-              </h3>
+              </h2>
               <p className="text-xs sm:text-sm text-slate-300/85 font-medium mt-0.5">
-                Choose a topic below to discover 10 mind-blowing facts.
+                Tap any category to explore 10 mind-blowing facts.
               </p>
             </div>
             <button
@@ -312,7 +428,7 @@ export const KnowledgeBitzSection: React.FC = () => {
                 setActiveView('all');
                 updateUrl('', 'all', searchQuery);
               }}
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-extrabold text-sky-300 hover:text-sky-200 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-extrabold text-cyan-300 hover:text-cyan-200 cursor-pointer"
             >
               <span>Browse all 100</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -332,40 +448,36 @@ export const KnowledgeBitzSection: React.FC = () => {
                     handleSelectCategory(cat.id);
                   }
                 }}
-                className="group h-full flex flex-col rounded-2xl border border-sky-400/20 bg-[#081B35] hover:border-sky-400/60 hover:-translate-y-0.5 shadow-md hover:shadow-xl hover:shadow-blue-950/60 overflow-hidden transition-all duration-200 cursor-pointer text-left"
+                className="group h-full flex flex-col rounded-2xl border border-sky-400/20 bg-gradient-to-b from-[#082447] to-[#051830] hover:border-cyan-400/60 hover:-translate-y-0.5 shadow-md hover:shadow-xl hover:shadow-blue-950/60 overflow-hidden transition-all duration-200 cursor-pointer text-left"
               >
-                {/* Landscape Thumbnail */}
-                <div className="relative w-full aspect-[16/10] bg-[#040E1E] overflow-hidden shrink-0">
-                  <KnowledgeBitzImage
-                    src={cat.thumbnail_url}
-                    fallbackSrc={cat.fallback_thumbnail_url}
+                {/* Cropped Category Illustration Area */}
+                <div className="relative w-full aspect-[16/10] bg-gradient-to-br from-[#0b2f59] via-[#072140] to-[#04152a] flex items-center justify-center p-4 overflow-hidden shrink-0">
+                  <img
+                    src={getCategoryIconPath(cat.id)}
                     alt={cat.name}
-                    className="group-hover:scale-105"
+                    loading="lazy"
+                    decoding="async"
+                    className="max-h-full max-w-full w-auto h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.45)] group-hover:scale-110 transition-transform duration-300 select-none"
                   />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081B35] via-transparent to-transparent"
-                  />
-                  <span className="absolute top-2 right-2 rounded-full bg-[#06152B]/85 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-sky-200">
+                  <span className="absolute top-2.5 right-2.5 rounded-full bg-[#04152a]/85 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-cyan-200">
                     {cat.fact_count} Facts
                   </span>
                 </div>
 
-                {/* Card Copy */}
-                <div className="flex flex-col flex-1 p-3 sm:p-4 gap-2">
-                  <h4 className="text-xs sm:text-sm font-black text-white leading-snug group-hover:text-sky-300 transition-colors">
-                    <span className="mr-1.5">{cat.emoji}</span>
+                {/* Real HTML Card Copy */}
+                <div className="flex flex-col flex-1 p-3.5 sm:p-4 gap-2">
+                  <h3 className="text-xs sm:text-sm font-black text-white leading-snug group-hover:text-cyan-200 transition-colors">
                     {cat.name}
-                  </h4>
+                  </h3>
 
                   <p className="text-[11px] sm:text-xs text-slate-300/85 leading-relaxed line-clamp-2 flex-1">
                     {cat.shortDescription}
                   </p>
 
                   <div className="pt-1.5 mt-auto">
-                    <span className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0D284D] group-hover:bg-[#1677FF] text-sky-200 group-hover:text-white text-[11px] sm:text-xs font-extrabold py-2 px-3 transition-colors">
+                    <span className="w-full inline-flex items-center justify-center gap-1.5 rounded-full bg-[#18dcf6] group-hover:bg-[#3ce5fc] text-[#04182e] text-[11px] sm:text-xs font-black py-2 px-3 shadow-sm transition-colors">
                       <span>Explore</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 stroke-[2.5] transition-transform group-hover:translate-x-0.5" />
                     </span>
                   </div>
                 </div>
@@ -374,29 +486,34 @@ export const KnowledgeBitzSection: React.FC = () => {
           </div>
         </section>
       ) : (
-        /* ================================================================= */
-        /* 2. FACT CARDS GRID (Category / All 100 / Search / Saved)          */
-        /* ================================================================= */
+        /* 5. FACT CARDS GRID (Pixabay thumbnails + cyan Read More button) */
         <section aria-label="Knowledge Bitz Facts" className="space-y-4">
           {selectedCategory && !normalizedQuery && activeView !== 'saved' && (
-            <div className="rounded-2xl border border-sky-400/20 bg-[#081B35]/90 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-black text-white">
-                  {selectedCategory.emoji} {selectedCategory.name}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 font-medium">
-                  {selectedCategory.shortDescription}
-                </p>
+            <div className="rounded-2xl border border-sky-400/25 bg-gradient-to-r from-[#082447] to-[#051830] p-4 sm:p-5 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                <img
+                  src={getCategoryIconPath(selectedCategory.id)}
+                  alt={selectedCategory.name}
+                  className="w-14 h-14 object-contain shrink-0 drop-shadow-[0_6px_12px_rgba(0,0,0,0.4)]"
+                />
+                <div className="space-y-0.5 min-w-0">
+                  <h2 className="text-lg sm:text-xl font-black text-white truncate">
+                    {selectedCategory.name}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-slate-300 font-medium line-clamp-2">
+                    {selectedCategory.shortDescription}
+                  </p>
+                </div>
               </div>
-              <span className="self-start sm:self-center shrink-0 rounded-full bg-sky-500/15 border border-sky-400/30 px-3 py-1 text-xs font-extrabold text-sky-200">
+              <span className="hidden sm:inline-flex shrink-0 rounded-full bg-cyan-400/15 border border-cyan-300/35 px-3 py-1 text-xs font-extrabold text-cyan-200">
                 {selectedCategory.fact_count} Facts
               </span>
             </div>
           )}
 
           {filteredFacts.length === 0 ? (
-            <div className="rounded-3xl border border-sky-400/20 bg-[#081B35] p-8 sm:p-12 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-300">
+            <div className="rounded-3xl border border-sky-400/20 bg-[#082447]/60 p-8 sm:p-12 text-center space-y-4">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-cyan-400/15 border border-cyan-300/25 flex items-center justify-center text-cyan-300">
                 {activeView === 'saved' ? (
                   <Bookmark className="w-7 h-7" />
                 ) : (
@@ -405,9 +522,7 @@ export const KnowledgeBitzSection: React.FC = () => {
               </div>
               <div className="space-y-1.5">
                 <h3 className="text-lg font-black text-white">
-                  {activeView === 'saved'
-                    ? 'No saved facts yet'
-                    : 'No matching facts found'}
+                  {activeView === 'saved' ? 'No saved facts yet' : 'No matching facts found'}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
                   {activeView === 'saved'
@@ -418,7 +533,7 @@ export const KnowledgeBitzSection: React.FC = () => {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-2 rounded-2xl bg-[#1677FF] hover:bg-[#2D8CFF] text-white text-xs sm:text-sm font-black px-5 py-2.5 transition-all cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#18dcf6] hover:bg-[#3ce5fc] text-[#04182e] text-xs sm:text-sm font-black px-5 py-2.5 transition-all cursor-pointer"
               >
                 <span>Browse Categories</span>
               </button>
@@ -444,7 +559,7 @@ export const KnowledgeBitzSection: React.FC = () => {
                         handleOpenFact(fact);
                       }
                     }}
-                    className="group h-full flex flex-col rounded-2xl border border-sky-400/20 bg-[#081B35] hover:border-sky-400/60 hover:-translate-y-0.5 shadow-md hover:shadow-xl hover:shadow-blue-950/60 overflow-hidden transition-all duration-200 cursor-pointer"
+                    className="group h-full flex flex-col rounded-2xl border border-sky-400/20 bg-gradient-to-b from-[#082447] to-[#051830] hover:border-cyan-400/60 hover:-translate-y-0.5 shadow-md hover:shadow-xl hover:shadow-blue-950/60 overflow-hidden transition-all duration-200 cursor-pointer"
                   >
                     {/* Large Landscape Thumbnail */}
                     <div className="relative w-full aspect-[16/10] bg-[#040E1E] overflow-hidden shrink-0">
@@ -456,13 +571,17 @@ export const KnowledgeBitzSection: React.FC = () => {
                       />
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081B35]/75 via-transparent to-black/25"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082447]/70 via-transparent to-black/25"
                       />
 
-                      {/* Category Label */}
+                      {/* Category Label with Cropped Illustration Icon */}
                       {cat && (
-                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#06152B]/85 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-extrabold text-sky-100 max-w-[72%] truncate">
-                          <span>{cat.emoji}</span>
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#04152a]/85 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-extrabold text-sky-100 max-w-[74%] truncate">
+                          <img
+                            src={getCategoryIconPath(cat.id)}
+                            alt=""
+                            className="w-4 h-4 object-contain shrink-0"
+                          />
                           <span className="truncate">{cat.name}</span>
                         </span>
                       )}
@@ -478,7 +597,7 @@ export const KnowledgeBitzSection: React.FC = () => {
                         className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md border transition-all active:scale-90 cursor-pointer ${
                           saved
                             ? 'bg-amber-400/25 border-amber-300/60 text-amber-300'
-                            : 'bg-[#06152B]/80 border-white/20 text-white hover:bg-[#06152B]'
+                            : 'bg-[#04152a]/80 border-white/20 text-white hover:bg-[#04152a]'
                         }`}
                       >
                         <Bookmark className={`w-4 h-4 ${saved ? 'fill-amber-300' : ''}`} />
@@ -487,21 +606,21 @@ export const KnowledgeBitzSection: React.FC = () => {
 
                     {/* Fact Content */}
                     <div className="flex flex-col flex-1 p-4 gap-2.5">
-                      <h4 className="text-sm sm:text-base font-black text-white leading-snug line-clamp-2 group-hover:text-sky-300 transition-colors">
+                      <h3 className="text-sm sm:text-base font-black text-white leading-snug line-clamp-2 group-hover:text-cyan-200 transition-colors">
                         {fact.title}
-                      </h4>
+                      </h3>
 
                       <p className="text-xs sm:text-[13px] text-slate-300/90 leading-relaxed line-clamp-2 flex-1">
                         {fact.quick_fact}
                       </p>
 
-                      <div className="pt-2 mt-auto flex items-center justify-between border-t border-sky-400/15">
+                      <div className="pt-2.5 mt-auto flex items-center justify-between border-t border-sky-400/15">
                         <span className="text-[11px] font-bold text-slate-400">
                           Fact #{fact.number}
                         </span>
-                        <span className="inline-flex items-center gap-1 rounded-xl bg-[#1677FF] group-hover:bg-[#2D8CFF] text-white text-xs font-extrabold px-3.5 py-1.5 transition-colors">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#18dcf6] group-hover:bg-[#3ce5fc] text-[#04182e] text-xs font-black px-4 py-1.5 shadow-sm transition-colors">
                           <span>Read More</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
                         </span>
                       </div>
                     </div>

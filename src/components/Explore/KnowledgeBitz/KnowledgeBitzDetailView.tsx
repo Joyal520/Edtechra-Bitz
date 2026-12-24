@@ -4,13 +4,10 @@ import {
   Bookmark,
   Share2,
   MoreHorizontal,
-  ChevronDown,
-  ChevronUp,
   Copy,
   Check,
   ArrowRight,
   FolderOpen,
-  Sparkles,
   BookOpen
 } from 'lucide-react';
 import {
@@ -39,18 +36,15 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
   onSelectFact,
   onSelectCategory
 }) => {
-  const [isLearnMoreOpen, setIsLearnMoreOpen] = useState<boolean>(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
-  const learnMoreRef = useRef<HTMLDivElement | null>(null);
 
   const category = getKnowledgeBitzCategoryById(fact.category_id);
   const fallbackSrc = getFallbackThumbnailForCategory(fact.category_id);
 
-  // Reset Learn More expansion when navigating to a different fact
+  // Reset dropdown state when navigating to a different fact
   useEffect(() => {
-    setIsLearnMoreOpen(false);
     setIsMoreMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [fact.id]);
@@ -112,16 +106,6 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
     }
   };
 
-  const handleToggleLearnMore = () => {
-    const next = !isLearnMoreOpen;
-    setIsLearnMoreOpen(next);
-    if (next) {
-      setTimeout(() => {
-        learnMoreRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 120);
-    }
-  };
-
   // Previous / Next navigation across the 100 facts
   const currentIndex = KNOWLEDGE_BITZ_FACTS.findIndex((f) => f.id === fact.id);
   const prevFact = currentIndex > 0 ? KNOWLEDGE_BITZ_FACTS[currentIndex - 1] : null;
@@ -176,7 +160,7 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
           </div>
         </div>
 
-        {/* B. ACTION BUTTONS — Directly below thumbnail: Save, Share, More */}
+        {/* B. ACTION BUTTONS — Directly below thumbnail: Save, Share, More (asset sheet pill style) */}
         <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-sky-400/15 bg-[#06162d]">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {/* Save */}
@@ -187,14 +171,14 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
                 showToast(isSaved ? 'Removed from Saved' : 'Saved to Knowledge Bitz');
               }}
               aria-pressed={isSaved}
-              className={`min-h-[44px] flex items-center justify-center gap-2 rounded-2xl border text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer ${
+              className={`min-h-[44px] flex items-center justify-center gap-2 rounded-full border text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer ${
                 isSaved
-                  ? 'bg-amber-400/15 border-amber-400/50 text-amber-300'
-                  : 'bg-[#0B2342] hover:bg-[#10305a] border-sky-400/20 text-slate-100'
+                  ? 'bg-amber-300 border-amber-400 text-[#061c38]'
+                  : 'bg-[#e6eef6] hover:bg-white border-slate-300 text-[#082447]'
               }`}
             >
               <Bookmark
-                className={`w-4 h-4 shrink-0 ${isSaved ? 'fill-amber-300 text-amber-300' : ''}`}
+                className={`w-4 h-4 shrink-0 ${isSaved ? 'fill-[#061c38] text-[#061c38]' : ''}`}
               />
               <span>{isSaved ? 'Saved' : 'Save'}</span>
             </button>
@@ -203,9 +187,9 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
             <button
               type="button"
               onClick={handleShare}
-              className="min-h-[44px] flex items-center justify-center gap-2 rounded-2xl border border-sky-400/20 bg-[#0B2342] hover:bg-[#10305a] text-slate-100 text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer"
+              className="min-h-[44px] flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-[#e6eef6] hover:bg-white text-[#082447] text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer"
             >
-              <Share2 className="w-4 h-4 text-sky-300 shrink-0" />
+              <Share2 className="w-4 h-4 shrink-0" />
               <span>Share</span>
             </button>
 
@@ -216,9 +200,9 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
                 onClick={() => setIsMoreMenuOpen((prev) => !prev)}
                 aria-expanded={isMoreMenuOpen}
                 aria-haspopup="menu"
-                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-2xl border border-sky-400/20 bg-[#0B2342] hover:bg-[#10305a] text-slate-100 text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer"
+                className="w-full min-h-[44px] flex items-center justify-center gap-2 rounded-full border border-slate-300 bg-[#e6eef6] hover:bg-white text-[#082447] text-xs sm:text-sm font-extrabold transition-all active:scale-95 cursor-pointer"
               >
-                <MoreHorizontal className="w-4 h-4 text-slate-300 shrink-0" />
+                <MoreHorizontal className="w-4 h-4 shrink-0" />
                 <span>More</span>
               </button>
 
@@ -291,9 +275,13 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
               <button
                 type="button"
                 onClick={() => onSelectCategory(category.id)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-[11px] font-extrabold tracking-wide text-sky-200 uppercase transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0a2749] hover:bg-[#0f3461] border border-sky-400/30 px-3 py-1.5 text-[11px] font-extrabold tracking-wide text-sky-100 uppercase transition-colors cursor-pointer"
               >
-                <span>{category.emoji}</span>
+                <img
+                  src={`/assets/knowledge-bitz/categories/icons/${category.id}.png`}
+                  alt=""
+                  className="w-4 h-4 object-contain shrink-0"
+                />
                 <span>{category.name}</span>
               </button>
             )}
@@ -303,55 +291,20 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
             </h1>
           </div>
 
-          {/* C. QUICK FACT (30 words) */}
+          {/* FULL 100-WORD EXPLANATION (shown directly — Quick Fact is only on the card thumbnail) */}
           <section
-            aria-label="Quick Fact"
-            className="rounded-2xl border border-sky-400/25 bg-gradient-to-br from-[#0B2342] to-[#081d38] p-5 sm:p-6 space-y-2.5 shadow-inner"
+            aria-label="Full Explanation"
+            className="rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#082447] to-[#051830] p-5 sm:p-7 space-y-4 shadow-inner"
           >
-            <div className="inline-flex items-center gap-1.5 text-xs font-black tracking-wider uppercase text-sky-300">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Quick Fact</span>
+            <div className="inline-flex items-center gap-2 rounded-full bg-[#04152a] border border-cyan-400/45 px-3.5 py-1.5 text-xs font-black tracking-wide text-cyan-200">
+              <BookOpen className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+              <span>Full Explanation</span>
             </div>
-            <p className="text-base sm:text-lg font-medium text-slate-100 leading-relaxed">
-              {fact.quick_fact}
-            </p>
-          </section>
-
-          {/* D. LEARN MORE (Expands to full 100-word explanation) */}
-          <section ref={learnMoreRef} aria-label="Learn More" className="space-y-4">
-            <button
-              type="button"
-              onClick={handleToggleLearnMore}
-              aria-expanded={isLearnMoreOpen}
-              className={`w-full min-h-[50px] flex items-center justify-between gap-3 rounded-2xl px-5 py-3.5 font-black text-sm sm:text-base transition-all active:scale-[0.99] cursor-pointer ${
-                isLearnMoreOpen
-                  ? 'bg-[#0B2342] border border-sky-400/35 text-sky-200 hover:bg-[#10305a]'
-                  : 'bg-[#1677FF] hover:bg-[#2D8CFF] text-white shadow-lg shadow-blue-600/30'
-              }`}
-            >
-              <span className="inline-flex items-center gap-2">
-                <BookOpen className="w-4 h-4 shrink-0" />
-                <span>{isLearnMoreOpen ? 'Hide Full Explanation' : 'Learn More'}</span>
-              </span>
-              {isLearnMoreOpen ? (
-                <ChevronUp className="w-5 h-5 shrink-0" />
-              ) : (
-                <ChevronDown className="w-5 h-5 shrink-0" />
-              )}
-            </button>
-
-            {isLearnMoreOpen && (
-              <div className="rounded-2xl border border-slate-700/70 bg-[#051225] p-5 sm:p-7 space-y-4">
-                <div className="flex items-center gap-2 text-xs font-black tracking-wider uppercase text-cyan-300">
-                  <span>Full Explanation</span>
-                </div>
-                <div className="space-y-3.5 text-[15px] sm:text-base font-normal text-slate-200 leading-[1.75]">
-                  {paragraphs.map((para, idx) => (
-                    <p key={idx}>{para}</p>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="space-y-3.5 text-base sm:text-[17px] font-normal text-slate-100 leading-[1.8]">
+              {paragraphs.map((para, idx) => (
+                <p key={idx}>{para}</p>
+              ))}
+            </div>
           </section>
 
           {/* Previous / Next Fact Navigation */}
