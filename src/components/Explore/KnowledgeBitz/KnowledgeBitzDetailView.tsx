@@ -285,24 +285,8 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
           {fact.title}
         </h1>
 
-        {/* 4 & 5. Quick Fact Heading + Text (19–21px, generous line height) */}
-        <section aria-label="Quick Fact" className="space-y-2.5 pt-2">
-          <h2 className="text-[21px] sm:text-[23px] font-black text-[#0F233A] tracking-tight">
-            Quick Fact
-          </h2>
-          <p className="text-[19px] sm:text-[20px] font-normal text-[#1E2F47] leading-[1.7]">
-            {fact.quick_fact}
-          </p>
-        </section>
-
-        {/* Subtle Editorial Divider */}
-        <hr className="border-slate-200" />
-
-        {/* 6 & 7. Learn More Heading + Complete 100-word Explanation (19–21px) */}
-        <section aria-label="Learn More" className="space-y-3">
-          <h2 className="text-[21px] sm:text-[23px] font-black text-[#0F233A] tracking-tight">
-            Learn More
-          </h2>
+        {/* 4. Complete 100-word Explanation directly on white background (no repeated Quick Fact) */}
+        <section aria-label="Learn More" className="space-y-3 pt-1">
           <div className="space-y-4 text-[19px] sm:text-[20px] font-normal text-[#1E2F47] leading-[1.75]">
             {paragraphs.map((para, idx) => (
               <p key={idx}>{para}</p>

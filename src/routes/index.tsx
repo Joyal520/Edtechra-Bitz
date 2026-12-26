@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from '@/layouts/AppLayout';
 import { HomePage } from '@/pages/HomePage';
 import { ClassesPage } from '@/pages/classes/ClassesPage';
@@ -8,6 +8,7 @@ import { AuthPage } from '@/pages/AuthPage';
 import { AdminRoute } from '@/routes/AdminRoute';
 import { TeacherRoute } from '@/routes/TeacherRoute';
 import { CoursePlayerSkeleton } from '@/components/course-studio/CoursePlayerSkeleton';
+import { KnowledgeBitzSplash } from '@/components/Explore/KnowledgeBitz/KnowledgeBitzSplash';
 
 // Lazy-loaded feature bundles for fast initial page load & code splitting
 const AdminPage = lazy(() => import('@/pages/AdminPage').then(m => ({ default: m.AdminPage })));
@@ -36,8 +37,11 @@ const ExplorePage = lazy(() => import('@/pages/ExplorePage').then(m => ({ defaul
 const KnowledgeBitzDetailPage = lazy(() => import('@/pages/KnowledgeBitzDetailPage').then(m => ({ default: m.KnowledgeBitzDetailPage })));
 
 export const AppRoutes: React.FC = () => {
+  const { pathname } = useLocation();
+  const isKnowledgeBitzRoute = pathname.startsWith('/explore');
+
   return (
-    <Suspense fallback={<CoursePlayerSkeleton />}>
+    <Suspense fallback={isKnowledgeBitzRoute ? <KnowledgeBitzSplash /> : <CoursePlayerSkeleton />}>
       <Routes>
         <Route path="/c/:shareId" element={<SharedChampionsCertificatePage />} />
         <Route path="/champions/certificate" element={<SharedChampionsCertificatePage />} />
