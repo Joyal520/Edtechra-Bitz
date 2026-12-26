@@ -470,7 +470,7 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     activityType: 'game',
     estimatedDuration: '3–10 min',
     difficulty: 'Adaptive',
-    thumbnailUrl: '/games/thumbnails/loopia.svg',
+    thumbnailUrl: '/games/thumbnails/loopia.jpg',
     accentColor: 'from-emerald-500 to-teal-600',
     badgeLabel: 'Loop Puzzle · 100 Levels',
     htmlPath: '/games/loopia.html',

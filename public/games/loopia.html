@@ -1774,13 +1774,17 @@
 
       function advanceToNextLevel() {
         const atTeacherCap = edtechra.active && edtechra.mode === 'student' && state.currentLevel >= edtechra.releasedEnd;
-        if (atTeacherCap || (edtechra.active && state.currentLevel >= TOTAL_LEVELS)) {
-          try {
-            window.parent.postMessage({ type: 'EDTECHRA_GAME_EXIT', gameId: 'loopia' }, window.location.origin);
-          } catch (_) {}
+        if (atTeacherCap || state.currentLevel >= TOTAL_LEVELS) {
+          if (edtechra.active) {
+            try {
+              window.parent.postMessage({ type: 'EDTECHRA_GAME_EXIT', gameId: 'loopia' }, window.location.origin);
+            } catch (_) {}
+          }
           showLockedState(
-            'Batch Complete!',
-            `You finished all released Levels ${edtechra.releasedStart}–${edtechra.releasedEnd}. Wait for your teacher to release the next batch.`
+            state.currentLevel >= TOTAL_LEVELS ? 'All 100 Levels Complete!' : 'Batch Complete!',
+            state.currentLevel >= TOTAL_LEVELS
+              ? `Congratulations! You have completed all 100 Loopia levels with a final score of ${totalScore()}.`
+              : `You finished all released Levels ${edtechra.releasedStart}–${edtechra.releasedEnd}. Wait for your teacher to release the next batch.`
           );
           return;
         }

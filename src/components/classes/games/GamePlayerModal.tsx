@@ -885,6 +885,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
     !preservedCompletion &&
     !submissionResult?.success &&
     gameId !== 'box-breathing' &&
+    gameId !== 'loopia' &&
     !(!isPreview && isUnavailable) &&
     !(!isPreview && attemptsExhausted);
 
@@ -1043,7 +1044,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <GameMusicHeaderControl />
+          {gameId !== 'loopia' && <GameMusicHeaderControl />}
 
           {isLockedCompleted && (
             <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
@@ -1578,7 +1579,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
                   type="button"
                   onClick={() => {
                     setHasStarted(true);
-                    if (gameId !== 'box-breathing') {
+                    if (gameId !== 'box-breathing' && gameId !== 'loopia') {
                       void gameMusicService.unlockFromUserGesture();
                     }
                   }}
@@ -1604,7 +1605,7 @@ export const GamePlayerModal: React.FC<GamePlayerModalProps> = ({
                 const win = iframeRef.current?.contentWindow;
                 if (!win) return;
                 const unlockFromIframe = () => {
-                  if (gameId !== 'box-breathing') {
+                  if (gameId !== 'box-breathing' && gameId !== 'loopia') {
                     void gameMusicService.unlockFromUserGesture();
                   }
                 };
