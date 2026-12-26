@@ -11,7 +11,8 @@ import {
   GraduationCap,
   Users,
   BookOpen,
-  Layers
+  Layers,
+  Menu
 } from 'lucide-react';
 import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { InstallAppModal } from '@/components/InstallAppModal';
@@ -25,6 +26,7 @@ import { setPriorityBypass } from '@/utils/priorityApp';
 
 export const AppLayout: React.FC = () => {
   const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
+  const [exploreMenuOpen, setExploreMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
@@ -106,6 +108,7 @@ export const AppLayout: React.FC = () => {
   // Close mobile profile sheet on route transitions
   useEffect(() => {
     setMobileProfileOpen(false);
+    setExploreMenuOpen(false);
   }, [location.pathname]);
 
   const handleLogout = async () => {
@@ -128,45 +131,59 @@ export const AppLayout: React.FC = () => {
   const initials = (displayName || 'U').slice(0, 2).toUpperCase();
 
   return (
-    <div className={`min-h-screen flex flex-col font-sans selection:bg-[#026fc3] selection:text-white ${isPresentationViewer || isPriorityAppViewer ? 'h-[100dvh] max-h-[100dvh] overflow-hidden bg-slate-950' : isCourseStudioWorkspace ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : isHomePage ? 'h-[100dvh] overflow-hidden bg-[#020813]' : isExplorePage ? 'min-h-[100dvh] bg-[#020817] text-white' : isLiveQuizLobby ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isLiveQuizRoute ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isClassesPage ? 'bg-[#f9f7f1] text-slate-900' : 'bg-[#fbfbf7] text-slate-900'}`}>
+    <div className={`min-h-screen flex flex-col font-sans selection:bg-[#026fc3] selection:text-white ${isPresentationViewer || isPriorityAppViewer ? 'h-[100dvh] max-h-[100dvh] overflow-hidden bg-slate-950' : isCourseStudioWorkspace ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : isHomePage ? 'h-[100dvh] overflow-hidden bg-[#020813]' : isExplorePage ? 'min-h-[100dvh] bg-[#F4F8FD] text-[#0F233A] md:bg-[#020817] md:text-white' : isLiveQuizLobby ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isLiveQuizRoute ? 'min-h-[100dvh] bg-[#F5FBFF] text-[#10245A]' : isClassesPage ? 'bg-[#f9f7f1] text-slate-900' : 'bg-[#fbfbf7] text-slate-900'}`}>
       
       {/* ========================================================================= */}
       {/* FLOATING NAVIGATION HEADER                                                */}
       {/* ========================================================================= */}
       {!isReaderPage && (
-        <header className={`sticky top-0 z-50 shrink-0 ${isExplorePage ? 'pt-1.5 md:pt-3 px-2.5 sm:px-6' : 'pt-2 sm:pt-3 px-3 sm:px-6'}`}>
+        <header className={`sticky top-0 z-50 shrink-0 ${isExplorePage ? 'pt-0 md:pt-3 px-0 md:px-6' : 'pt-2 sm:pt-3 px-3 sm:px-6'}`}>
           <div className={`max-w-5xl mx-auto flex items-center justify-between transition-all ${
-            isExplorePage ? 'rounded-2xl md:rounded-full px-3 md:px-6 h-11 md:h-16' : 'rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 sm:h-16'
+            isExplorePage ? 'rounded-none md:rounded-full px-3.5 md:px-6 h-14 md:h-16 border-b border-slate-200/80 md:border-b-0' : 'rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 sm:h-16'
           } ${
             isHomePage
               ? 'bg-[#031528]/85 backdrop-blur-md border border-sky-400/70 shadow-[0_0_25px_rgba(56,189,248,0.35)] text-white'
-              : isClassesPage || isExplorePage
+              : isExplorePage
+              ? 'bg-white/95 md:bg-[#071a2f] backdrop-blur-md md:border md:border-slate-800 shadow-[0_1px_12px_rgba(15,35,58,0.05)] md:shadow-xl text-[#0F233A] md:text-white'
+              : isClassesPage
               ? 'bg-[#071a2f] backdrop-blur-md border border-slate-800 shadow-xl text-white'
               : 'bg-white/95 backdrop-blur-md border border-stone-200/80 shadow-xs text-slate-900'
           }`}>
           
-          {/* Official Logo Section */}
-          <Link
-            to="/"
-            onClick={() => setPriorityBypass()}
-            className="flex items-center gap-1.5 md:gap-2.5 group transition-transform active:scale-95 min-w-0"
-          >
-            <img
-              src="/logo.png"
-              alt="EdTechra Bitz"
-              className={`${isExplorePage ? 'w-7 h-7 md:w-9 md:h-9' : 'w-8 h-8 sm:w-9 sm:h-9'} rounded-xl object-cover shadow-xs group-hover:scale-105 transition-transform shrink-0`}
-            />
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span className={`${isExplorePage ? 'text-sm md:text-lg' : 'text-base sm:text-lg'} font-black tracking-tight truncate ${isHomePage || isClassesPage || isExplorePage ? 'text-white' : 'text-[#0f233a]'}`}>
-                EdTechra
-              </span>
-              {!isHomePage && (
-                <span className={`bg-[#0284c7] text-white font-black rounded-full shadow-2xs tracking-wider uppercase shrink-0 ${isExplorePage ? 'text-[9px] md:text-[11px] px-2 md:px-2.5 py-0.5' : 'text-[10px] sm:text-[11px] px-2.5 py-0.5'}`}>
-                  BITZ
+          {/* Left: Hamburger (mobile Explore) + Official Logo */}
+          <div className="flex items-center gap-2 min-w-0">
+            {isExplorePage && (
+              <button
+                type="button"
+                onClick={() => setExploreMenuOpen(true)}
+                aria-label="Open menu"
+                className="md:hidden w-9 h-9 -ml-1 rounded-xl flex items-center justify-center text-[#0F233A] hover:bg-slate-100 active:scale-95 transition-all cursor-pointer shrink-0"
+              >
+                <Menu className="w-5 h-5 stroke-[2.2]" />
+              </button>
+            )}
+            <Link
+              to="/"
+              onClick={() => setPriorityBypass()}
+              className="flex items-center gap-2 md:gap-2.5 group transition-transform active:scale-95 min-w-0"
+            >
+              <img
+                src="/logo.png"
+                alt="EdTechra Bitz"
+                className={`${isExplorePage ? 'w-8 h-8 md:w-9 md:h-9' : 'w-8 h-8 sm:w-9 sm:h-9'} rounded-xl object-cover shadow-xs group-hover:scale-105 transition-transform shrink-0`}
+              />
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className={`${isExplorePage ? 'text-base md:text-lg text-[#0F233A] md:text-white' : `text-base sm:text-lg ${isHomePage || isClassesPage ? 'text-white' : 'text-[#0f233a]'}`} font-black tracking-tight truncate`}>
+                  EdTechra
                 </span>
-              )}
-            </div>
-          </Link>
+                {!isHomePage && (
+                  <span className={`text-white font-black rounded-full shadow-2xs tracking-wider uppercase shrink-0 ${isExplorePage ? 'bg-[#0B6EF6] text-[10px] md:text-[11px] px-2.5 py-0.5' : 'bg-[#0284c7] text-[10px] sm:text-[11px] px-2.5 py-0.5'}`}>
+                    BITZ
+                  </span>
+                )}
+              </div>
+            </Link>
+          </div>
 
           {/* Desktop Center Navigation (Home | Classes | Courses | Library) */}
           <nav className="hidden md:flex items-center gap-6 lg:gap-8">
@@ -290,15 +307,15 @@ export const AppLayout: React.FC = () => {
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
                   className={`flex items-center transition-all border shadow-2xs group cursor-pointer rounded-full ${
-                    isExplorePage ? 'gap-1 p-0.5 md:p-1 md:pr-2.5 md:gap-2' : 'gap-1.5 sm:gap-2 p-1 pr-2.5'
-                  } ${
-                    isHomePage || isClassesPage || isExplorePage
-                      ? 'border-slate-700 bg-slate-900/90 text-white hover:bg-slate-800'
-                      : 'border-stone-200/80 bg-white text-[#0f233a] hover:bg-slate-100/90'
+                    isExplorePage ? 'gap-1 p-0.5 md:p-1 md:pr-2.5 md:gap-2 border-slate-200 md:border-slate-700 bg-white md:bg-slate-900/90 text-[#0F233A] md:text-white hover:bg-slate-50 md:hover:bg-slate-800' : `gap-1.5 sm:gap-2 p-1 pr-2.5 ${
+                      isHomePage || isClassesPage
+                        ? 'border-slate-700 bg-slate-900/90 text-white hover:bg-slate-800'
+                        : 'border-stone-200/80 bg-white text-[#0f233a] hover:bg-slate-100/90'
+                    }`
                   }`}
                   aria-label="User Profile Menu"
                 >
-                  <div className={`${isExplorePage ? 'w-7 h-7 md:w-8 md:h-8' : 'w-7 h-7 sm:w-8 sm:h-8'} rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.45)] shrink-0 overflow-hidden`}>
+                  <div className={`${isExplorePage ? 'w-8 h-8' : 'w-7 h-7 sm:w-8 sm:h-8'} rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.45)] shrink-0 overflow-hidden`}>
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -573,6 +590,71 @@ export const AppLayout: React.FC = () => {
         </footer>
       )}
 
+      {/* Mobile Explore Hamburger Drawer */}
+      {isExplorePage && exploreMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden bg-slate-950/45 backdrop-blur-xs"
+          onClick={() => setExploreMenuOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation Menu"
+        >
+          <div
+            className="w-72 max-w-[82vw] h-full bg-white text-[#0F233A] shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 h-14 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <img src="/logo.png" alt="EdTechra" className="w-8 h-8 rounded-xl object-cover" />
+                <span className="font-black text-base tracking-tight">EdTechra</span>
+                <span className="bg-[#0B6EF6] text-white text-[10px] font-black px-2 py-0.5 rounded-full">
+                  BITZ
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExploreMenuOpen(false)}
+                aria-label="Close menu"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <nav className="p-3 space-y-1 flex-1">
+              {[
+                { to: '/', label: 'Home', Icon: Home },
+                { to: '/classes', label: 'Classes', Icon: GraduationCap },
+                { to: '/courses', label: 'Courses', Icon: Layers },
+                { to: '/library', label: 'Library', Icon: BookOpen }
+              ].map(({ to, label, Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => {
+                    if (to === '/') setPriorityBypass();
+                    setExploreMenuOpen(false);
+                  }}
+                  className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-[#0F233A] hover:bg-[#EBF4FF] hover:text-[#0B6EF6] transition-colors"
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{label}</span>
+                </Link>
+              ))}
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={() => setExploreMenuOpen(false)}
+                  className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-bold text-purple-700 hover:bg-purple-50 transition-colors"
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>Admin</span>
+                </Link>
+              )}
+            </nav>
+          </div>
+        </div>
+      )}
+
       {/* ========================================================================= */}
       {/* FIXED MOBILE LIQUID-GLASS BOTTOM NAVIGATION (Home | Classes | Library | Profile) */}
       {/* ========================================================================= */}
@@ -583,6 +665,7 @@ export const AppLayout: React.FC = () => {
           isCoursesPage={isCoursesPage}
           isLibraryPage={isLibraryPage}
           isProfileActive={mobileProfileOpen || settingsOpen || accountSwitcherOpen}
+          variant={isExplorePage ? 'light' : 'dark'}
           onHomeClick={() => {
             setPriorityBypass();
             setMobileProfileOpen(false);

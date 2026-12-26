@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 
 interface KnowledgeBitzImageProps {
   src: string;
@@ -15,13 +15,20 @@ export const KnowledgeBitzImage: React.FC<KnowledgeBitzImageProps> = ({
   className = '',
   loading = 'lazy'
 }) => {
-  const [currentSrc, setCurrentSrc] = useState<string>(src || fallbackSrc);
+  const resolvedSrc = src || fallbackSrc;
+  const [currentSrc, setCurrentSrc] = useState<string>(resolvedSrc);
   const [loaded, setLoaded] = useState<boolean>(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    setCurrentSrc(src || fallbackSrc);
-    setLoaded(false);
-  }, [src, fallbackSrc]);
+    setCurrentSrc(resolvedSrc);
+    // If image is already cached by the browser, show it immediately with zero delay
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setLoaded(true);
+    } else {
+      setLoaded(false);
+    }
+  }, [resolvedSrc]);
 
   const handleError = () => {
     if (currentSrc !== fallbackSrc) {
@@ -32,21 +39,23 @@ export const KnowledgeBitzImage: React.FC<KnowledgeBitzImageProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full bg-[#06152B] overflow-hidden">
+    <div className="relative w-full h-full bg-[#E3EDF7] md:bg-[#06152B] overflow-hidden">
       {!loaded && (
         <div
-          className="absolute inset-0 bg-gradient-to-br from-[#081B35] via-[#0B2342] to-[#06152B] animate-pulse"
+          className="absolute inset-0 bg-gradient-to-br from-[#E7F0FA] via-[#DCE8F6] to-[#E7F0FA] md:from-[#081B35] md:via-[#0B2342] md:to-[#06152B] animate-pulse"
           aria-hidden="true"
         />
       )}
       <img
+        ref={imgRef}
         src={currentSrc}
         alt={alt}
         loading={loading}
         decoding="async"
+        fetchPriority={loading === 'eager' ? 'high' : 'auto'}
         onLoad={() => setLoaded(true)}
         onError={handleError}
-        className={`w-full h-full object-cover object-center transition-all duration-500 ${
+        className={`w-full h-full object-cover object-center transition-opacity duration-200 ${
           loaded ? 'opacity-100' : 'opacity-0'
         } ${className}`}
       />

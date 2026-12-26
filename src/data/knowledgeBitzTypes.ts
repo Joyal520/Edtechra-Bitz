@@ -43,7 +43,7 @@ export interface KnowledgeBitzThumbnailEntry {
   pixabay_id?: number;
   tags?: string;
   photographer?: string;
-  source: 'pixabay' | 'fallback';
+  source: 'pixabay' | 'local-webp' | 'fallback';
 }
 
 export type KnowledgeBitzThumbnailsMap = Record<string, KnowledgeBitzThumbnailEntry>;

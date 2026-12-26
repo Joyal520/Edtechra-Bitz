@@ -49,7 +49,7 @@ export const KnowledgeBitzDetailPage: React.FC = () => {
   }
 
   return (
-    <div className="w-full min-h-screen bg-[#020817] text-[#F8FAFC] pt-0 sm:pt-4 pb-20 sm:pb-10 px-0 sm:px-4">
+    <div className="w-full min-h-screen bg-[#F4F8FD] text-[#0F233A] md:bg-[#020817] md:text-[#F8FAFC] pt-0 sm:pt-4 pb-24 sm:pb-10 px-0 sm:px-4">
       <KnowledgeBitzDetailView
         fact={fact}
         isSaved={isSaved(fact.id)}

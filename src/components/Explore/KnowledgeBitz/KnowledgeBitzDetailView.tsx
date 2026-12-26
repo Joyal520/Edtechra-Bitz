@@ -126,8 +126,8 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
 
   return (
     <article className="w-full max-w-3xl mx-auto pb-16 sm:pb-12">
-      {/* Main Reading Card — Zero unnecessary space above thumbnail on mobile */}
-      <div className="bg-[#081B35] sm:rounded-3xl sm:border sm:border-sky-400/20 overflow-hidden shadow-2xl shadow-blue-950/50">
+      {/* Main Reading Card — Light editorial on mobile, dark navy on desktop */}
+      <div className="bg-white md:bg-[#081B35] sm:rounded-3xl sm:border sm:border-slate-200 md:border-sky-400/20 overflow-hidden shadow-xl md:shadow-2xl md:shadow-blue-950/50">
         {/* A. LARGE THUMBNAIL (Full-width & prominent on mobile) */}
         <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] bg-[#040E1E]">
           <KnowledgeBitzImage
@@ -160,8 +160,8 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
           </div>
         </div>
 
-        {/* B. ACTION BUTTONS — Directly below thumbnail: Save, Share, More (asset sheet pill style) */}
-        <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-sky-400/15 bg-[#06162d]">
+        {/* B. ACTION BUTTONS — Directly below thumbnail: Save, Share, More */}
+        <div className="px-4 sm:px-6 pt-4 pb-3 border-b border-slate-100 md:border-sky-400/15 bg-white md:bg-[#06162d]">
           <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {/* Save */}
             <button
@@ -286,7 +286,7 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
               </button>
             )}
 
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[#0F233A] md:text-white leading-tight">
               {fact.title}
             </h1>
           </div>
@@ -294,13 +294,13 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
           {/* FULL 100-WORD EXPLANATION (shown directly — Quick Fact is only on the card thumbnail) */}
           <section
             aria-label="Full Explanation"
-            className="rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#082447] to-[#051830] p-5 sm:p-7 space-y-4 shadow-inner"
+            className="rounded-2xl border border-[#DCE6F2] md:border-cyan-400/25 bg-[#F4F8FD] md:bg-gradient-to-br md:from-[#082447] md:to-[#051830] p-5 sm:p-7 space-y-4 shadow-inner"
           >
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#04152a] border border-cyan-400/45 px-3.5 py-1.5 text-xs font-black tracking-wide text-cyan-200">
-              <BookOpen className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-white md:bg-[#04152a] border border-[#D4E6FF] md:border-cyan-400/45 px-3.5 py-1.5 text-xs font-black tracking-wide text-[#0B6EF6] md:text-cyan-200">
+              <BookOpen className="w-3.5 h-3.5 text-[#0B6EF6] md:text-cyan-300 shrink-0" />
               <span>Full Explanation</span>
             </div>
-            <div className="space-y-3.5 text-base sm:text-[17px] font-normal text-slate-100 leading-[1.8]">
+            <div className="space-y-3.5 text-base sm:text-[17px] font-normal text-[#1E3350] md:text-slate-100 leading-[1.8]">
               {paragraphs.map((para, idx) => (
                 <p key={idx}>{para}</p>
               ))}

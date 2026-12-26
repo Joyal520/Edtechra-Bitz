@@ -5,8 +5,7 @@ import {
   Compass,
   Layers,
   LayoutGrid,
-  Lightbulb,
-  SlidersHorizontal
+  Lightbulb
 } from 'lucide-react';
 import {
   KNOWLEDGE_BITZ_TOTAL_CATEGORIES,
@@ -25,80 +24,51 @@ export const KnowledgeBitzHeroBanner: React.FC<KnowledgeBitzHeroBannerProps> = (
   savedCount,
   visibleFactCount = KNOWLEDGE_BITZ_TOTAL_FACTS,
   onExploreClick,
-  onSavedClick,
-  onCustomizeClick
+  onSavedClick
 }) => {
   return (
     <section aria-label="Knowledge Bitz">
       {/* ================================================================= */}
-      {/* MOBILE COMPACT HERO (< md)                                        */}
-      {/* Minimal, clean, single focus: title, short tagline, small art,    */}
-      {/* compact fact count badge, Customize & Saved actions.              */}
+      {/* MOBILE LIGHT EDITORIAL HERO (< md)                                */}
+      {/* Matches reference: Knowledge Bitz, subtitle, 100 Facts badge,     */}
+      {/* crisp globe + telescope + books + lightbulb illustration beside.  */}
       {/* ================================================================= */}
-      <div className="md:hidden relative overflow-hidden rounded-2xl border border-sky-400/25 bg-gradient-to-br from-[#04172e] via-[#07264d] to-[#0a3161] p-4 shadow-lg">
-        {/* Small decorative illustration on right */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-[44%] flex items-center justify-end overflow-hidden"
-        >
-          <img
-            src="/assets/knowledge-bitz/hero/hero-illustration.png"
-            alt=""
-            className="h-full w-full object-cover object-right opacity-55 select-none"
-            loading="eager"
-            decoding="async"
-          />
-        </div>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04172e] via-[#04172e]/90 to-transparent"
-        />
-
-        <div className="relative z-10 space-y-2.5 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 space-y-0.5">
-              <h1 className="flex items-center gap-1.5 text-2xl font-black tracking-tight leading-tight text-white">
-                <span>Knowledge</span>
-                <span className="text-[#22d3ee]">Bitz</span>
+      <div className="md:hidden relative rounded-3xl bg-gradient-to-br from-[#F2F7FE] via-[#EBF4FF] to-[#DFEEFF] border border-[#D8E7FA] overflow-hidden shadow-[0_6px_24px_rgba(15,35,58,0.05)]">
+        <div className="grid grid-cols-12 items-center min-h-[144px] xs:min-h-[152px]">
+          {/* Left Typography */}
+          <div className="col-span-7 pl-4 pr-1 py-4 space-y-2 relative z-10 min-w-0">
+            <div className="space-y-1">
+              <h1 className="text-[22px] xs:text-[26px] font-black tracking-tight leading-[1.08] text-[#0F233A]">
+                Knowledge <span className="text-[#0B6EF6]">Bitz</span>
               </h1>
-              <p className="text-xs font-medium text-slate-200/90">
-                Discover something amazing.
+              <p className="text-[11.5px] xs:text-[12.5px] font-medium text-[#3C506B] leading-snug">
+                {KNOWLEDGE_BITZ_TOTAL_FACTS} fascinating facts to discover.
               </p>
             </div>
 
-            {/* Compact Dynamic Fact Count Badge */}
-            <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-[#04152a]/90 border border-cyan-400/40 px-2.5 py-1 text-[10px] font-black text-cyan-200 shadow-sm whitespace-nowrap">
-              <Layers className="w-3 h-3 shrink-0" />
-              <span>{visibleFactCount} Facts</span>
-            </span>
+            <div className="pt-0.5">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 border border-[#D4E4F8] px-3 py-1 text-[11px] font-extrabold text-[#0F3B82] shadow-[0_2px_8px_rgba(11,110,246,0.08)] whitespace-nowrap">
+                <Layers className="w-3.5 h-3.5 text-[#0B6EF6] shrink-0" />
+                <span>{visibleFactCount} Facts</span>
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-            {onCustomizeClick && (
-              <button
-                type="button"
-                onClick={onCustomizeClick}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#18dcf6] hover:bg-[#3ce5fc] text-[#04182e] font-black text-xs px-3.5 py-2 shadow-sm transition-all active:scale-95 cursor-pointer"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
-                <span>Customize</span>
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onSavedClick}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#061c38]/85 hover:bg-[#0c2d56] border border-white/25 text-white font-bold text-xs px-3.5 py-2 backdrop-blur-sm transition-all active:scale-95 cursor-pointer"
-            >
-              <Bookmark className="w-3.5 h-3.5 shrink-0 text-amber-300" />
-              <span>Saved{savedCount > 0 ? ` (${savedCount})` : ''}</span>
-            </button>
+          {/* Right Editorial Illustration (never overlaps text) */}
+          <div className="col-span-5 self-stretch flex items-end justify-end pr-0.5 pt-1 overflow-hidden">
+            <img
+              src="/assets/knowledge-bitz/light/hero-illustration.png"
+              alt="Globe, telescope, books and lightbulb"
+              className="w-full h-full max-h-[152px] object-contain object-right-bottom select-none"
+              loading="eager"
+              decoding="async"
+            />
           </div>
         </div>
       </div>
 
       {/* ================================================================= */}
-      {/* DESKTOP HERO (>= md) — Kept rich and intact                       */}
+      {/* DESKTOP HERO (>= md) — Kept intact                                */}
       {/* ================================================================= */}
       <div className="hidden md:grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <div className="lg:col-span-9 relative overflow-hidden rounded-3xl border border-sky-400/25 bg-gradient-to-br from-[#031428] via-[#062348] to-[#0a3161] shadow-[0_18px_45px_rgba(2,8,23,0.55)] min-h-[230px] flex items-center">
