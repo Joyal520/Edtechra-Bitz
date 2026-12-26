@@ -134,8 +134,10 @@ export const AppLayout: React.FC = () => {
       {/* FLOATING NAVIGATION HEADER                                                */}
       {/* ========================================================================= */}
       {!isReaderPage && (
-        <header className="sticky top-0 z-50 pt-2 sm:pt-3 px-3 sm:px-6 shrink-0">
-          <div className={`max-w-5xl mx-auto rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between transition-all ${
+        <header className={`sticky top-0 z-50 shrink-0 ${isExplorePage ? 'pt-1.5 md:pt-3 px-2.5 sm:px-6' : 'pt-2 sm:pt-3 px-3 sm:px-6'}`}>
+          <div className={`max-w-5xl mx-auto flex items-center justify-between transition-all ${
+            isExplorePage ? 'rounded-2xl md:rounded-full px-3 md:px-6 h-11 md:h-16' : 'rounded-2xl sm:rounded-full px-4 sm:px-6 h-14 sm:h-16'
+          } ${
             isHomePage
               ? 'bg-[#031528]/85 backdrop-blur-md border border-sky-400/70 shadow-[0_0_25px_rgba(56,189,248,0.35)] text-white'
               : isClassesPage || isExplorePage
@@ -147,19 +149,19 @@ export const AppLayout: React.FC = () => {
           <Link
             to="/"
             onClick={() => setPriorityBypass()}
-            className="flex items-center gap-2 md:gap-2.5 group transition-transform active:scale-95"
+            className="flex items-center gap-1.5 md:gap-2.5 group transition-transform active:scale-95 min-w-0"
           >
             <img
               src="/logo.png"
               alt="EdTechra Bitz"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover shadow-xs group-hover:scale-105 transition-transform"
+              className={`${isExplorePage ? 'w-7 h-7 md:w-9 md:h-9' : 'w-8 h-8 sm:w-9 sm:h-9'} rounded-xl object-cover shadow-xs group-hover:scale-105 transition-transform shrink-0`}
             />
-            <div className="flex items-center gap-1.5">
-              <span className={`text-base sm:text-lg font-black tracking-tight ${isHomePage || isClassesPage || isExplorePage ? 'text-white' : 'text-[#0f233a]'}`}>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className={`${isExplorePage ? 'text-sm md:text-lg' : 'text-base sm:text-lg'} font-black tracking-tight truncate ${isHomePage || isClassesPage || isExplorePage ? 'text-white' : 'text-[#0f233a]'}`}>
                 EdTechra
               </span>
               {!isHomePage && (
-                <span className="bg-[#0284c7] text-white text-[10px] sm:text-[11px] font-black px-2.5 py-0.5 rounded-full shadow-2xs tracking-wider uppercase">
+                <span className={`bg-[#0284c7] text-white font-black rounded-full shadow-2xs tracking-wider uppercase shrink-0 ${isExplorePage ? 'text-[9px] md:text-[11px] px-2 md:px-2.5 py-0.5' : 'text-[10px] sm:text-[11px] px-2.5 py-0.5'}`}>
                   BITZ
                 </span>
               )}
@@ -268,7 +270,7 @@ export const AppLayout: React.FC = () => {
               <button
                 onClick={triggerInstall}
                 className={`items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold transition-all cursor-pointer shadow-2xs active:scale-95 group ${
-                  isClassesPage
+                  isClassesPage || isExplorePage
                     ? 'hidden sm:inline-flex bg-sky-500/25 hover:bg-sky-500/40 text-white border border-sky-400/70 shadow-[0_0_12px_rgba(56,189,248,0.35)]'
                     : isHomePage
                     ? 'inline-flex bg-sky-500/25 hover:bg-sky-500/40 text-white border border-sky-400/70 shadow-[0_0_12px_rgba(56,189,248,0.35)]'
@@ -287,14 +289,16 @@ export const AppLayout: React.FC = () => {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-                  className={`flex items-center gap-1.5 sm:gap-2 p-1 pr-2.5 rounded-full transition-all border shadow-2xs group cursor-pointer ${
+                  className={`flex items-center transition-all border shadow-2xs group cursor-pointer rounded-full ${
+                    isExplorePage ? 'gap-1 p-0.5 md:p-1 md:pr-2.5 md:gap-2' : 'gap-1.5 sm:gap-2 p-1 pr-2.5'
+                  } ${
                     isHomePage || isClassesPage || isExplorePage
                       ? 'border-slate-700 bg-slate-900/90 text-white hover:bg-slate-800'
                       : 'border-stone-200/80 bg-white text-[#0f233a] hover:bg-slate-100/90'
                   }`}
                   aria-label="User Profile Menu"
                 >
-                  <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.45)] shrink-0 overflow-hidden">
+                  <div className={`${isExplorePage ? 'w-7 h-7 md:w-8 md:h-8' : 'w-7 h-7 sm:w-8 sm:h-8'} rounded-full bg-gradient-to-tr from-[#00d2ff] via-[#0ea5e9] to-[#2563eb] p-[1.5px] shadow-[0_0_12px_rgba(14,165,233,0.45)] shrink-0 overflow-hidden`}>
                     {avatarUrl ? (
                       <img
                         src={avatarUrl}
@@ -310,7 +314,7 @@ export const AppLayout: React.FC = () => {
                   <span className="font-extrabold text-xs max-w-[85px] sm:max-w-[120px] truncate hidden sm:inline-block">
                     {getFirstName(displayName)}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 opacity-70 transition-transform" />
+                  <ChevronDown className={`w-3.5 h-3.5 opacity-70 transition-transform ${isExplorePage ? 'hidden sm:inline-block' : ''}`} />
                 </button>
 
                 {/* Dropdown Menu */}
