@@ -18,7 +18,8 @@ export type GameId =
   | 'neon-flow'
   | 'arrow-escape'
   | 'game-of-words-2000'
-  | 'image-recognition';
+  | 'image-recognition'
+  | 'loopia';
 
 export type ActivityCategory =
   | 'brain-memory'

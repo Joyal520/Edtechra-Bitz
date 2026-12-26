@@ -459,6 +459,29 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     supportsScoring: true,
     defaultLeaderboardEnabled: true,
     resultMetrics: ['Levels Completed', 'Accuracy', 'Best Streak']
+  },
+  {
+    id: 'loopia',
+    name: 'Loopia',
+    shortDescription:
+      'Rotate curved tiles to connect serene, glowing loops across 100 progressive puzzles with teacher-controlled sequential level releases.',
+    category: 'Logic & Puzzle Training',
+    categoryId: 'problem-solving',
+    activityType: 'game',
+    estimatedDuration: '3–10 min',
+    difficulty: 'Adaptive',
+    thumbnailUrl: '/games/thumbnails/loopia.svg',
+    accentColor: 'from-emerald-500 to-teal-600',
+    badgeLabel: 'Loop Puzzle · 100 Levels',
+    htmlPath: '/games/loopia.html',
+    defaultPoints: 100,
+    isStandaloneBuiltIn: true,
+    isCampaignGame: true,
+    totalLevels: 100,
+    defaultInitialReleaseEnd: 10,
+    supportsScoring: true,
+    defaultLeaderboardEnabled: true,
+    resultMetrics: ['Levels Completed', 'Hints Used', 'Taps']
   }
 ];
 

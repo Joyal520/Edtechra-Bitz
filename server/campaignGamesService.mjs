@@ -82,6 +82,15 @@ export const CAMPAIGN_GAMES_META = {
     difficultyTotals: { easy: 80, intermediate: 70, hard: 50 },
     defaultInitialEnd: 10,
     defaultPointsPerLevel: 25
+  },
+  'loopia': {
+    gameId: 'loopia',
+    name: 'Loopia',
+    subtitle: 'Minimalist Loop Puzzle',
+    category: 'Logic & Puzzle Training',
+    totalLevels: 100,
+    defaultInitialEnd: 10,
+    defaultPointsPerLevel: 10
   }
 };
 
