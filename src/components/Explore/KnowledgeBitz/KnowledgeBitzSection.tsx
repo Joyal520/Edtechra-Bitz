@@ -24,6 +24,7 @@ import {
   getKnowledgeBitzCategoryById,
   getFallbackThumbnailForCategory
 } from '@/data/knowledgeBitzCollection';
+import { fetchR2Manifest } from '@/services/knowledgeBitzR2Client';
 import { useSavedKnowledgeBitz } from '@/hooks/useSavedKnowledgeBitz';
 import { useKnowledgeBitzPreferences } from '@/hooks/useKnowledgeBitzPreferences';
 import { KnowledgeBitzHeroBanner } from './KnowledgeBitzHeroBanner';
@@ -66,6 +67,36 @@ export const KnowledgeBitzSection: React.FC = () => {
   const [mobileShowSaved, setMobileShowSaved] = useState<boolean>(initialView === 'saved');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState<boolean>(false);
   const mobileFilterRef = useRef<HTMLDivElement | null>(null);
+  const [allFacts, setAllFacts] = useState<KnowledgeBitzFact[]>(KNOWLEDGE_BITZ_FACTS);
+  const [categoryCounts, setCategoryCounts] = useState<Record<string, number>>({});
+  const [visibleLimit, setVisibleLimit] = useState<number>(12);
+
+  useEffect(() => {
+    let active = true;
+    fetchR2Manifest().then((manifest) => {
+      if (!active || !manifest || !Array.isArray(manifest.items) || manifest.items.length === 0) return;
+      const mapped: KnowledgeBitzFact[] = manifest.items.map((it) => ({
+        id: it.id,
+        number: it.n,
+        category_id: it.c,
+        title: it.t,
+        quick_fact: it.q,
+        learn_more: '',
+        image_search_keywords: '',
+        thumbnail_url: it.img || getFallbackThumbnailForCategory(it.c),
+        created_at: manifest.generated_at,
+      }));
+      setAllFacts(mapped);
+      if (manifest.categories) setCategoryCounts(manifest.categories);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    setVisibleLimit(12);
+  }, [selectedCategoryId, activeView, searchQuery, mobileShowSaved]);
 
   const { savedIds, savedCount, isSaved, toggleSave } = useSavedKnowledgeBitz();
   const {
@@ -164,13 +195,13 @@ export const KnowledgeBitzSection: React.FC = () => {
   // Base personalised pool strictly filtered by selected preferences
   const personalizedPool = useMemo(() => {
     if (selectedCount === 0) return [];
-    return KNOWLEDGE_BITZ_FACTS.filter((fact) => selectedSet.has(fact.category_id));
-  }, [selectedCount, selectedSet]);
+    return allFacts.filter((fact) => selectedSet.has(fact.category_id));
+  }, [allFacts, selectedCount, selectedSet]);
 
   // Mobile personalised feed (handles Saved toggle + quick dropdown + search + preferences)
   const mobileFacts = useMemo(() => {
     let base: KnowledgeBitzFact[] = mobileShowSaved
-      ? KNOWLEDGE_BITZ_FACTS.filter((fact) => new Set(savedIds).has(fact.id))
+      ? allFacts.filter((fact) => new Set(savedIds).has(fact.id))
       : selectedCategoryId
       ? personalizedPool.filter((fact) => fact.category_id === selectedCategoryId)
       : personalizedPool;
@@ -187,7 +218,7 @@ export const KnowledgeBitzSection: React.FC = () => {
     }
 
     return base;
-  }, [mobileShowSaved, savedIds, selectedCategoryId, personalizedPool, normalizedQuery]);
+  }, [allFacts, mobileShowSaved, savedIds, selectedCategoryId, personalizedPool, normalizedQuery]);
 
   // Featured Fact for mobile (respects selected categories)
   const featuredFact = useMemo(() => getTodaysFact(personalizedPool), [personalizedPool]);
@@ -199,7 +230,7 @@ export const KnowledgeBitzSection: React.FC = () => {
 
   // Desktop filtered facts
   const desktopFilteredFacts = useMemo(() => {
-    let base: KnowledgeBitzFact[] = KNOWLEDGE_BITZ_FACTS;
+    let base: KnowledgeBitzFact[] = allFacts;
 
     if (activeView === 'saved') {
       const savedSet = new Set(savedIds);
@@ -222,7 +253,7 @@ export const KnowledgeBitzSection: React.FC = () => {
     }
 
     return base;
-  }, [activeView, savedIds, selectedCategoryId, personalizedPool, normalizedQuery]);
+  }, [allFacts, activeView, savedIds, selectedCategoryId, personalizedPool, normalizedQuery]);
 
   const showDesktopCategoryGrid =
     activeView === 'categories' && !selectedCategoryId && !normalizedQuery;
@@ -573,8 +604,21 @@ export const KnowledgeBitzSection: React.FC = () => {
             </div>
           ) : (
             /* Unified Featured-Fact-Style Cards (1 per row on mobile) */
-            <div className="grid grid-cols-1 gap-4">
-              {mobileFacts.map((fact) => renderFactCard(fact))}
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 gap-4">
+                {mobileFacts.slice(0, visibleLimit).map((fact) => renderFactCard(fact))}
+              </div>
+              {mobileFacts.length > visibleLimit && (
+                <div className="flex justify-center pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((prev) => prev + 12)}
+                    className="min-h-[44px] px-6 rounded-full bg-white hover:bg-[#EBF4FF] border border-[#DCE6F2] text-sm font-extrabold text-[#0B6EF6] shadow-xs transition-colors cursor-pointer"
+                  >
+                    Show More ({mobileFacts.length - visibleLimit} left)
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -712,7 +756,7 @@ export const KnowledgeBitzSection: React.FC = () => {
                           className="w-5 h-5 object-contain shrink-0"
                         />
                         <span className="truncate flex-1">{cat.name}</span>
-                        <span className="text-[10px] text-slate-400">{cat.fact_count}</span>
+                        <span className="text-[10px] text-slate-400">{categoryCounts[cat.id] ?? cat.fact_count}</span>
                       </button>
                     ))}
                   </div>
@@ -961,8 +1005,21 @@ export const KnowledgeBitzSection: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                {desktopFilteredFacts.map((fact) => renderFactCard(fact))}
+              <div className="space-y-5">
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                  {desktopFilteredFacts.slice(0, visibleLimit).map((fact) => renderFactCard(fact))}
+                </div>
+                {desktopFilteredFacts.length > visibleLimit && (
+                  <div className="flex justify-center pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setVisibleLimit((prev) => prev + 18)}
+                      className="min-h-[44px] px-7 rounded-full bg-white hover:bg-[#EBF4FF] border border-[#DCE6F2] text-sm font-extrabold text-[#0B6EF6] shadow-xs transition-colors cursor-pointer"
+                    >
+                      Show More ({desktopFilteredFacts.length - visibleLimit} remaining)
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </section>

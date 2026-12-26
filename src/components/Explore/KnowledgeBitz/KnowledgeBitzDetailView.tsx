@@ -8,7 +8,9 @@ import {
   Check,
   ArrowRight,
   FolderOpen,
-  BookOpen
+  BookOpen,
+  ExternalLink,
+  HelpCircle
 } from 'lucide-react';
 import {
   KnowledgeBitzFact,
@@ -17,6 +19,7 @@ import {
   getFallbackThumbnailForCategory,
   KNOWLEDGE_BITZ_FACTS
 } from '@/data/knowledgeBitzCollection';
+import { fetchR2CategoryTopics } from '@/services/knowledgeBitzR2Client';
 import { KnowledgeBitzImage } from './KnowledgeBitzImage';
 
 interface KnowledgeBitzDetailViewProps {
@@ -38,6 +41,10 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
 }) => {
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState<boolean>(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [categoryFacts, setCategoryFacts] = useState<KnowledgeBitzFact[]>(() =>
+    getFactsByCategory(fact.category_id)
+  );
+  const [selectedQuizIdx, setSelectedQuizIdx] = useState<number | null>(null);
   const moreMenuRef = useRef<HTMLDivElement | null>(null);
 
   const category = getKnowledgeBitzCategoryById(fact.category_id);
@@ -45,8 +52,19 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
 
   useEffect(() => {
     setIsMoreMenuOpen(false);
+    setSelectedQuizIdx(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [fact.id]);
+
+  useEffect(() => {
+    let active = true;
+    fetchR2CategoryTopics(fact.category_id).then((list) => {
+      if (active && list.length > 0) setCategoryFacts(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fact.category_id]);
 
   useEffect(() => {
     function handleOutsideClick(e: MouseEvent) {
@@ -102,14 +120,15 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
     }
   };
 
-  const currentIndex = KNOWLEDGE_BITZ_FACTS.findIndex((f) => f.id === fact.id);
-  const prevFact = currentIndex > 0 ? KNOWLEDGE_BITZ_FACTS[currentIndex - 1] : null;
+  const navPool = categoryFacts.length > 0 ? categoryFacts : KNOWLEDGE_BITZ_FACTS;
+  const currentIndex = navPool.findIndex((f) => f.id === fact.id);
+  const prevFact = currentIndex > 0 ? navPool[currentIndex - 1] : null;
   const nextFact =
-    currentIndex >= 0 && currentIndex < KNOWLEDGE_BITZ_FACTS.length - 1
-      ? KNOWLEDGE_BITZ_FACTS[currentIndex + 1]
+    currentIndex >= 0 && currentIndex < navPool.length - 1
+      ? navPool[currentIndex + 1]
       : null;
 
-  const relatedFacts = getFactsByCategory(fact.category_id)
+  const relatedFacts = navPool
     .filter((f) => f.id !== fact.id)
     .slice(0, 4);
 
@@ -290,6 +309,99 @@ export const KnowledgeBitzDetailView: React.FC<KnowledgeBitzDetailViewProps> = (
             ))}
           </div>
         </section>
+
+        {/* Optional Simple Comprehension Check (clean, lightweight, no audio) */}
+        {fact.comprehension_question &&
+          Array.isArray(fact.comprehension_question.options) &&
+          fact.comprehension_question.options.length > 0 && (
+            <section aria-label="Quick Check" className="pt-4 border-t border-slate-200 space-y-3">
+              <h2 className="flex items-center gap-2 text-[19px] sm:text-[21px] font-black text-[#0F233A] tracking-tight">
+                <HelpCircle className="w-5 h-5 text-[#0B6EF6] shrink-0" />
+                <span>Quick Check</span>
+              </h2>
+              <p className="text-[17px] sm:text-[18px] font-semibold text-[#1E2F47] leading-snug">
+                {fact.comprehension_question.question}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {fact.comprehension_question.options.map((opt, idx) => {
+                  const isChosen = selectedQuizIdx === idx;
+                  const isCorrect = idx === fact.comprehension_question!.correctIndex;
+                  const answered = selectedQuizIdx !== null;
+                  let btnClass =
+                    'bg-[#F7FAFE] hover:bg-[#EBF4FF] border-slate-200 text-[#0F233A]';
+                  if (answered && isCorrect) {
+                    btnClass = 'bg-emerald-50 border-emerald-400 text-emerald-900';
+                  } else if (answered && isChosen && !isCorrect) {
+                    btnClass = 'bg-rose-50 border-rose-300 text-rose-900';
+                  }
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedQuizIdx(idx)}
+                      className={`min-h-[44px] text-left rounded-2xl border px-4 py-2.5 text-sm sm:text-[15px] font-bold transition-colors cursor-pointer ${btnClass}`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+              {selectedQuizIdx !== null && (
+                <p
+                  className={`text-sm font-semibold leading-relaxed ${
+                    selectedQuizIdx === fact.comprehension_question.correctIndex
+                      ? 'text-emerald-700'
+                      : 'text-rose-700'
+                  }`}
+                >
+                  {selectedQuizIdx === fact.comprehension_question.correctIndex
+                    ? 'Correct! '
+                    : 'Not quite. '}
+                  {fact.comprehension_question.explanation}
+                </p>
+              )}
+            </section>
+          )}
+
+        {/* Factual Sources & Image Attribution */}
+        {((fact.references && fact.references.length > 0) || fact.attribution) && (
+          <section className="pt-4 border-t border-slate-100 space-y-2 text-xs text-slate-500">
+            {fact.references && fact.references.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-bold text-slate-600">Sources:</span>
+                {fact.references.map((ref, idx) => (
+                  <a
+                    key={idx}
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[#0B6EF6] hover:underline font-medium"
+                  >
+                    <span>{ref.name}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                ))}
+              </div>
+            )}
+            {fact.attribution && (
+              <div>
+                Image credit:{' '}
+                {fact.pixabay_page_url ? (
+                  <a
+                    href={fact.pixabay_page_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#0B6EF6] hover:underline"
+                  >
+                    {fact.attribution} via Pixabay
+                  </a>
+                ) : (
+                  <span>{fact.attribution} via Pixabay</span>
+                )}
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Previous / Next Navigation */}
         <div className="flex items-center justify-between gap-3 pt-6 border-t border-slate-200">
