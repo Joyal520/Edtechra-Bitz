@@ -246,34 +246,30 @@ export const KnowledgeBitzSection: React.FC = () => {
             handleOpenFact(fact);
           }
         }}
-        className="group h-full flex flex-col rounded-2xl border border-sky-400/20 bg-gradient-to-b from-[#082447] to-[#051830] hover:border-cyan-400/60 hover:-translate-y-0.5 shadow-md hover:shadow-xl hover:shadow-blue-950/60 overflow-hidden transition-all duration-200 cursor-pointer min-w-0"
+        className="group h-full flex flex-col rounded-3xl bg-white border border-[#E1EAF5] shadow-[0_8px_28px_rgba(15,35,58,0.07)] hover:shadow-[0_12px_34px_rgba(15,35,58,0.12)] overflow-hidden active:scale-[0.99] transition-all duration-200 cursor-pointer min-w-0"
       >
-        {/* Large Landscape Thumbnail */}
-        <div className="relative w-full aspect-[16/10] bg-[#040E1E] overflow-hidden shrink-0">
+        {/* Large Landscape Thumbnail (Featured Fact style) */}
+        <div className="relative w-full aspect-[16/9] bg-[#DCE8F6] overflow-hidden shrink-0">
           <KnowledgeBitzImage
             src={fact.thumbnail_url}
             fallbackSrc={fallbackSrc}
             alt={fact.title}
-            className="group-hover:scale-105"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082447]/70 via-transparent to-black/25"
+            className="group-hover:scale-[1.03] transition-transform duration-300"
           />
 
-          {/* Category Label with Cropped Illustration Icon */}
+          {/* Category Label Badge over Image */}
           {cat && (
-            <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#04152a]/85 backdrop-blur-md border border-white/15 px-2.5 py-1 text-[10px] font-extrabold text-sky-100 max-w-[74%] truncate">
+            <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F233A]/78 backdrop-blur-md text-white px-3 py-1 text-[11px] font-extrabold shadow-sm max-w-[74%] truncate">
               <img
-                src={getCategoryIconPath(cat.id)}
+                src={`/assets/knowledge-bitz/light/categories/${cat.id}.png`}
                 alt=""
-                className="w-4 h-4 object-contain shrink-0"
+                className="w-4 h-4 rounded-sm object-contain shrink-0"
               />
               <span className="truncate">{cat.name}</span>
             </span>
           )}
 
-          {/* Quick Save Button */}
+          {/* Circular Bookmark Button (independent tap target) */}
           <button
             type="button"
             onClick={(e) => {
@@ -281,35 +277,25 @@ export const KnowledgeBitzSection: React.FC = () => {
               toggleSave(fact.id, fact.category_id);
             }}
             aria-label={saved ? `Unsave ${fact.title}` : `Save ${fact.title}`}
-            className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md border transition-all active:scale-90 cursor-pointer ${
+            className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center backdrop-blur-md shadow-md transition-all active:scale-90 cursor-pointer ${
               saved
-                ? 'bg-amber-400/25 border-amber-300/60 text-amber-300'
-                : 'bg-[#04152a]/80 border-white/20 text-white hover:bg-[#04152a]'
+                ? 'bg-[#0B6EF6] text-white'
+                : 'bg-[#0F233A]/75 text-white hover:bg-[#0F233A]'
             }`}
           >
-            <Bookmark className={`w-4 h-4 ${saved ? 'fill-amber-300' : ''}`} />
+            <Bookmark className={`w-4 h-4 ${saved ? 'fill-white' : ''}`} />
           </button>
         </div>
 
-        {/* Fact Content (Title + 30-word Quick Fact teaser) */}
-        <div className="flex flex-col flex-1 p-3.5 sm:p-4 gap-2">
-          <h3 className="text-sm sm:text-base font-black text-white leading-snug line-clamp-2 group-hover:text-cyan-200 transition-colors">
+        {/* Clean White Content Area — No Read More button, entire card clickable */}
+        <div className="flex flex-col flex-1 p-4 space-y-2">
+          <h3 className="text-[18px] font-black text-[#0F233A] leading-snug tracking-tight group-hover:text-[#0B6EF6] transition-colors">
             {fact.title}
           </h3>
 
-          <p className="text-xs sm:text-[13px] text-slate-300/90 leading-relaxed flex-1">
+          <p className="text-[13.5px] font-medium text-[#4B5F7A] leading-relaxed">
             {fact.quick_fact}
           </p>
-
-          <div className="pt-2.5 mt-auto flex items-center justify-between border-t border-sky-400/15">
-            <span className="text-[11px] font-bold text-slate-400">
-              Fact #{fact.number}
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#18dcf6] group-hover:bg-[#3ce5fc] text-[#04182e] text-xs font-black px-3.5 py-1.5 shadow-sm transition-colors">
-              <span>Read More</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
-            </span>
-          </div>
         </div>
       </article>
     );
@@ -427,19 +413,13 @@ export const KnowledgeBitzSection: React.FC = () => {
                 </button>
               </div>
 
-              <div className="p-4 space-y-2.5">
+              <div className="p-4 space-y-2">
                 <h3 className="text-[18px] font-black text-[#0F233A] leading-snug tracking-tight">
                   {featuredFact.title}
                 </h3>
-                <p className="text-[13px] font-medium text-[#4B5F7A] leading-relaxed line-clamp-2">
+                <p className="text-[13.5px] font-medium text-[#4B5F7A] leading-relaxed">
                   {featuredFact.quick_fact}
                 </p>
-                <div className="pt-1">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0B6EF6] hover:bg-[#095ED4] text-white text-[13px] font-extrabold px-5 py-2.5 shadow-[0_4px_14px_rgba(11,110,246,0.28)] transition-colors">
-                    <span>Read More</span>
-                    <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </span>
-                </div>
               </div>
             </article>
           </section>
@@ -592,60 +572,9 @@ export const KnowledgeBitzSection: React.FC = () => {
               )}
             </div>
           ) : (
-            /* Horizontal Editorial White Fact Cards */
-            <div className="space-y-3">
-              {mobileFacts.map((fact) => {
-                const saved = isSaved(fact.id);
-                return (
-                  <article
-                    key={fact.id}
-                    onClick={() => handleOpenFact(fact)}
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleOpenFact(fact);
-                      }
-                    }}
-                    className="flex items-start gap-3 p-2.5 rounded-2xl bg-white border border-[#E1EAF5] shadow-[0_4px_16px_rgba(15,35,58,0.05)] active:scale-[0.99] transition-all cursor-pointer min-w-0"
-                  >
-                    {/* Left Rounded Landscape Thumbnail */}
-                    <div className="w-[110px] xs:w-[126px] aspect-[4/3] rounded-xl overflow-hidden bg-[#DCE8F6] shrink-0">
-                      <KnowledgeBitzImage
-                        src={fact.thumbnail_url}
-                        fallbackSrc={getFallbackThumbnailForCategory(fact.category_id)}
-                        alt={fact.title}
-                      />
-                    </div>
-
-                    {/* Right Copy & Bookmark */}
-                    <div className="flex-1 min-w-0 py-0.5 flex flex-col justify-between gap-1">
-                      <div className="flex items-start justify-between gap-1.5 min-w-0">
-                        <h3 className="text-[13.5px] xs:text-[14.5px] font-black text-[#0F233A] leading-snug line-clamp-2 min-w-0">
-                          {fact.title}
-                        </h3>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSave(fact.id, fact.category_id);
-                          }}
-                          aria-label={saved ? `Unsave ${fact.title}` : `Save ${fact.title}`}
-                          className={`p-1 -mr-1 -mt-0.5 rounded-lg shrink-0 transition-colors cursor-pointer ${
-                            saved ? 'text-[#0B6EF6]' : 'text-[#4B5F7A] hover:text-[#0F233A]'
-                          }`}
-                        >
-                          <Bookmark className={`w-4 h-4 ${saved ? 'fill-[#0B6EF6]' : ''}`} />
-                        </button>
-                      </div>
-                      <p className="text-[11.5px] xs:text-[12px] font-medium text-[#526581] leading-relaxed line-clamp-2">
-                        {fact.quick_fact}
-                      </p>
-                    </div>
-                  </article>
-                );
-              })}
+            /* Unified Featured-Fact-Style Cards (1 per row on mobile) */
+            <div className="grid grid-cols-1 gap-4">
+              {mobileFacts.map((fact) => renderFactCard(fact))}
             </div>
           )}
         </section>
